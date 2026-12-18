@@ -1,0 +1,264 @@
+// Sonidos sintetizados localmente. El bus se desconecta al silenciar para
+// que tampoco se oigan aplausos ya programados al volver a activar el audio.
+let bus,ultimoPedo=-1,ultimaVoz=-5;
+const voz=window.speechSynthesis;
+voz?.getVoices();
+function activar(){
+ if(mudo||!window.AudioContext)return;
+ audio??=new AudioContext();
+ if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
+ if(audio.state==='suspended')audio.resume();
+}
+function silencio(){
+ mudo=!mudo;
+ if(mudo){pararMusica();bus?.disconnect();bus=null;voz?.cancel()}
+ else activar();
+}
+function tono(frecuencias,tipo,vol,duracion,retraso=0,destino=bus){
+ if(mudo||!bus)return;
+ const o=audio.createOscillator(),v=audio.createGain(),a=audio.currentTime+retraso;
+ o.connect(v).connect(destino);
+ o.type=tipo;
+ o.frequency.setValueCurveAtTime(frecuencias,a,duracion);
+ v.gain.setValueAtTime(.001,a);
+ v.gain.linearRampToValueAtTime(vol,a+.015);
+ v.gain.exponentialRampToValueAtTime(.001,a+duracion);
+ o.start(a);o.stop(a+duracion+.01);
+}
+const pedos=[
+ [139,81,120,63,98,55,89,45,58,38],[80,53,88,69,110,91,156,127,211],
+ [184,170,105,137,89,100,59],[68,68,112,70,110,66,107,44,51,36]
+];
+function sonido(acierto){
+ if(acierto)return tono([550,720,930,1100],'sine',.15,.29);
+ ultimoPedo=(ultimoPedo+1+Math.floor(Math.random()*3))%4;
+ tono(pedos[ultimoPedo],ultimoPedo%2?'triangle':'sawtooth',ultimoPedo%2?.17:.075,.25+.048*ultimoPedo);
+}
+let variante=0;
+function eructo(){
+ variante=(variante+1)%4;
+ if(variante===1){
+  tono([110,132,196,131,87,66,80,51],'sawtooth',.075,.46);
+  tono([350,280,182,104],'triangle',.14,.35);
+  return;
+ }
+ if(variante===2){
+  for(const r of [0,.19])tono([86,127,181,152,90,60],'square',.055,.21,r);
+  return;
+ }
+ if(variante===3){
+  tono([65,120,90,133,113,148,96,107,64],'sawtooth',.08,.57);
+  tono([141,260,180,220,120],'triangle',.15,.5);
+  return;
+ }
+ tono([94,118,165,158,119,87,61,53],'square',.047,.32);
+ tono([225,305,258,129],'triangle',.09,.25,.05);
+}
+function aplausos(){
+ if(!bus||mudo)return;
+ [392,494,587,784].forEach((f,i)=>tono([f,f],'triangle',.25,.53,.13*i));
+ const ruido=audio.createBuffer(1,Math.floor(audio.sampleRate*.09),audio.sampleRate);
+ const muestras=ruido.getChannelData(0);
+ for(let i=0;i<muestras.length;i++)muestras[i]=(Math.random()*2-1)*Math.exp(-5*i/muestras.length);
+ for(let i=0;i<54;i++){
+  const a=audio.createBufferSource(),v=audio.createGain();
+  a.buffer=ruido;a.playbackRate.value=.65+Math.random()*.7;
+  v.gain.value=.16;a.connect(v).connect(bus);a.start(audio.currentTime+.18+i*.026+Math.random()*.09);
+ }
+}
+const frases=['¡Uy, qué peste!','¡Ay, no!','¡Me vengaré!'];
+function reaccion(p,i){
+ // Un nombre nunca se entrega a motores de voz remotos.
+ const personal=i===2&&jugador.length>0&&Math.random()<.55;
+ const amenaza=personal&&Math.random()<.5?'¡Ahora verás':'¡Ya vas a ver';
+ p.frase=personal?amenaza+', '+jugador+'!':frases[i];
+ p.hasta=t+(personal?2:1.25);
+ if(mudo||!bus||t-ultimaVoz<1.1||voz?.speaking)return;
+ if(!voz){ultimaVoz=t;balbuceo(i);return}
+ const disponibles=voz.getVoices().filter(v=>/^es(-|$)/i.test(v.lang));
+ const preferencia=v=>({'es-mx':0,'es-us':1,'es-es':2}[v.lang.toLowerCase()]??3);
+ disponibles.sort((a,b)=>preferencia(a)-preferencia(b));
+ const locales=disponibles.filter(v=>v.localService===true);
+ const remotas=disponibles.filter(v=>!v.localService);
+ const elegida=locales[0]||(window.navigator?.onLine&&remotas[p.tipo%remotas.length]);
+ ultimaVoz=t;
+ if(!elegida){balbuceo(i);return}
+ const frase=new SpeechSynthesisUtterance(elegida.localService===true?p.frase:frases[i]);
+ frase.voice=elegida;frase.lang=elegida.lang;
+ frase.volume=.9;frase.rate=1;frase.pitch=1;
+ const inicio=t;
+ frase.onerror=()=>{if(!mudo&&inicio===ultimaVoz&&t-inicio<2)balbuceo(i)};
+ voz.speak(frase);
+}
+function balbuceo(i){
+ tono([[410,690,330],[640,420,270],[280,180,320]][i],'triangle',.17,.27);
+ tono([420,210],'sine',.09,.19,.21);
+}
+const reducido=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let pista=null,nota=0,proxima=0;
+function pararMusica(){
+ pista?.disconnect();pista=null;nota=0;proxima=0;
+}
+function musica(){
+ if(mudo||!bus||modo!=='juego'||(!anuncio&&!jefe)){
+  if(pista)pararMusica();
+  return;
+ }
+ if(!pista){pista=audio.createGain();pista.connect(bus)}
+ if(t<proxima)return;
+ const melodia=[294,349,330,0,277,294,440,0,392,349,330,294,277,233,277,0];
+ const bajo=[147,110,117,139];
+ const f=melodia[nota];
+ if(nota%2===0){
+  const b=bajo[Math.floor(nota/4)];
+  tono([b,b*.99],'triangle',.115,.62,0,pista);
+ }
+ if(f){
+  tono([f,f*.995],'sine',.093,.37,0,pista);
+  tono([f*2,f*2],'triangle',.035,.18,0,pista);
+ }
+ nota=(nota+1)%melodia.length;proxima=t+.36;
+}
+let ultimoDestello=-10;
+function destellar(){
+ if(!reducido?.matches&&t-ultimoDestello>=2)ultimoDestello=t;
+}
+function velo(){
+ const edad=t-ultimoDestello;
+ if(reducido?.matches||edad>=.32||modo!=='juego')return;
+ g.save();g.globalAlpha=.14*Math.sin(Math.PI*edad/.32);
+ g.fillStyle='#ff8657';g.fillRect(30,110,940,790);g.restore();
+}
+function avisar(p){
+ p.brillo=t;destellar();
+ if(p.tipo===3){
+  tono([470,672,780,730,635,490,390,325],'triangle',.21,.69);
+  tono([940,1344,1560,1460,1270,980,780,650],'sine',.057,.66);
+ }else if(p.tipo===4){
+  for(const r of [0,.22]){
+   tono([190,350,299,234,136,97],'sawtooth',.068,.17,r);
+   tono([386,695,572,402,265,205],'triangle',.14,.19,r);
+  }
+ }else tono([530,340,620],'triangle',.17,.24);
+}
+function halo(p){
+ const edad=t-p.brillo;
+ if(!(edad>=0&&edad<.85))return;
+ g.save();
+ g.globalAlpha=reducido?.matches ? .72:Math.sin(Math.PI*edad/.85);
+ g.strokeStyle='#ff9c34';g.lineWidth=6;
+ g.beginPath();g.arc(0,-7,reducido?.matches?39:36+edad*13,0,2*Math.PI);g.stroke();
+ texto('!',30,-38,31,'#ffdc46',5);g.restore();
+}
+function puertaJefe(){
+ const abierto=anuncio>0||jefe?.entrada;
+ barra(731,128,36,166,tinta);
+ barra(737,134,24,154,abierto?'#ffba46':'#aa6e44');
+ if(anuncio)etiqueta('¡VIENE CALABÚ!',812,332,211,'#ffe66c');
+ if(jefe)etiqueta('¡Lánzale una nube!',832,332,222,'#caff6c');
+ if(modo==='juego'&&(jefe||anuncio)&&!reducido?.matches){
+  g.save();g.globalAlpha=.12+.42*Math.max(0,Math.cos(t*1.65))**2;
+  g.lineWidth=14;g.strokeStyle='#ff9b32';g.strokeRect(22,101,956,806);g.restore();
+ }
+}
+function calabu(p){
+ g.translate(p.entrada*105,0);
+ const paso=reducido?.matches?0:Math.sin(t*14)*3;
+ circulo(0,14,21,'#45265e55');
+ for(const i of [-1,1]){
+  barra(i*10-8,11+i*paso,16,11,tinta);
+  g.save();g.translate(i*23,4);g.rotate(i*(.85+paso*.06));
+  barra(-6,-28,12,25,tinta);barra(-4,-26,8,22,'#83eff7');
+  barra(-10,-9,20,7,'#ffeb4b');barra(-4,-2,8,14,'#ec58a0');
+  circulo(0,4,6,'#783fb1',2);g.restore();
+ }
+ barra(-19,-13,38,30,tinta);barra(-16,-12,32,26,'#934ce3');
+ texto('★',0,7,14,'#fff16d');
+ g.translate(0,-22-Math.abs(paso));
+ barra(-4,-30,9,15,'#33853d');
+ for(const i of [-1,1,0])circulo(12*i,0,17,'#ff892b',3);
+ circulo(0,0,17,'#ffa233');
+ for(const i of [-1,1]){
+  circulo(i*11,-1,6,tinta);circulo(i*11-1,-3,2,'white');
+  g.save();g.translate(i*12,-11);g.rotate(-i*.38);
+  barra(-11,-4,22,8,tinta);barra(-10,-3,20,6,'#96ed43');g.restore();
+ }
+ barra(-8,7,16,8,tinta);barra(-4,7,5,4,'white');
+}
+// La sala se reinicia desde su puntuación de entrada.
+let sala=0,impactos=0,caidas=0,modo='juego',fiesta=-10;
+const meta=()=>datos.Metas[sala];
+function iniciar(n){
+ pararMusica();ultimoDestello=-10;reiniciarJefe();hipo=null;proximoHipo=n===2?t+5+Math.random()*3:Infinity;charco=null;proximoCharco=n===1?t+6+Math.random()*3:Infinity;
+ sala=n;limpiarRastro();impactos=0;caidas=0;fiesta=-10;modo='juego';
+ puntos=datos.Metas.slice(0,n).reduce((s,m)=>s+m*Premio,0);
+ puntero.usar=false;teclas.clear();nubes.length=0;espera=0;dx=0;dy=-1;
+ Object.assign(heroe,{x:n?525:245,y:n?808:499,d:0,escudo:0,dir:1});
+
+ distribuir();
+ vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos][n]));
+ voz?.cancel();ultimaVoz=-5;
+}
+function premiar(p){
+ if(sala===2&&p!==jefe){
+  puntos+=Premio;
+  if(p.tipo<3&&++personas%2===0)pendientes++;
+  sonido(true);return;
+ }
+ impactos++;puntos+=Premio;
+ if(impactos<meta()){sonido(true);return}
+ limpiarRastro();hipo=null;charco=null;modo=sala===2?'victoria':'puerta';fiesta=t;aplausos();
+ nubes.length=0;
+ for(const p of vecinos){p.objetivo=null;p.enojo=false;calmar(p);p.mordida=0}
+}
+function barra(x,y,w,h,color,r=9){
+ g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
+}
+function tablero(){
+ texto('PEDOTTES!',120,31,33,'#ffda43');
+ texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER'][sala],120,68,19);
+ const abierta=modo==='puerta';
+ if(sala===2){
+  texto('Espanta a Calabú   '+impactos+' / 3',430,23,21,'#ffe372');
+  texto('Personas  '+(personas%2)+' / 2   •   En espera  '+pendientes,430,49,16);
+ }else texto(abierta?'¡Cruza la puerta verde!':('Travesuras  '+impactos+' / '+meta()+' impactos'),430,28,21,abierta?'#99ffae':'white');
+ for(let i=0;i<meta();i++){
+  const a=344/meta();
+  barra(258+a*i,sala===2?67:51,a-5,sala===2?11:22,i<impactos?'#b2f553':'#69577c',6);
+ }
+ texto('VIDAS',681,24,17,'#ffd868');
+ for(let i=0;i<3;i++)texto('♥',650+31*i,58,30,i<3-caidas?'#ff6886':'#665475');
+ texto(puntos,822,33,32);texto('PUNTOS',822,68,15,'#ffdf78');
+ for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Ventilador'],[909,'M','Sonido']]){
+  texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,18);
+ }
+ if(sala===2)puertaJefe();
+ else{
+  barra(912,656,76,132,tinta);
+  barra(919,663,69,118,abierta?'#6df994':'#b88164');
+  if(abierta){
+   texto('➜',950+5*Math.sin(t*6),721,45,tinta);
+   etiqueta('SALA '+(sala+2),909,636,102,'#baffae');
+  }else{
+   barra(936,699,29,34,tinta,14);barra(941,705,19,22,'#b88164');
+   barra(931,716,39,28,'#ffdc4c',5);circulo(950,728,4,tinta);
+  }
+ }
+}
+function final(){
+ if(modo==='victoria'||modo==='reintento'){
+  const victoria=modo==='victoria';
+  g.fillStyle='#1a102a99';g.fillRect(0,0,1000,1000);
+  barra(150,319,700,360,'#ffcd47',42);barra(158,327,684,344,tinta,36);
+  texto(victoria?'¡Lo lograste!':'¡Buen intento!',500,405,55,'#ffdc59');
+  texto(victoria?'Tres salas completas • '+puntos+' puntos':'¡Otra oportunidad en la sala '+(sala+1)+'!',500,490,29);
+  barra(255,552,490,68,'#b7fa79',24);
+  texto(victoria?'ENTER   Volver a jugar':'ENTER   Reintentar sala',500,587,27,tinta);
+ }
+ const edad=t-fiesta;
+ if(edad<3)for(let i=0;i<155;i++){
+  const y=edad*(405+i%8*26)-i%17*37;
+  g.save();g.translate((i*151)%1000+22*Math.sin(i+edad*5),y);g.rotate(edad*6+i);
+  g.fillStyle=['#fc6d97','#ffda30','#62f8cd','#afa0ff'][i%4];g.fillRect(-5,-9,10,18);g.restore();
+ }
+}

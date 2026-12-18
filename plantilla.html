@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>¡Pedottes!</title>
+<style>
+body{margin:0;display:grid;place-items:center;height:100vh;background:#241d34}
+canvas{width:min(100vw,100vh);display:block}
+#inicio{position:fixed;inset:0;display:grid;place-items:center;background:#231536a8;backdrop-filter:blur(3px);font:700 2.5vmin 'Segoe UI',sans-serif;color:#fff9e6}
+#inicio[hidden]{display:none}
+form{background:#392749;border:.7vmin solid #ffcd43;border-radius:5vmin;box-shadow:0 1.3vmin #180e29;text-align:center;width:58vmin;padding:3vmin 4vmin}
+h1{font:900 7.6vmin 'Arial Black',sans-serif;color:#ffda43;text-shadow:0 .65vmin #c85444;margin:0;transform:rotate(-3deg)}
+#equipo{display:flex;align-items:end;justify-content:center;height:20vmin;gap:1vmin;margin:1vmin 0 2vmin}
+#equipo img{height:17vmin}
+#equipo img:nth-child(2){height:21vmin}
+input,button{display:block;box-sizing:border-box;width:90%;margin:1.4vmin auto;padding:1.4vmin;border-radius:1.8vmin;border:0;color:#322442;font:900 3vmin 'Segoe UI',sans-serif;text-align:center}
+input{background:#fff9e6;outline:.42vmin solid #80dbf5}
+button{background:#b5f464;box-shadow:0 .65vmin #5d9a4d;cursor:pointer;margin-top:2.5vmin}
+button:hover{background:#ccff93}
+small{display:block;color:#e2d9f6;font-size:1.9vmin;margin:2.4vmin 0 0}
+#aviso{color:#ffdc82;font-size:2vmin}
+</style>
+<canvas width="1000" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
+<div id="inicio">
+ <form autocomplete="off" novalidate>
+  <h1>PEDOTTES!</h1>
+  <div id="equipo" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div>
+  <label for="nombre">¿Cómo te llamas?</label>
+  <input id="nombre" maxlength="16" required placeholder="Tu apodo" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="aviso">
+  <div id="aviso" role="alert"></div>
+  <button type="submit">¡A jugar! &nbsp; ↵</button>
+  <small>Usa tu nombre o un apodo. Solo para esta partida.</small>
+ </form>
+</div>
+<script>
+const datos=/*DATOS*/;
+const {Paso,Caida,Recarga,Duracion,Premio,inicio,Viento}=datos; let muebles=datos.muebles;
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d');
+function imagen(src){const i=new Image();i.src=src;return i}
+const fondos=datos.fondos.map(imagen), figuras=datos.figuras.map(f=>f.map(imagen));
+const teclas=new Set(), nubes=[];
+let t=0,puntos=0,espera=0,mudo=false,audio;
+/*FIESTA*/
+function disparar(u=dx,v=dy){
+ if(modo!=='juego'||heroe.d||espera>0)return;
+ nubes.push({x:heroe.x,y:heroe.y,u,v,viento:0,vida:2.5});espera=Recarga;sonido(false);
+}
+onkeydown=e=>{
+ if(modo==='inicio'||e.isComposing)return;
+ if(!['ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
+ e.preventDefault();
+ if(e.repeat)return;
+ if(e.code==='KeyM'){silencio();return}
+ activar();
+ if(modo==='victoria'||modo==='reintento'){
+  if(e.code==='Enter'||e.code==='NumpadEnter'){
+   if(modo==='victoria')pedirNombre();else iniciar(sala);
+  }
+  return;
+ }
+ teclas.add(e.code);
+ if(e.code==='KeyF'&&puntero.dentro)puntero.usar=true;
+ orientar();
+ if(e.code==='KeyE')tocar(heroe);
+ if(e.code==='Space')disparar();};
+onkeyup=e=>teclas.delete(e.code);
+onblur=()=>{teclas.clear();puntero.dentro=puntero.usar=false};
+function sobreSonido(e){
+ const r=canvas.getBoundingClientRect();
+ return Math.hypot((e.clientX-r.left)*1000/r.width-939,(e.clientY-r.top)*1000/r.height-46)<35;
+}
+
+const puntero={x:0,y:0,dentro:false,usar:false};
+function actualizarPuntero(e){
+ const r=canvas.getBoundingClientRect();
+ const x=(e.clientX-r.left)*1000/r.width,y=(e.clientY-r.top)*1000/r.height;
+ const dentro=x>=30&&x<=970&&y>=110&&y<=900;
+ Object.assign(puntero,{x,y,dentro,usar:dentro});
+ canvas.style.cursor=sobreSonido(e)?'pointer':dentro?'crosshair':'default';
+ if(dentro)orientar();
+}
+canvas.onmousemove=actualizarPuntero;
+canvas.onclick=e=>{
+ if(e.button!==0||modo==='inicio')return;
+ if(sobreSonido(e)){silencio();return}
+ if(modo!=='juego'||heroe.d)return;
+ actualizarPuntero(e);
+ if(!puntero.dentro)return;
+ activar();
+ // Apuntar al clic incluso si las flechas mantienen otro rumbo.
+ const l=distancia(puntero,heroe);
+ if(l>0)disparar((puntero.x-heroe.x)/l,(puntero.y-heroe.y)/l);
+ else disparar();
+};
+canvas.onmouseleave=()=>{puntero.dentro=puntero.usar=false};
+/*REGLAS*/const tinta='#322442';
+function circulo(x,y,r,c,b=0){
+ g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill();
+ if(b){g.strokeStyle=tinta;g.lineWidth=b;g.stroke()}
+}
+function texto(s,x,y,tam,c='white',b=0){
+ g.font='900 '+tam+'px Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';
+ if(b){g.strokeStyle=tinta;g.lineWidth=b;g.strokeText(s,x,y)}
+ g.fillStyle=c;g.fillText(s,x,y);
+}
+function personaje(tipo,X,Y,dir,d=0){
+ const animal=tipo>=3, paso=Math.sin(t*13+tipo),h=animal?39:58;
+ g.save();g.translate(X,Y);
+ g.scale(1,.19);circulo(0,0,d?53:38,'#40203c44');g.scale(1,1/.19);
+ g.scale(dir,1);
+ if(d){
+  const k=Math.min(1,d*4,((tipo===-1?heroe.duracion:Duracion)-d)*6);
+  g.translate(0,-h+(h-32)*k);g.rotate(-k*Math.PI/2);g.translate(0,h);
+ }else g.translate(0,-Math.abs(paso)*4);
+ g.drawImage(figuras[tipo+1][d?2:paso>0?1:0],-55,-138,110,140);
+ g.restore();
+ if(d){
+  for(let i=0;i<3;i++){
+   let a=t*4+i*2.094;
+   texto('★',X+42*Math.cos(a),Y-84+10*Math.sin(a),25,'#ffdf27',4);
+  }
+  if(tipo!==-1&&Duracion-d<.85)texto('+'+Premio,X,Y-110-(Duracion-d)*46,29,'#dcff55',6);
+ }
+}
+function ventilador(fan){ if(fan.activo){
+ g.save();
+ g.translate(fan.x,fan.y);g.scale(fan.dir,1);g.beginPath();g.rect(26,-33,fan.largo,66);g.clip();
+ g.fillStyle='#eaffff66';g.fillRect(26,-33,fan.largo,66);
+ for(let i=0;i<9;i++){
+  const x=12+(t*175+Math.floor(i/3)*135+i%3*36)%360,y=-19+i%3*19;
+  texto('⟶',x,y,32,'#fff',3);
+ }
+ g.restore();
+ } g.save();g.translate(fan.x,fan.y);g.scale(26/34,26/34);
+ circulo(0,0,34,tinta);circulo(0,0,30,fan.activo?'#76f3ff':'#aaa5af');
+ g.rotate(fan.angulo);
+ for(let i=0;i<4;i++){
+  g.rotate(Math.PI/2);circulo(15,3,10,'#3079b5',2);
+ }
+ circulo(0,0,8,'#ffdf42',3);g.restore();
+}
+function etiqueta(s,x,y,w,color){
+ g.fillStyle=tinta;g.beginPath();g.roundRect(x-w/2,y-16,w,32,10);g.fill();
+ texto(s,x,y,17,color);
+}
+function bocadillo(p,y){
+ g.font='900 17px Arial Black, sans-serif';
+ const ancho=Math.min(520,Math.ceil(g.measureText(p.frase).width)+30);
+ const x=Math.max(ancho/2+18,Math.min(982-ancho/2,p.x));
+ etiqueta(p.frase,x,y,ancho,'#fff492');
+}
+function alertas(){
+ for(const f of ventiladores){
+  const cercaNino=f===cercano(heroe)&&cerca(heroe)&&!heroe.d;
+  const abajo=heroe.y>f.y+22&&Math.abs(heroe.x-f.x)<100;
+  const y=abajo?f.y-62:f.y+58;
+  etiqueta(cercaNino?(f.activo?'E   APAGAR':'E   ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
+    f.x,y,142,cercaNino?'#ffec5a':f.activo?'#81fff3':'#ffcd9b');
+ }
+ for(const p of vecinos){
+  if(p.caza||p.mordida>t){
+   const mensaje=p.mordida>t?'¡ÑAM!':p.d?'¡GRRR!':p.alerta?'¡VOY A POR TI!':'¡CORRE!';
+   etiqueta(mensaje,Math.max(128,Math.min(872,p.x)),p.y<177?p.y+52:p.y-62,p.alerta&&!p.d?178:112,'#ff9da2');
+   if(!p.d&&p.caza){
+    g.strokeStyle='#ff475c';g.lineWidth=4;g.beginPath();
+    g.arc(p.x,p.y,33+3*Math.sin(t*12),0,2*Math.PI);g.stroke();
+   }
+  }
+  if(p.hasta>t&&!p.objetivo)bocadillo(p,p.y<202?p.y+60:p.y-84);
+  if(p.objetivo){
+   if(sala===0){
+   const n={...p.objetivo};
+   for(let i=0;i<270;i++){
+    if(!desplazar(n,.01))break;
+    if(i>19&&i%10===0)circulo(n.x,n.y,5,'#ff6095',2);
+   }
+   }
+   const x=Math.max(104,Math.min(896,p.x)),y=p.y<178?p.y+59:p.y-64;
+   etiqueta('¡ESQUIVA!',x,y,134,'#ffbad1');
+   if(p.hasta>t)bocadillo(p,p.y<178?y+34:y-34);
+   if(sala===0){g.fillStyle='#ff4174';g.fillRect(x-57,y+12,114*p.aviso/datos.Aviso,5)}
+  }else if(p.enojo&&!p.d)texto('!',p.x,p.y-57,30,'#ff537a',5);
+ }
+}
+function dibujarPeste(){
+ const c=charco;
+ if(!c)return;
+ g.save();g.beginPath();g.rect(30,110,940,790);g.clip();
+ g.translate(c.x,c.y);
+ const aviso=c.edad<avisoPeste;
+ if(aviso)g.setLineDash([10,7]);
+ g.strokeStyle=aviso?'#e4ff72':'#baff22';g.lineWidth=aviso?3:8;
+ g.beginPath();g.arc(0,0,aviso?radioPeste:c.radio,0,Math.PI*2);
+ g.fillStyle=aviso?'#b6ff3226':'#b6ff3255';g.fill();g.stroke();g.setLineDash([]);
+ g.save();g.scale(Math.min(1,c.edad*4),Math.min(1,c.edad*4)*.6);
+ for(const b of [5,0])for(const [x,y,r] of [[-16,1,15],[0,-7,21],[18,3,16],[-2,10,17]])
+  circulo(x,y,r,'#8dcc23',b);
+ circulo(4,4,11,'#caff47');g.restore();
+ for(let i=0;i<5;i++){
+  const k=(c.edad*1.6+i*.37)%1;
+  circulo(10*i-20,-k*32,2+5*k,'#ddff78',1.5);
+ }
+ g.restore();
+}
+function salpicar(){
+ const c=charco;
+ if(!c)return;
+ const p=c.p;
+ if(c.edad<.42&&!p.d){
+  for(let i=0;i<7;i++){
+   const k=(c.edad*3+i/7)%1;
+   circulo(p.x+p.dir*(4+24*k),p.y-8+25*k*k,5+2*k,'#b7eb32');
+  }
+ }
+ if(c.edad<avisoPeste)
+  etiqueta(c.edad<.5?'¡BUAAAJ!':'¡PESTE!',Math.max(100,Math.min(900,c.x)),c.y<221?c.y+82:c.y-82,128,'#dcff52');
+}
+function dibujarHipo(){
+ if(!hipo)return;
+ const {x,y}=hipo.p;
+ g.save();g.beginPath();g.rect(30,110,940,790);g.clip();
+ g.strokeStyle=hipo.sono?'#e095ff':'#a03891';g.lineWidth=5;
+ if(!hipo.sono)g.setLineDash([10,7]);
+ g.beginPath();g.arc(x,y,alcanceHipo,0,Math.PI*2);
+ g.fillStyle=hipo.sono?'#be45db60':'#b941ce28';g.fill();g.stroke();g.restore();
+ etiqueta(hipo.sono?'¡BUUURP!':'¡ERUCTO!',Math.max(115,Math.min(885,x)),y<182?y+64:y-68,141,'#ffd6fa');
+}
+function pintar(){
+ g.drawImage(fondos[sala],0,0);
+ g.lineJoin='round';
+ tablero();
+ circulo(939,46,30,mudo?'#b13b5d':'#367595');
+ texto(mudo?'×':'♫',939,46,34);
+ if(rastro)for(const c of rastro.tiles){
+  barra(c.x-9,c.y-9,18,18,'#9c5a00',4);
+  barra(c.x-7,c.y-7,14,14,'#ffec14',3);
+  barra(c.x-5,c.y-5,6,3,'#fffbd7',1);
+ }
+ ventiladores.forEach(ventilador);dibujarPeste();dibujarHipo();
+ for(const p of [...vecinos,heroe].sort((a,b)=>a.y-b.y)){
+  g.save();g.translate(p.x,p.y);
+  if(p===jefe){halo(p);calabu(p);g.restore();continue}
+  halo(p);if(p===heroe){if(p.escudo)circulo(0,-9,39,'#58eaffaa',3);circulo(0,0,24,'#ffeb5d',3)}
+  g.scale(.65,.65);
+  personaje(p.tipo??-1,0,p.tipo>=3?21:31,p.dir,p.d);
+  g.restore();
+ }
+ for(const n of nubes){
+  g.save();g.translate(n.x,n.y);g.scale(.65,.65);
+  for(let i=1;i<4;i++)circulo(-i*15*(n.u+n.viento/(n.rival?185:Caida)),-i*15*n.v,11-2*i,n.rival?'#ffa2c0':'#c2ff64',2);
+  const partes=[[-20,2,15],[17,2,17],[0,-10,19],[0,9,17]];
+  for(const b of [6,0])for(const [a,y,r] of partes)circulo(a,y,r,n.rival?'#ff5483':'#b6f441',b);
+  circulo(-8,-2,3,tinta);circulo(8,-2,3,tinta);circulo(0,6,4,tinta);
+  circulo(-7,-20,4,'white');g.restore();
+ }
+ if(patin)etiqueta("¡UY!",heroe.x,heroe.y<180?heroe.y+54:heroe.y-64,72,"#ffe512");
+ salpicar();alertas(); if(heroe.d)return; g.save();g.translate(heroe.x,heroe.y);g.rotate(Math.atan2(dy,dx));if(dy<0)g.translate(28,0);
+ g.beginPath();g.moveTo(51,0);g.lineTo(31,-13);g.lineTo(35,0);g.lineTo(31,13);g.closePath();
+ g.fillStyle='#fff039';g.fill();g.lineWidth=3;g.strokeStyle=tinta;g.stroke();g.restore();
+}
+let jugador='';
+const portada=document.querySelector('#inicio'),campo=document.querySelector('#nombre');
+const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
+document.querySelectorAll('#equipo img').forEach((img,i)=>img.src=datos.figuras[[4,0,5][i]][1]);
+function pedirNombre(){
+ modo='inicio';teclas.clear();pararMusica();voz?.cancel();
+ jugador='';campo.value='';avisoNombre.textContent='';
+ portada.hidden=false;campo.focus();
+}
+formulario.onsubmit=e=>{
+ e.preventDefault();
+ const nombre=campo.value.normalize('NFC').trim().replace(/\s+/gu,' ');
+ if(!/^[\p{L}][\p{L}\p{M} '’\-]{0,15}$/u.test(nombre)){
+  avisoNombre.textContent='Escribe un nombre o apodo de hasta 16 letras.';
+  campo.focus();return;
+ }
+ jugador=nombre;campo.value='';campo.blur();portada.hidden=true;
+ activar();iniciar(0);
+};
+campo.oninput=()=>avisoNombre.textContent='';
+pedirNombre();
+let anterior=performance.now();
+function cuadro(ahora){
+ let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
+ if(modo==='inicio'){g.drawImage(fondos[0],0,0);requestAnimationFrame(cuadro);return}
+ while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
+ musica();pintar();velo();final();requestAnimationFrame(cuadro);
+}
+Promise.all([...fondos,...figuras.flat()].map(i=>i.decode())).then(()=>requestAnimationFrame(cuadro));
+</script>
+</html>
