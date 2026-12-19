@@ -2941,6 +2941,7 @@ function ruta(p,destino=cercano(p),radio=62){
  return [];
 }
 function visitar(p,fan=cercano(p)){
+ if(!fan||activo(1))return;
  const camino=ruta(p,fan);
  if(camino.length)fan.visitante={p,camino};
 }
@@ -2956,6 +2957,7 @@ function caminar(p,dt){
  const fan=ventiladores.find(f=>f.visitante?.p===p);
  if(fan){
   const camino=fan.visitante.camino,a=camino.at(-1);
+  if(!a){fan.visitante=null;return}
   const l=distancia(a,p),k=l?Math.min(1,s/l):0;
   if(!mover(p,(a.x-p.x)*k,(a.y-p.y)*k)){
    fan.visitante=null;
@@ -2965,6 +2967,8 @@ function caminar(p,dt){
   }
   if(l<=s)camino.pop();
   if(!camino.length){
+   // Completar la ruta aunque el evento impida cambiar el interruptor.
+   fan.visitante=null;
    tocar(p,fan);
    p.rumbo=Math.abs(p.x-fan.x)>Math.abs(p.y-fan.y)?(p.x>fan.x?0:2):(p.y>fan.y?1:3);
    p.cambio=1;
@@ -3456,7 +3460,7 @@ function alertas(){
   const cercaNino=f===cercano(heroe)&&cerca(heroe)&&!heroe.d;
   const abajo=heroe.y>f.y+22&&Math.abs(heroe.x-f.x)<100;
   const y=abajo?f.y-62:f.y+58;
-  etiqueta(cercaNino?(f.activo?'E   APAGAR':'E   ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
+  etiqueta(activo(1)?'A TOPE':cercaNino?(f.activo?'E   APAGAR':'E   ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
     f.x,y,142,cercaNino?'#ffec5a':f.activo?'#81fff3':'#ffcd9b');
  }
  for(const p of vecinos){
@@ -3639,7 +3643,7 @@ function montarInicio(){
  const ajustar=()=>elemento('pantalla').style.transform='scale('+Math.min(innerWidth/1280,innerHeight/768)+')';
  ajustar();window.addEventListener('resize',ajustar);
  elemento('casa').innerHTML=park()+'<div class="bHome"><h1>PEDOTTES!</h1><div class="group">'+img(5,119)+img(2,220)+img(0,254)+img(1,213)+img(4,126)+'</div><button class="ribbon" id="marcaPortada">'+icon('cup',38)+'<span></span></button><div class="sign"><h2>¿Cómo quieres jugar?</h2>'+
- keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.1</div></div>';
+ keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.2</div></div>';
  for(const id of ['solo','multi'])elemento(id).onclick=()=>{
   elemento('tipo').value=id;etapaMenu=0;opciones();abrirMenu(false);mostrarPaso();
  };

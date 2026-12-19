@@ -282,7 +282,7 @@ function alertas(){
   const cercaNino=f===cercano(heroe)&&cerca(heroe)&&!heroe.d;
   const abajo=heroe.y>f.y+22&&Math.abs(heroe.x-f.x)<100;
   const y=abajo?f.y-62:f.y+58;
-  etiqueta(cercaNino?(f.activo?'E   APAGAR':'E   ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
+  etiqueta(activo(1)?'A TOPE':cercaNino?(f.activo?'E   APAGAR':'E   ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
     f.x,y,142,cercaNino?'#ffec5a':f.activo?'#81fff3':'#ffcd9b');
  }
  for(const p of vecinos){

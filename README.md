@@ -6,7 +6,7 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.2.1
+## Versión 2.2.2
 
 Pulsa **Cómo jugar** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
 

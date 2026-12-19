@@ -871,6 +871,23 @@ for(const duelo of [false,true]){
  assert(foto().jugadores.every(q=>!q.reto));
 }
 console.log('OK 30 s independientes, acierto antes del límite, error, vencimiento, puerta inmediata en ambos modos y respuesta tardía');
+// Reproducción con anfitrión y dos invitados. El vecino ya va hacia el
+// interruptor cuando el evento obliga a mantener encendido el ventilador.
+codigo='12345';competitivo=true;extras.splice(0,extras.length,azul,poli);
+for(const encendido of [false,true]){
+ iniciar(0);colocar([[411,334,1]]);vecinos.splice(1);
+ const vecino=vecinos[0],f=ventiladores[0];
+ Object.assign(vecino,{x:307,y:334});f.activo=encendido;
+ visitar(vecino,f);assert.equal(f.visitante.camino.length,3);
+ empezarEvento(1);assert(f.activo);paso(80);
+ assert(!f.visitante&&f.activo&&activo(1));assert.equal(foto().jugadores.length,3);
+ const x=vecino.x;paso(10);assert.notEqual(vecino.x,x);
+ f.visitante={p:vecino,camino:[]};paso(1);assert(!f.visitante);
+ visitar(vecino,f);assert(!f.visitante);
+ vecinos.length=0;paso(612);assert(!activo(1));assert.equal(f.activo,encendido);
+ Object.assign(heroe,{x:350,y:334});tocar(heroe,f);assert.equal(f.activo,!encendido);
+}
+console.log('OK tres jugadores, llegada a un ventilador bloqueado, ruta agotada y restauración del interruptor');
 console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');

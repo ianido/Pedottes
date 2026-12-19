@@ -92,6 +92,7 @@ function ruta(p,destino=cercano(p),radio=62){
  return [];
 }
 function visitar(p,fan=cercano(p)){
+ if(!fan||activo(1))return;
  const camino=ruta(p,fan);
  if(camino.length)fan.visitante={p,camino};
 }
@@ -107,6 +108,7 @@ function caminar(p,dt){
  const fan=ventiladores.find(f=>f.visitante?.p===p);
  if(fan){
   const camino=fan.visitante.camino,a=camino.at(-1);
+  if(!a){fan.visitante=null;return}
   const l=distancia(a,p),k=l?Math.min(1,s/l):0;
   if(!mover(p,(a.x-p.x)*k,(a.y-p.y)*k)){
    fan.visitante=null;
@@ -116,6 +118,8 @@ function caminar(p,dt){
   }
   if(l<=s)camino.pop();
   if(!camino.length){
+   // Completar la ruta aunque el evento impida cambiar el interruptor.
+   fan.visitante=null;
    tocar(p,fan);
    p.rumbo=Math.abs(p.x-fan.x)>Math.abs(p.y-fan.y)?(p.x>fan.x?0:2):(p.y>fan.y?1:3);
    p.cambio=1;
