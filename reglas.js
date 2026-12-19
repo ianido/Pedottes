@@ -15,7 +15,7 @@ function bloqueador(p,x,y,objetivo){
  return equipo().find(invade)||vecinos.find(invade);
 }
 function transitable(p,x,y,objetivo){
- return !(sala===5&&p?.tipo!=null&&dentroAgua(x,y))&&libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
+ return !(mundo?.agua&&p?.tipo!=null&&dentroAgua(x,y))&&libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
 }
 function mover(p,u,v){
  const x=p.x+u,y=p.y+v;
@@ -39,10 +39,10 @@ function mover(p,u,v){
 const distancia=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let ventiladores=[];
 function colocar(sitios){
- muebles=sala===5?arboles.slice():sala===4?parque.slice():sala===3?feria.slice():[datos.muebles,datos.Arcade,datos.Taller][sala].map(([x,y,w,h],i)=>
+ muebles=mundo?mundo.objetos.map(a=>a.slice(0,4)):sala===4?parque.slice():sala===3?feria.slice():[datos.muebles,datos.Arcade,datos.Taller][sala].map(([x,y,w,h],i)=>
   sala===2&&i===0?[x,y,w,h]:[x+w*.05,y+h*.05,w*.9,h*.9]).concat(ala);
  muebles.push([1380,110,150,120]);
- ventiladores=sitios.map(([x,y,dir])=>{
+ ventiladores=(mundo?.aire?[]:sitios).map(([x,y,dir])=>{
   muebles.push([x-23.4,y-23.4,46.8,46.8]);
   return {x,y,dir,activo:true,angulo:0,visitante:null,largo:322};
  });
@@ -54,7 +54,8 @@ function colocar(sitios){
  }
 }
 function distribuir(){
- const opciones=datos.Sitios[sala];
+ if(mundo?.aire)return colocar([]);
+ const opciones=mundo?[[395,389,1],[980,620,-1],[1122,389,-1]]:datos.Sitios[sala];
  const primero=opciones[Math.floor(Math.random()*opciones.length)];
  const otros=opciones.filter(a=>Math.hypot(a[0]-primero[0],a[1]-primero[1])>=290);
  const sitios=[primero];
@@ -62,9 +63,9 @@ function distribuir(){
  colocar(sitios);
 }
 function cercano(p){
- return ventiladores.reduce((a,b)=>distancia(p,a)<distancia(p,b)?a:b);
+ return ventiladores.length===0?null:ventiladores.reduce((a,b)=>distancia(p,a)<distancia(p,b)?a:b);
 }
-const cerca=(p,f= cercano(p))=>distancia(p,f)<=78;
+const cerca=(p,f= cercano(p))=>!!f&&distancia(p,f)<=78;
 function tocar(p,fan=cercano(p)){
  if(activo(1)||p.reto||p.d||!cerca(p,fan))return;
  fan.activo=!fan.activo;
@@ -95,6 +96,13 @@ function visitar(p,fan=cercano(p)){
  if(camino.length)fan.visitante={p,camino};
 }
 function caminar(p,dt){
+ if(enLago(p)){
+  // Si la orilla los alcanza, los vecinos vuelven a terreno seco.
+  const a=Math.atan2(p.y-lago.y,p.x-lago.x);
+  const x=p.x+Math.cos(a)*dt*84,y=p.y+Math.sin(a)*dt*84;
+  if(libre(x,y,18)&&!bloqueador(p,x,y)){p.x=x;p.y=y}
+  return;
+ }
  const s=(p.tipo>=3?99:74)*dt;
  const fan=ventiladores.find(f=>f.visitante?.p===p);
  if(fan){
@@ -136,18 +144,19 @@ function desplazar(n,dt){
  }
  if(n.chancleta)guiar(n,dt);
  const x=n.x,y=n.y;
- let fuerza=!n.rival&&aventura.rafaga>t?1:0;
+ let fuerza=0;
  for(const f of ventiladores){
   const x=(n.x-f.x)*f.dir-23.4,y=n.y-f.y;
   if(f.activo&&x>0&&x<f.largo&&Math.abs(y)<33)
    fuerza+=f.dir*Math.cos(Math.PI*y/66);
  }
  if(fuerza)n.vientoUsado=true;
- if(fuerza)n.viento+=(Math.sign(fuerza)*Viento-n.viento)*(1-Math.exp(-7*Math.abs(fuerza)*dt));
+ if(mundo?.aire)soplar(n,dt);
+ else if(fuerza)n.viento+=(Math.sign(fuerza)*Viento-n.viento)*(1-Math.exp(-7*Math.abs(fuerza)*dt));
  else n.viento*=Math.exp(-2.4*dt);
  const rapidez=n.rival?185:n.poder==='chile'?Caida*1.7:
   n.poder==='brocoli'?Math.max(0,n.vida-3)*160:Caida;
- n.x+=(n.u*rapidez+n.viento)*dt;n.y+=n.v*rapidez*dt;
+ n.x+=(n.u*rapidez+n.viento)*dt;n.y+=(n.v*rapidez+(n.vertical||0))*dt;
  n.vida-=dt;
  return n.vida>0&&(libre(n.x,n.y,radioNube(n))||rebotar(n,x,y));
 }
@@ -362,7 +371,7 @@ function reaparecer(p){
  Object.assign(p,{vidas:p.recuperando?3:Math.max(1,p.vidas),recuperando:false,causante:null,escudo:2,d:0,mov:null});
  const sitio=lugarLejano(p);
  p.nado=0;
- if(!sitio&&sala===5)posicion(p);
+ if(!sitio&&mundo?.agua)posicion(p);
  if(sitio)Object.assign(p,sitio,{aparicion:{...sitio,inicio:t}});
 }
 function puedeDonar(p,q){
@@ -414,7 +423,7 @@ function avanzar(dt){
   return;
  }
  if(heroe.reto&&equipo().length===1)return;
- if(modo==='juego')actividadExtra(dt);
+ if(modo==='juego'){actividadMundo(dt);if(modo!=='juego')return;actividadExtra(dt)}
  const antesComida=botines.length?equipo().filter(p=>!p.d&&!p.reto).map(p=>[p,{x:p.x,y:p.y}]):null;
  if(heroe.d&&!heroe.recuperando){
   heroe.d=Math.max(0,heroe.d-dt);
@@ -436,7 +445,7 @@ function avanzar(dt){
  }
  moverInvitados(dt);
  if(activo(2))deslizar();
- if(sala===5&&modo==='juego')actividadLago(dt);
+ if(mundo?.agua&&modo==='juego')actividadLago(dt);
  if(modo==='derrota'||modo==='reintento')return;
  recogerYReanimar();
  recogerComida(antesComida);

@@ -1,7 +1,7 @@
 // Las decisiones de partida las toma el anfitrión. Cada navegador guarda solo puntos.
 let aventura={},anunciado='',saldo=0,contado=0;
 const trajes=['Sin disfraz','Dinosaurio','Astronauta','Ninja','Pirata','Robot','Unicornio','Abuelo','Pollo gigante'];
-const precios=[0,50,120,220,350,500,700,900,1200];
+const precios=[0,0,0,0,50,120,220,350,500];
 const tintes=['','#88ef61','#c8edff','#bf96ff','#ff9898','#98ffff','#ffa7f4','#ffde82','#fff080'];
 function tienda(){
  try{saldo=Number(localStorage.getItem('pedottes.estrellas'))||saldo}catch{}
@@ -11,10 +11,33 @@ function tienda(){
  trajes.forEach((s,i)=>{
   const opcion=document.createElement('option');
   opcion.value=i;opcion.disabled=saldo<precios[i];
-  opcion.textContent=s+(opcion.disabled?' · '+precios[i]+' pts':'');
+  opcion.textContent=s+(opcion.disabled?' 🔒 Faltan '+(precios[i]-saldo)+' pts':i&&precios[i]===0?' · Gratis':'');
   lista.append(opcion);
  });
- lista.value=elegido||'0';elemento('saldo').textContent=saldo+' pts de vestuario';
+ lista.value=elegido||'0';
+ const moverTraje=paso=>{
+  const libres=Array.from(lista.options).filter(o=>!o.disabled);
+  const i=libres.findIndex(o=>o.selected);
+  lista.value=libres[(i+paso+libres.length)%libres.length].value;
+ };
+ elemento('anteriorTraje').onclick=()=>moverTraje(-1);
+ elemento('otroTraje').onclick=()=>moverTraje(1);
+ const siguiente=precios.find(p=>p>saldo);
+ elemento('pistaTraje').textContent=siguiente?'Juega para desbloquear más. Faltan '+(siguiente-saldo)+' pts.':'¡Tienes todos los disfraces!';
+ elemento('saldo').textContent=saldo+' pts de vestuario';
+}
+let ultimoTraje=-1;
+function probarVestuario(){
+ const traje=preferencias().traje;
+ if(ultimoTraje===traje)return;
+ ultimoTraje=traje;
+ document.querySelectorAll('#equipo canvas').forEach((im,i)=>{
+  // Reutilizar el dibujo del juego antes de pintar el fondo del menú.
+  g.clearRect(0,0,200,220);g.save();g.translate(100,147);g.scale(2,2);
+  avatar({perfil:i,dir:1,d:0,traje});g.restore();
+  const ctx=im.getContext('2d');ctx.clearRect(0,0,200,220);
+  ctx.drawImage(canvas,0,0,200,220,0,0,200,220);
+ });
 }
 function contabilizar(){
  if(!heroe.ficha)return;
@@ -92,7 +115,7 @@ function nuevaAventura(){
   const libres=[];
   for(let x=135;x<1350;x+=110)for(let y=202;y<850;y+=103){
    const q={x,y};
-   if(libre(x,y,47)&&tierra(x,y)&&(!otro||distancia(q,otro)>390)&&
+   if(libre(x,y,47)&&(!mundo?.agua||!dentroAgua(x,y,115))&&(!otro||distancia(q,otro)>390)&&
     equipo().every(p=>distancia(p,q)>145)&&ventiladores.every(f=>distancia(f,q)>160))libres.push(q);
   }
   return elegir(libres);
@@ -143,7 +166,7 @@ function legendario(p){
  if(modo!=='juego'||p.d||p.reto||p.wc||p.carga<5||p.superFin||policia(p))return;
  p.superFin=t+2;p.carga=0;tono([120,260,420],'triangle',.15,.7);
 }
-const eventos=['Apagón','Huracán','Suelo enjabonado','Invasión de gatos','Gravedad cero','Lluvia de corazones'];
+const eventos=['Apagón','Ventiladores a tope','Suelo enjabonado','Invasión de gatos','Gravedad cero','Lluvia de corazones'];
 const activo=i=>modo==='juego'&&aventura.evento===i&&t<aventura.fin;
 function empezarEvento(i){
  Object.assign(aventura,{evento:i,fin:t+7,proximo:t+25+Math.random()*15});
@@ -164,7 +187,7 @@ function finEvento(){
 }
 function actividadExtra(dt){
  if(t>=aventura.fin&&aventura.evento!=null)finEvento();
- if(t>=aventura.proximo)empezarEvento(Math.floor(Math.random()*eventos.length));
+ if(t>=aventura.proximo&&!clima?.tipo)empezarEvento(elegir(mundo?.aire?[0,2,3,4,5]:[0,1,2,3,4,5]));
  for(const p of equipo()){
   if(p.d||p.reto){if(p.d)p.intocableDesde=t;p.superFin=0;continue}
   avanceMision(p);
@@ -187,7 +210,7 @@ function actividadExtra(dt){
 }
 function abuela(p,dt){
  if(t>=p.proxima){
-  aventura.rafaga=t+1.2;
+
   p.proxima=t+4.5;p.aerosol=t+1.2;
   nubes.push({x:p.x,y:p.y,u:0,v:0,vida:3,viento:0,rival:true,chancleta:heroe.numero});
   reaccion(p,2);
@@ -238,9 +261,6 @@ function decorarExtra(){
 }
 function avisosExtra(){
  if(modo!=='juego'||!aventura.wc)return;
- if(aventura.rafaga>t){
-  for(let i=0;i<10;i++)texto('➜',(t*580+i*333)%1480+40,210+i*66,31,'#ffffffc9',2);
- }
  if(activo(0)){
   g.save();g.fillStyle='#120e32b5';g.beginPath();g.rect(30,110,1500,790);g.moveTo(heroe.x+195,heroe.y);
   g.arc(heroe.x,heroe.y,195,0,Math.PI*2);g.fill('evenodd');g.restore();
@@ -267,7 +287,7 @@ function avisosExtra(){
 const juegosCortos=['¡Atrapa al pollo!','¡El suelo es lava!','¡Pasa la patata!'];
 function siguiente(){
  if(!puedeAvanzar())return;
- if(!aventura.fiestero||sala%2)return iniciar(sala+1);
+ if(!aventura.fiestero||sala%2||sala>4)return iniciar(sala+1);
  modo='mini';teclas.clear();patin=rastro=jefe=null;
  vecinos.length=nubes.length=0;muebles=[];ventiladores=[];
  const tipo=sala===4&&equipo().length===1?0:sala/2;

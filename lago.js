@@ -4,11 +4,12 @@ const excursionistas=[[346,305],[721,194],[1190,394],[192,628],[641,798],[1350,8
 const arboles=[[110,208],[331,204],[899,192],[1240,238],[1400,468],[1232,715],[485,791],[157,772],[353,581],[110,384]].map(([x,y])=>[x-30,y-21,60,42]);
 let cocodrilos=[],fondoLago,proximaAgua=0,sonabaAgua=false;
 function dentroAgua(x,y,margen=0){
- return ((x-lago.x)/(lago.rx+margen))**2+((y-lago.y)/(lago.ry+margen))**2<=1;
+ const extra=clima?.crecida||0;
+ return ((x-lago.x)/(lago.rx+margen+78*extra))**2+((y-lago.y)/(lago.ry+margen+58*extra))**2<=1;
 }
-const enLago=p=>sala===5&&modo!=='mini'&&dentroAgua(p.x,p.y);
-const tierra=(x,y)=>sala!==5||!dentroAgua(x,y,42);
-const velocidad=p=>Paso*(enLago(p) ? .60 :1);
+const enLago=p=>!!mundo?.agua&&modo!=='mini'&&dentroAgua(p.x,p.y);
+const tierra=(x,y)=>!mundo?.agua||!dentroAgua(x,y,42);
+const velocidad=p=>Paso*(enLago(p) ? .60 :1)*(llueve(p) ? .7 :1);
 function nuevoCoco(p){
  let sitio;
  for(let i=0;i<20;i++){
@@ -88,7 +89,7 @@ function dibujarParque(){
    barra(x,111,16,46,'#98594c',4);barra(x+3,111,10,40,'#f7c487',4);
   }
   barra(36,122,1350,12,'#b1684e',4);
-  for(const [x,y,w,h] of arboles)tronco(x+w/2,y+h/2);
+  for(const [x,y,w,h] of arboles.filter((a,i)=>!clima.quitados.includes(i)))tronco(x+w/2,y+h/2);
   for(const [x,y] of [[547,424],[995,588],[855,350],[625,632]]){
    oval(x,y,21,12,'#15797d');oval(x,y-3,20,11,'#73c955');
    texto('✿',x-8,y-8,20,'#ffacc7',2);
@@ -96,6 +97,7 @@ function dibujarParque(){
   fondoLago=document.createElement('canvas');fondoLago.width=1560;fondoLago.height=1000;
   fondoLago.getContext('2d').drawImage(canvas,0,0);
  }else g.drawImage(fondoLago,0,0);
+ if(clima.crecida>0){aguaVariable();return}
  for(let i=0;i<22;i++){
   const x=778+Math.sin(i*13)*223,y=501+Math.cos(i*7)*100;
   barra(x+(reducido?.matches?0:Math.sin(t*1.5+i)*12),y,17+i%4*5,4,'#c4ffff89');

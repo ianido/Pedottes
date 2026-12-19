@@ -11,9 +11,8 @@ function elegirPerfil(){
  const grupo=document.querySelector('#equipo');
  if(!grupo?.append)return;
  perfiles.forEach((nombre,i)=>{
-  const b=document.createElement('button'),im=document.createElement('img');
-  b.type='button';im.alt='';im.src=datos.figuras[[0,2,1,3,0][i]][0];
-  if(i===4)im.src=datos.figuras[1][0];
+  const b=document.createElement('button'),im=document.createElement('canvas');
+  b.type='button';im.width=200;im.height=220;im.setAttribute('aria-hidden','true');
   b.append(im,nombre);grupo.append(b);
   b.onclick=()=>{
    perfil=i;Array.from(grupo.children).forEach((c,k)=>c.setAttribute('aria-pressed',k===i));
@@ -34,6 +33,7 @@ function prepararEquipo(){
   if(!sala){p.tantos=0;p.aciertos=0}
   p.causante=p.aparicion=p.donacion=null;p.mov=null;p.patin=null;
  }
+ if(sala>=6)Object.assign(heroe,{x:110,y:805});
  if(sala===5)Object.assign(heroe,{x:330,y:785});
  if(sala===4)Object.assign(heroe,{x:780,y:810});
  if(sala===3)Object.assign(heroe,{x:758,y:790});
@@ -112,7 +112,8 @@ function rival(p,dt){
 }
 function paisaje(n=sala){
  g.fillStyle='#382947';g.fillRect(0,0,1560,1000);
- if(n===5)dibujarParque();
+ if(n>=6)sueloNuevo();
+ else if(n===5)dibujarParque();
  else{
  if(n<3)g.drawImage(fondos[n],0,0);
  const x=n>=3?30:970;
@@ -223,8 +224,9 @@ function panel(){
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1183,33,29,'#ffda43');
  texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+(extras.length?' jugadores':' jugador'):perfiles[perfil],1183,69,18);
  texto('B  ♫  '+(conMusica&&!mudo?'ON':'OFF'),1480,955,17,'#ffda43');
- if(poderDe(heroe)&&modo==='juego')indicadorPoder();
+ if(mundo?.aire&&modo==='juego'){if(poderDe(heroe))etiqueta(comidas[heroe.poder.tipo].nombre+' '+Math.ceil(heroe.poder.fin-t)+' s',1195,139,185,'#ffe564')}
+ else if(poderDe(heroe)&&modo==='juego')indicadorPoder();
  else texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':sala===5?'Nada menos de 3 s': 'E • Baño, cofre o ventilador',1240,954,15);
- if(sala===5&&modo==='juego')avisoLago();
+ if(mundo?.agua&&modo==='juego')avisoLago();
  if(sala===3&&anuncio)etiqueta('¡Llegan dos jefes!',780,200,230,'#ffdc62');
 }

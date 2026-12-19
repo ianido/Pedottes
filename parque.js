@@ -55,7 +55,7 @@ function dibujarResumen(){
  const campeones=lista.filter(p=>p.tantos===Math.max(...lista.map(q=>q.tantos)));
  texto(perdio?'Se acabaron las vidas • Sala '+(sala+1):fin&&competitivo?
   (campeones.length>1?'Empate final':'¡Gana '+campeones[0].nombre+'!')+'   •   '+campeones[0].tantos+' puntos':
-  (fin?'¡Seis salas superadas!   •   ':'')+acumulado+' puntos acumulados',780,287,26+4*fase.pulso,'#adf8ee');
+  (fin?'¡Once salas superadas!   •   ':'')+acumulado+' puntos acumulados',780,287,26+4*fase.pulso,'#adf8ee');
  const columnas=[273,447,555,648,749,852,953,1068,1190,1320];
  ['Jugador','Personas','Perros','Gatos','Capturas','Tiros','Aciertos','Precisión','Bono','Puntos'].forEach((v,i)=>texto(v,columnas[i],357,20,'#ded3fb'));
  lista.forEach((p,i)=>{

@@ -363,7 +363,7 @@ function iniciar(n){
  const avanzarSala=n===sala+1&&modo==='resumen';
  botines=[];cocodrilos=[];
  for(const p of equipo()){
-  p.hielo=0;p.esperaJabon=0;p.nado=0;p.mordisco=0;
+  p.abducido=0;p.hielo=0;p.esperaJabon=0;p.nado=0;p.mordisco=0;
   if(avanzarSala&&p.poder&&p.poder.fin>inicioResumen)p.poder.fin+=t-inicioResumen;
   else p.poder=null;
  }
@@ -380,13 +380,14 @@ function iniciar(n){
  else if(n!==sala)baseSala=datos.Metas.slice(0,n).reduce((s,m)=>s+m*Premio,0);
  restante=datos.SegundosCompetitivo;
  reiniciarMusica();ultimoDestello=-10;reiniciarJefe();hipo=null;proximoHipo=n===2?t+5+Math.random()*3:Infinity;charco=null;proximoCharco=n===1?t+6+Math.random()*3:Infinity;
+ prepararMundo(n,n===sala&&modo==='reintento');
  sala=n;limpiarRastro();impactos=0;caidas=0;fiesta=-10;modo='juego';
  puntos=baseSala;
  puntero.usar=false;teclas.clear();nubes.length=0;espera=0;dx=0;dy=-1;
  Object.assign(heroe,{x:n?525:245,y:n?808:499,d:0,escudo:0,dir:1});
 
  distribuir();
- vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos,finalistas,patinadores,excursionistas][n]));
+ vecinos.splice(0,vecinos.length,...crearVecinos(n>=6?campistas:[inicio,datos.Invitados,datos.Artesanos,finalistas,patinadores,excursionistas][n]));
  if(n===4){vecinos[5].tipo=3;vecinos[6].tipo=4}
  prepararEquipo();nuevaAventura();
  for(const resto of pendientesVida)crearCorazon(resto);
@@ -412,7 +413,7 @@ function premiar(p,autor){
 function completar(){
  limpiarRastro();hipo=null;charco=null;finEvento();for(const p of equipo())p.wc=p.superFin=0;modo='puerta';fiesta=t;aplausos();
  cocodrilos=[];
- if(sala===5)cerrarSala('victoria');
+ if(sala===ultimaSala)cerrarSala('victoria');
  nubes.length=0;
  for(const p of vecinos){p.objetivo=null;p.enojo=false;calmar(p);p.mordida=0}
 }
@@ -421,7 +422,7 @@ function barra(x,y,w,h,color,r=9){
 }
 function tablero(){
  texto('PEDOTTES!',120,31,33,'#ffda43');
- texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER','4 • LA FERIA','5 • PATINÓDROMO','6 • EL PARQUE'][sala],120,68,19);
+ texto(sala>=6?(sala+1)+' • '+mundo.nombre:['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER','4 • LA FERIA','5 • PATINÓDROMO','6 • EL PARQUE'][sala],120,68,19);
  const abierta=modo==='puerta';
  if(competitivo){
   const lista=equipo().sort((a,b)=>a.numero-b.numero);
@@ -446,7 +447,7 @@ function tablero(){
   texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,x===993?15:18);
  }
  if(sala===2)puertaJefe();
- if(sala<5||competitivo){
+ if(sala<ultimaSala||competitivo){
   if(competitivo&&abierta){
    barra(1360,640,170,164,'#64ff9977',14);
    etiqueta(equipo().filter(enSalida).length+' / '+equipo().length,1446,818,105,'#abffab');
@@ -456,7 +457,7 @@ function tablero(){
   barra(919,663,69,118,abierta?'#6df994':'#b88164');
   if(abierta){
    texto('➜',950+5*Math.sin(t*6),721,45,tinta);
-   etiqueta(sala===5?'META':'SALA '+(sala+2),909,636,102,'#baffae');
+   etiqueta(sala===ultimaSala?'META':'SALA '+(sala+2),909,636,102,'#baffae');
   }else{
    if(competitivo)etiqueta(tiempo(),909,636,105,'#ffdc56');
    barra(936,699,29,34,tinta,14);barra(941,705,19,22,'#b88164');

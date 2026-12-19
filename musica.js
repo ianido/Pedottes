@@ -33,6 +33,11 @@ const canciones=[
   frases:['0.2.45.4','2-4.21..','7.5.42.0','1--.2.4.','5.4.2-10','4-5.7.9.','7-542.1.','0--..4.2',
           '4.24.75.','2.4.214.','7-9.75.4','5--.4.2.','0.24-7.5','4-2.10..','2.4.51.2','0---..7.']}
 ];
+// Variaciones propias para las cinco etapas generadas.
+[119,128,114,134,142].forEach((bpm,i)=>{
+ const base=canciones[i],frases=base.frases.map((f,j)=>base.frases[(j*5+i+1)%16]);
+ canciones.push({...base,bpm,raiz:base.raiz+3,frases,acordes:[...base.acordes].reverse()});
+});
 // Ocho secciones de ocho compases. El puente reduce la percusión.
 const arreglo=[
  [0,'01234567'],[1,'89abcdef'],[2,'4589cd23'],[0,'ab67ef01'],

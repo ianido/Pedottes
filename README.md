@@ -6,14 +6,30 @@ Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
 
-## Versión 2.0.0
+## Versión 2.1.0
 
-Pulsa **Reglas del juego** en el inicio para consultar las seis salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas, desvía las nubes con una ráfaga y se protege con un aerosol.
+Pulsa **Reglas del juego** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
 
 - **Q** activa una onda legendaria tras cinco impactos y dos segundos de aviso. **E** permite protegerte y cargarla en el baño, salir o llamar a la puerta. A los cinco segundos sales resbalando. También sirve para abrir el cofre y ganar comida resolviendo una pregunta. Cada jugador elige entre cuentas, preguntas variadas fáciles o difíciles.
-- Las misiones valen 30 puntos. El resumen entrega distinciones y bonos. El navegador conserva solo el saldo de vestuario para desbloquear ocho disfraces. Cada 25 a 40 segundos puede ocurrir uno de seis eventos de siete segundos.
-- En **Fiesta**, el anfitrión añade pruebas de 20 segundos tras las salas impares. El mejor resultado positivo gana una vida, incluidos los empates. En **Clásico** se pasa directamente a la sala siguiente.
+- Las misiones valen 30 puntos. El resumen entrega distinciones y bonos. El navegador conserva solo el saldo de vestuario para desbloquear cinco disfraces adicionales. Cada 25 a 40 segundos puede ocurrir uno de seis eventos de siete segundos.
+- En **Fiesta**, el anfitrión añade pruebas de 20 segundos tras las salas 1, 3 y 5. El mejor resultado positivo gana una vida, incluidos los empates. En **Clásico** se pasa directamente a la sala siguiente.
 - Edita `aventura.js` para las misiones, los minijuegos y los eventos, y `lago.js` para el escenario, el agua y los cocodrilos.
+
+Usa las flechas del selector de disfraz para ver la ropa sobre los cinco personajes. Dinosaurio, Astronauta y Ninja están disponibles desde el principio. Pirata, Robot, Unicornio, Abuelo y Pollo gigante se desbloquean a los 50, 120, 220, 350 y 500 puntos en el mismo navegador. Los puntos no se gastan.
+
+## Mundos y peligros
+
+Después del parque se visitan cinco lugares sin repetir. El anfitrión baraja el orden al empezar el recorrido. Cada sala tiene una semilla que determina la distribución, se comparte entre clientes y se mantiene al reintentar. Las metas individuales son 12, 13, 14, 15 y 16 impactos.
+
+| Lugar | Peligros posibles |
+| --- | --- |
+| Escuela y teatro | Terremotos que sacuden muebles y muros dentro de las zonas de aviso |
+| Parque y bosque | Lluvia, crecida temporal, ciclón y OVNI |
+| Zoo y plaza | Terremoto, lluvia, ciclón y OVNI |
+
+En exteriores el molinillo indica la dirección e intensidad del viento que desvía las nubes. Cambia cada 10 segundos. La lluvia de media pantalla reduce un 30 % la velocidad dentro de la zona mojada. Un ciclón moja todo el tablero, arranca objetos y lanza otros desde el borde. Aléjate de las señales de peligro y de los círculos de rayos. Si un OVNI te atrapa, te deja en otro lugar sin quitarte vidas.
+
+En `mundos.js`, el catálogo `destinos` define los objetos, el entorno y los fenómenos compatibles. `generarMundo` crea el plano, `actividadMundo` resuelve el clima y los impactos y `efectosMundo` dibuja los avisos.
 
 ## Comidas con superpoderes
 
@@ -35,7 +51,7 @@ Dispara con clic izquierdo o espacio. Con un poder activo el policía dispara es
 Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
 - **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El patinódromo pide 36 impactos. El policía ayuda atrapando vecinos y jefes.
-- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras cinco salas se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la sexta sala. Gana quien suma más puntos.
+- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras diez salas se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la sala 11. Gana quien suma más puntos.
 
 Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Cada corazón dura 15 segundos de juego. Avisa durante los últimos tres y después explota sin causar daño. Al pasar de sala cambia de sitio y conserva el tiempo restante. La espera del resumen no cuenta.
 

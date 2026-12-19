@@ -25,7 +25,12 @@ form{width:80vmin;padding:2vmin 4vmin}h1{font-size:6vmin}
 #equipo button img{height:11vmin;display:block;margin:auto}
 select{font:inherit;background:#fff9e6;color:#322442;padding:1vmin;border-radius:1vmin;margin:.6vmin}
 #codigo{width:40%;letter-spacing:.3em}small{margin-top:1.7vmin}
-a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relative}#equipo button:last-child:after{content:"★";position:absolute;top:6%;left:29%;width:42%;background:#204a98;color:#ffdf4b;border-radius:40% 40% 12% 12%;border-bottom:.6vmin solid #231536}
+a{color:#ffdc82}#inicio{overflow:auto}
+#equipo canvas{width:10vmin;height:11vmin;margin:auto}
+#vestuario{display:flex;align-items:center;justify-content:center;gap:.6vmin;font-size:1.8vmin;color:#ffe272;margin:.4vmin 0}
+#vestuario button{margin:0;padding:0;width:4.6vmin;height:4.6vmin;background:#94ebfb;box-shadow:none}
+#vestuario select{margin:0;font-size:1.9vmin;width:32vmin}
+#pistaTraje{width:22vmin;font-size:1.6vmin}
 #juego{position:relative}
 #salir{position:absolute;right:1.4%;top:1.65%;width:9%;height:5.3%;margin:0;padding:0;background:#ff8491;box-shadow:0 .4vmin #a83756;color:#371831;font-size:min(1.6vw,2.5vh)}
 #salir:hover,#confirmarSalida:hover{background:#ffabb1}
@@ -65,12 +70,16 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
 <header><h2 id="tituloManual">Reglas del juego</h2><button type="button" id="cerrarManual" autofocus>Volver ×</button></header>
 <h3>¿Cómo se juega?</h3>
 <p>Elige un personaje y un apodo. Muévete con <kbd>WASD</kbd> o <kbd>← ↑ ↓ →</kbd>. Apunta con el ratón y mantén <kbd>F</kbd> para seguirlo. Dispara con <kbd>clic izquierdo</kbd> o <kbd>Espacio</kbd>. ¡El sofá bloquea los tiros! Usa <kbd>E</kbd> junto al ventilador para curvar las nubes.</p>
-<h3>Seis salas, seis retos</h3>
+<h3>Once salas de travesuras</h3>
 <p><b>Casa y Arcade</b> · Consigue 6 y 8 impactos. Esquiva las respuestas y las mordidas. Las líneas amarillas resbalan y los charcos verdes explotan.<br>
 <b>Taller</b> · Cada dos personas derribadas llega un jefe. Supera 3 encuentros. Si te encierran, escribe la respuesta o el número de la opción y pulsa <kbd>Enter</kbd>.<br>
 <b>Feria</b> · Espanta a 4 jefes. ¡Salen de dos en dos!<br>
 <b>Patinódromo</b> · Consigue 12 impactos. Cuidado con las mascotas, las emboscadas y la policía en patines.<br>
-<b>Parque</b> · Logra 14 impactos. Al nadar vas más lento. Sal antes de 3 segundos o un cocodrilo te perseguirá hasta la orilla. Esquiva las chancletas de la abuela y dispara cuando baje su escudo.</p>
+<b>Parque</b> · Logra 14 impactos. Al nadar vas más lento. Sal antes de 3 segundos o un cocodrilo te perseguirá hasta la orilla. Esquiva las chancletas de la abuela y dispara cuando baje su escudo. Cruza la puerta para continuar.</p>
+<p><b>Salas 7 a 11</b> · Escuela, teatro, bosque, zoo y plaza cambian de orden y de plano en cada partida. Consigue entre 12 y 16 impactos según la sala.</p>
+<h3>Viento y peligros</h3>
+<p>En exteriores, mira el molinillo de abajo. Su flecha muestra hacia dónde girarán las nubes y las barras indican la fuerza. Cambia cada 10 s. Bajo la lluvia te mueves un 30 % más despacio. Si hay lago, crece y luego vuelve a su tamaño.</p>
+<p><b>Terremoto</b> · Apártate de las zonas rojas alrededor de los objetos.<br><b>Ciclón</b> · Esquiva lo que arrastra el viento y sal del círculo del rayo.<br><b>OVNI</b> · Aléjate del haz violeta o aparecerás en otra parte sin perder vida.</p>
 <h3>Superpoderes de 10 segundos</h3>
 <p>Cada jefe derrotado deja una comida para quien llegue primero. También puedes abrir un cofre con <kbd>E</kbd> una vez por sala y acertar la pregunta. La comida nueva sustituye a la anterior.</p>
 <div id="poderes">
@@ -79,15 +88,15 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
 </div>
 <h3>Trucos y sorpresas</h3>
 <p>Con 5 impactos pulsa <kbd>Q</kbd> para preparar el pedo legendario. Explota a tu alrededor tras 2 s. Con <kbd>E</kbd> entra al baño para protegerte y cargarlo. Vuelve a pulsar para salir antes de que te expulse a los 5 s. Si está ocupado, toca la puerta.</p>
-<p>Cada 25 a 40 s llega una sorpresa de 7 s. Puede apagarse la luz, activarse todos los ventiladores, resbalar el suelo, invadirte gatos, rebotar los disparos o llover corazones.</p>
+<p>Cada 25 a 40 s llega una sorpresa de 7 s. Puede apagarse la luz, activarse todos los ventiladores de interior, resbalar el suelo, invadirte gatos, rebotar los disparos o llover corazones.</p>
 <h3>Jugar con amigos</h3>
 <p>Crea una partida y comparte las cinco cifras con hasta tres amigos. Ellos eligen «Unirse» y escriben el código. El anfitrión debe mantener abierta la pestaña.</p>
 <p><b>Colaborativo</b> · Sumen impactos para llegar al triple de la meta individual. Al abrirse la puerta verde basta con que cruce uno cuando nadie esté recuperándose.<br>
-<b>Competitivo</b> · Tienes 90 s por sala. Cada rival vale 30 puntos y cada vecino 10. Solo los rivales dan estrellas. Reúnanse en la puerta verde al terminar el tiempo. El reloj del parque marca el final. Gana quien sume más puntos.<br>
+<b>Competitivo</b> · Tienes 90 s por sala. Cada rival vale 30 puntos y cada vecino 10. Solo los rivales dan estrellas. Reúnanse en la puerta verde al terminar el tiempo. El reloj de la sala 11 marca el final. Gana quien sume más puntos.<br>
 <b>Policía</b> · Toca vecinos y jefes en equipo o en solitario. En competitivo encierra rivales al tocarlos. Solo dispara estrellas cuando tiene una comida.</p>
 <h3>Vidas, premios y modo fiesta</h3>
 <p>Empiezas con 3 vidas. Cada 50 puntos aparece un corazón durante 15 s. Tócalo para sumar una vida, incluso si ya tienes tres. En solitario puedes reintentar la sala. En grupo vuelves tras 15 s con 3 vidas y 2 s de protección. Para rescatar a alguien, tócalo con al menos 2 vidas. Quien causó la caída no puede donar. Si todos se quedan sin vidas, termina la partida.</p>
-<p>Tu misión vale 30 puntos. La precisión da 10 puntos por superar el 50 %, 20 al llegar al 70 %, 30 al 80 %, 40 al 90 % y 80 con el 100 %. Desbloquea disfraces con los puntos que guardas en este navegador.</p>
+<p>Tu misión vale 30 puntos. La precisión da 10 puntos por superar el 50 %, 20 al llegar al 70 %, 30 al 80 %, 40 al 90 % y 80 con el 100 %. Dinosaurio, Astronauta y Ninja son gratis. Usa ‹ y › en el menú para probarlos. Los puntos de este navegador desbloquean los demás sin gastarse.</p>
 <p>En <b>Fiesta</b> hay pruebas de 20 s tras las salas 1, 3 y 5. Atrapa el pollo, corre a la zona verde o pasa la patata tocando a un amigo. El mejor resultado positivo gana una vida. En solitario el pollo vuelve en la última prueba.</p>
 <p><kbd>M</kbd> Sonido · <kbd>B</kbd> Música · <kbd>R</kbd> Reiniciar audio · <kbd>F3</kbd> Diagnóstico · <kbd>Esc</kbd> Salir</p>
 </dialog>
@@ -95,7 +104,7 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
  <form autocomplete="off" novalidate>
   <h1>PEDOTTES!</h1>
   <div id="equipo" aria-label="Personaje"></div>
-  <div class="edicion"><span>Versión 2.0.0</span><button id="abrirManual" type="button">📖 Reglas del juego</button><span id="saldo"></span></div>
+  <div class="edicion"><span>Versión 2.1.0</span><button id="abrirManual" type="button">📖 Reglas del juego</button><span id="saldo"></span></div>
   <div id="opciones">
   <select id="tipo"  aria-label="Modo"><option value="solo">Un jugador</option><option value="multi">Multijugador</option></select>
   <select id="accion" hidden aria-label="Partida"><option value="crear">Crear una partida</option><option value="unir">Unirse a una partida</option></select>
@@ -103,7 +112,12 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
   <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
   <select id="fiestero" aria-label="Minijuegos"><option value="no">Clásico</option><option value="si">Fiesta · Minijuegos</option></select>
   <select id="curso" aria-label="Preguntas"><option value="cuentas">Sumas y restas</option><option value="mixto">Variadas · Fácil</option><option value="reto">Variadas · Difícil</option></select>
-  <select id="disfraz" aria-label="Vestuario"></select></div>
+  </div>
+  <div id="vestuario"><label for="disfraz">Disfraz</label>
+  <button id="anteriorTraje" type="button" aria-label="Disfraz anterior">‹</button>
+  <select id="disfraz"></select>
+  <button id="otroTraje" type="button" aria-label="Disfraz siguiente">›</button>
+  <span id="pistaTraje"></span></div>
   <small id="ayuda"></small>
   <label for="nombre">¿Cómo te llamas?</label>
   <input id="nombre" maxlength="16" required placeholder="Tu apodo" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="aviso">
@@ -217,6 +231,7 @@ canvas.onmouseleave=()=>{puntero.dentro=puntero.usar=false};
 /*PARTIDA*/
 /*PARQUE*/
 /*LAGO*/
+/*MUNDOS*/
 /*AVENTURA*/
 /*COMIDA*/
 /*RED*/
@@ -369,7 +384,7 @@ function pintar(){
  }
  ventiladores.forEach(ventilador);dibujarPeste();dibujarHipo();
  dibujarCorazones();decorarExtra();
- if(sala===5)dibujarCocodrilos();
+ if(mundo?.agua)dibujarCocodrilos();
  for(const p of [...vecinos,...equipo()].sort((a,b)=>a.y-b.y)){
   const pos=visual(p);g.save();g.translate(pos.x,pos.y);
   if(p.d&&p.hielo>t){
@@ -377,7 +392,8 @@ function pintar(){
   }
   if(p.jefe){halo(p);dibujarJefe(p);g.restore();continue}
   if(p.perfil!=null){
-   if(enLago(pos)&&!p.d){
+   if(p.abducido>t)flotarOvni(p);
+   else if(enLago(pos)&&!p.d){
     g.save();g.beginPath();g.rect(-60,-90,120,86);g.clip();g.translate(0,9);avatar(p);g.restore();
     ondasNado(p);
    }else avatar(p);
@@ -396,7 +412,7 @@ function pintar(){
   g.scale(tam,tam);
   const color=comidas[n.poder]?.color||tintes[n.traje];
   if(n.estrella){texto('★',0,0,67,color,6);g.restore();continue}
-  for(let i=1;i<4;i++)circulo(-i*15*(n.u+n.viento/(n.rival?185:Caida)),-i*15*n.v,11-2*i,n.rival?'#ffa2c0':color||'#c2ff64',2);
+  for(let i=1;i<4;i++)circulo(-i*15*(n.u+n.viento/(n.rival?185:Caida)),-i*15*(n.v+(n.vertical||0)/(n.rival?185:Caida)),11-2*i,n.rival?'#ffa2c0':color||'#c2ff64',2);
   const partes=[[-20,2,15],[17,2,17],[0,-10,19],[0,9,17]];
   for(const b of [6,0])for(const [a,y,r] of partes)circulo(a,y,r,n.rival?'#ff5483':color||'#b6f441',b);
   circulo(-8,-2,3,tinta);circulo(8,-2,3,tinta);circulo(0,6,4,tinta);
@@ -441,13 +457,13 @@ pedirNombre();
 let anterior=performance.now();
 function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
- if(modo==='inicio'){paisaje(0);requestAnimationFrame(cuadro);return}
+ if(modo==='inicio'){probarVestuario();paisaje(0);requestAnimationFrame(cuadro);return}
  botonSalir.hidden=false;
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
  sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
- contabilizar();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();panel();final();bienvenida();diagnostico();
+ contabilizar();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();efectosMundo();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);
 }

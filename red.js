@@ -8,7 +8,7 @@ function opciones(){
  elemento('accion').hidden=!multi;
  elemento('reglas').hidden=!multi||elemento('accion').value!=='crear';
  elemento('codigo').hidden=!multi||elemento('accion').value!=='unir';
- elemento('ayuda').textContent=multi?'Hasta 4 jugadores. Verán tu nombre en la partida. Usa un apodo y comparte el código solo con amigos.':perfil===4?'Toca a los vecinos y jefes para atraparlos.':'Elige tu personaje y completa las seis salas.';
+ elemento('ayuda').textContent=multi?'Hasta 4 jugadores. Verán tu nombre en la partida. Usa un apodo y comparte el código solo con amigos.':perfil===4?'Toca a los vecinos y jefes para atraparlos.':'Elige tu personaje y completa las once salas.';
 }
 function validarModo(){
  if(elemento('codigo')&&!elemento('codigo').hidden&&!/^\d{5}$/.test(elemento('codigo').value)){
@@ -86,7 +86,7 @@ function aceptar(c){
 const omitir=new Set(['padre','pasos','visitante','historia','frase','hasta','mov','rumbo','cambio','recalcular','toques','orden','ultimoToque','espera','pisadas']);
 function foto(){
  const filtrar=(k,v)=>omitir.has(k)?undefined:typeof v==='number'?Math.round(v*1000)/1000:v;
- return JSON.parse(JSON.stringify({aventura,inicioResumen,cocodrilos,corazones,botines,explosiones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
+ return JSON.parse(JSON.stringify({plano,clima,aventura,inicioResumen,cocodrilos,corazones,botines,explosiones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
   vecinos,nubes,ventiladores,charco,hipo,rastro,jugadores:equipo()},filtrar));
 }
 const bases=new WeakMap(),listas=['jugadores','vecinos','nubes','ventiladores'];
@@ -145,7 +145,7 @@ function recibir(o){
  if(!baseRecibida)return;
  // El dibujo añade frases y la predicción mueve al jugador. Aislar la base.
  const s=structuredClone(baseRecibida);
- if(!s||!Array.isArray(s.jugadores)||!Array.isArray(s.vecinos)||!Array.isArray(s.nubes)||!Array.isArray(s.ventiladores)||!['juego','puerta','reintento','victoria','mini','resumen','derrota'].includes(s.modo)||![0,1,2,3,4,5].includes(s.sala))return;
+ if(!s||!Array.isArray(s.jugadores)||!Array.isArray(s.vecinos)||!Array.isArray(s.nubes)||!Array.isArray(s.ventiladores)||!['juego','puerta','reintento','victoria','mini','resumen','derrota'].includes(s.modo)||!Number.isInteger(s.sala)||s.sala<0||s.sala>ultimaSala||s.sala>=5&&!Object.hasOwn(destinos,s.plano?.tema))return;
  const yo=s.jugadores.find(p=>p.numero===o.numero);
  if(!yo)return;
  if(s.modo==='mini'&&s.aventura.mini.ganadores&&!aventura.mini?.ganadores)aplausos();
@@ -172,7 +172,7 @@ function recibir(o){
  if(reinicio){movimientos=[];andando=false;espera=0}
  if(!ultimoEstado||s.sala!==sala||modo!==s.modo) {
   if(!ultimoEstado||s.sala!==sala){reiniciarMusica();contado=0}
-  sala=s.sala;colocar(s.ventiladores.map(f=>[f.x,f.y,f.dir]));if(s.modo==='mini')muebles=[];
+  sala=s.sala;montarPlano(s.plano);colocar(s.ventiladores.map(f=>[f.x,f.y,f.dir]));if(s.modo==='mini')muebles=[];
  }
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
@@ -184,6 +184,8 @@ function recibir(o){
  if(ultimoEstado&&!nuevos.length&&s.puntos>puntos)sonido(true);
  if(s.jugadores.some(p=>p.donacion?.deltaVida===1&&s.t-p.donacion.inicio<.4&&
   equipo().find(q=>q.numero===p.numero)?.donacion?.inicio!==p.donacion.inicio))avisoRescate();
+ if(s.clima&&s.modo!=='mini'&&s.clima.quitados.length&&(!clima||s.clima.quitados.length!==clima.quitados.length||s.modo!==modo||!ultimoEstado)){clima=s.clima;actualizarSolidos()}
+ clima=s.clima;
  ({aventura,inicioResumen,cocodrilos=[],corazones,botines=[],explosiones=[],estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));
@@ -226,7 +228,7 @@ function conectar(intentos=0){
  const unir=elemento('accion').value==='unir';
  codigo=unir?elemento('codigo').value:String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);
  competitivo=!unir&&elemento('reglas').value==='duelo';
- const id='pedottes-v9-'+codigo;
+ const id='pedottes-v10-'+codigo;
  const actual=peer=new Peer(unir?undefined:id,{secure:true});
  ultimoEstado=0;baseRecibida=null;movimientos=[];andando=false;
  const fallo=()=>{if(peer===actual)salir('No se pudo conectar. Verifica la red y el código e inténtalo de nuevo.')};
