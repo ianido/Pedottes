@@ -348,7 +348,7 @@ elegirPerfil();
 function pedirNombre(){
  if(dialogoSalida?.open)dialogoSalida.close();
  if(botonSalir)botonSalir.hidden=true;
- modo='inicio';teclas.clear();pararMusica();voz?.cancel();
+ modo='inicio';teclas.clear();pararSirena();pararMusica();voz?.cancel();
  jugador='';campo.value='';avisoNombre.textContent='';
  portada.hidden=false;campo.focus();
 }
@@ -373,7 +373,7 @@ function cuadro(ahora){
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();musica();pintar();velo();panel();final();bienvenida();diagnostico();requestAnimationFrame(cuadro);
+ sincronizar();actualizarSirena();musica();pintar();velo();panel();final();bienvenida();diagnostico();requestAnimationFrame(cuadro);
 }
 Promise.all([...fondos,...figuras.flat()].map(i=>i.decode())).then(()=>requestAnimationFrame(cuadro));
 </script>

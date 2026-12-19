@@ -95,9 +95,9 @@ function bienvenida(){
 }
 const parque=[[190,240,225,72],[575,416,380,86],[1000,222,218,76],[280,636,162,76],[1030,590,190,81]];
 const patinadores=[[260,390],[630,242],[1280,510],[425,535],[953,766],[550,563],[1070,810]];
-let proximaPatrulla,proximoTiro,proximaPelea,sirena=0;
+let proximaPatrulla,proximoTiro,proximaPelea;
 function reiniciarParque(){
- proximaPatrulla=t+7;proximoTiro=t+2.6;proximaPelea=t+4;sirena=0;
+ proximaPatrulla=t+7;proximoTiro=t+2.6;proximaPelea=t+4;pararSirena();
 }
 function pistaPatines(){
  barra(66,144,1427,718,'#596dcd',225);barra(84,162,1391,682,'#b8f9f4',205);
@@ -127,9 +127,30 @@ function baliza(p){
  barra(-19,-52,38,14,tinta,6);
  barra(-16,-50,15,10,par?'#ff536a':'#973447',4);
  barra(1,-50,15,10,!par||reducido?.matches?'#6cf4ff':'#2f68af',4);
- if(t>=sirena&&!mudo&&bus){
-  sirena=t+2.6;
-  tono([520,790,520,790,520],'sine',.095,.83);
+}
+// La sirena se reproduce en cada navegador, incluso con la música desactivada.
+// El reloj de audio mantiene la cadencia aunque se retrasen los cuadros de vídeo.
+let canalSirena=null,siguienteSirena=0,objetivoSirena=null;
+function pararSirena(){
+ canalSirena?.disconnect();canalSirena=null;
+ objetivoSirena=null;siguienteSirena=0;
+}
+function actualizarSirena(){
+ const objetivo=modo==='juego'&&jefe?.agente&&jefe.busca;
+ if(!objetivo||!bus||mudo){
+  if(canalSirena)pararSirena();
+  return;
+ }
+ if(objetivo!==objetivoSirena){
+  pararSirena();objetivoSirena=objetivo;
+  canalSirena=audio.createGain();canalSirena.connect(bus);
+ }
+ if(audio.currentTime<siguienteSirena)return;
+ siguienteSirena=audio.currentTime+2.25;
+ for(let i=0;i<4;i++){
+  const f=i%2?615:855;
+  tono([f*.94,f,f,f],'sine',.21,.35,i*.255,canalSirena);
+  tono([f*1.88,f*2,f*2],'triangle',.043,.29,i*.255,canalSirena);
  }
 }
 function grunido(p){

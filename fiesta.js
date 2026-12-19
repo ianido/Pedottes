@@ -11,7 +11,7 @@ function activar(){
 }
 function silencio(){
  mudo=!mudo;
- if(mudo){pararMusica();bus?.disconnect();bus=null;voz?.cancel()}
+ if(mudo){pararSirena();pararMusica();bus?.disconnect();bus=null;voz?.cancel()}
  else activar();
 }
 function tono(frecuencias,tipo,vol,duracion,retraso=0,destino=bus){
@@ -157,6 +157,8 @@ function puertaJefe(){
  }
 }
 function calabu(p){
+ // Colores directos para evitar un filtro de lienzo por cada forma del jefe.
+ const rosa=p.lanza;
  g.translate(p.entrada*105,0);
  const paso=reducido?.matches?0:Math.sin(t*14)*3;
  circulo(0,14,21,'#45265e55');
@@ -164,19 +166,19 @@ function calabu(p){
   barra(i*10-8,11+i*paso,16,11,tinta);
   g.save();g.translate(i*23,4);g.rotate(i*(.85+paso*.06));
   barra(-6,-28,12,25,tinta);barra(-4,-26,8,22,'#83eff7');
-  barra(-10,-9,20,7,'#ffeb4b');barra(-4,-2,8,14,'#ec58a0');
-  circulo(0,4,6,'#783fb1',2);g.restore();
+  barra(-10,-9,20,7,'#ffeb4b');barra(-4,-2,8,14,rosa?'#f7aa43':'#ec58a0');
+  circulo(0,4,6,rosa?'#4269d3':'#783fb1',2);g.restore();
  }
- barra(-19,-13,38,30,tinta);barra(-16,-12,32,26,'#934ce3');
+ barra(-19,-13,38,30,tinta);barra(-16,-12,32,26,rosa?'#3068b8':'#934ce3');
  texto('★',0,7,14,'#fff16d');
  g.translate(0,-22-Math.abs(paso));
- barra(-4,-30,9,15,'#33853d');
- for(const i of [-1,1,0])circulo(12*i,0,17,'#ff892b',3);
- circulo(0,0,17,'#ffa233');
+ barra(-4,-30,9,15,rosa?'#399abb':'#33853d');
+ for(const i of [-1,1,0])circulo(12*i,0,17,rosa?'#e03586':'#ff892b',3);
+ circulo(0,0,17,rosa?'#ff70ae':'#ffa233');
  for(const i of [-1,1]){
   circulo(i*11,-1,6,tinta);circulo(i*11-1,-3,2,'white');
   g.save();g.translate(i*12,-11);g.rotate(-i*.38);
-  barra(-11,-4,22,8,tinta);barra(-10,-3,20,6,'#96ed43');g.restore();
+  barra(-11,-4,22,8,tinta);barra(-10,-3,20,6,rosa?'#83f4f3':'#96ed43');g.restore();
  }
  barra(-8,7,16,8,tinta);barra(-4,7,5,4,'white');
 }

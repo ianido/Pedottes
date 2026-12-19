@@ -91,6 +91,11 @@ function musica(){
   return;
  }
  if(!pista){pista=audio.createGain();pista.connect(bus)}
+ const volumen=canalSirena ? .35 : 1;
+ if(pista.volumen!==volumen){
+  pista.gain.setTargetAtTime?.(volumen,audio.currentTime,.04);
+  pista.volumen=volumen;
+ }
  // Programar en el reloj de audio para mantener el ritmo entre fotogramas.
  const ahora=audio.currentTime;
  if(proxima<ahora)proxima=ahora;

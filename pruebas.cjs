@@ -576,6 +576,17 @@ proximaPatrulla=t;paso(1);assert(jefe.patines&&jefe.agente);
 const elegidos=new Set();
 for(let i=0;i<64;i++){jefe.busca=null;const q=objetivoPolicia(jefe);elegidos.add(q.numero);assert.equal(objetivoPolicia(jefe),q)}
 assert.equal(elegidos.size,2);
+const antesAlarma=sonidos;
+actualizarSirena();assert.equal(sonidos,antesAlarma+8);assert(canalSirena);
+actualizarSirena();assert.equal(sonidos,antesAlarma+8);
+musica();assert.equal(pista.volumen,.35);
+audio.currentTime+=2.26;const repeticion=sonidos;actualizarSirena();assert.equal(sonidos,repeticion+8);
+silencio();actualizarSirena();assert(!canalSirena&&!pista&&sonidos===repeticion+8);
+silencio();conMusica=false;actualizarSirena();musica();assert(canalSirena&&!pista);
+conMusica=true;const buscado=jefe.busca;jefe.busca=null;
+actualizarSirena();musica();assert(!canalSirena&&pista.volumen===1);jefe.busca=buscado;
+assert(!dibujarJefe.toString().includes('hue-rotate'));
+console.log('OK sirena, repetición, volumen de música y silencio');
 const perseguido=objetivoPolicia(jefe);perseguido.escudo=0;encerrar(perseguido);
 assert(objetivoPolicia(jefe)!==perseguido&&equipo().filter(p=>p.reto).length===1);
 avisarEntrada({nombre:'Nube',perfil:2});assert.equal(entradas.at(-1).nombre,'Nube');

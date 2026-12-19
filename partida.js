@@ -138,7 +138,7 @@ function gorra(){
 function dibujarJefe(p){
  g.scale(.9,.9);
  if(p.agente){g.scale(.65,.65);personaje(0,0,30,p.dir);g.scale(1/.65,1/.65);gorra();baliza(p)}
- else {if(p.lanza)g.filter='hue-rotate(294deg)';calabu(p)}
+ else calabu(p);
 }
 function avatar(p){
  if(p.escudo)circulo(0,-9,35,'#58eaffaa',3);
