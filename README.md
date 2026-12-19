@@ -10,7 +10,7 @@ El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En
 
 ## Versión 3.1.0
 
-Los 100 módulos del juego en `src/` están en TypeScript estricto. [Cómo añadir una regla y comprobar sus tipos](doc/14-evolucion.md#17--typescript-estricto). El navegador ejecuta el JavaScript que genera esbuild.
+Los 100 módulos del juego, el laboratorio, los scripts de compilación, las pruebas y la [API de récords](doc/07-records.md) están en TypeScript estricto. [Cómo añadir una regla y comprobar sus tipos](doc/14-evolucion.md#17--typescript-estricto). El navegador ejecuta el JavaScript que genera esbuild.
 
 [Segundo plan · fases 9 a 18](plans/evolucion-del-motor.md) · [Arquitectura del motor](doc/14-evolucion.md) · [Editor y laboratorio](doc/15-laboratorio.md)
 
@@ -134,14 +134,14 @@ Los récords locales conservan el apodo en el navegador. Solo se pronuncia con u
 
 ## Editar el juego
 
-Abre la carpeta del repositorio en tu editor. **index.html es un resultado generado**. Cualquier edición directa se pierde al volver a compilar. Para trabajar con TypeScript, HTML y CSS basta con Node.js (probado con 24). En la raíz ejecuta una vez `npm ci` y repítelo cuando cambie el archivo de dependencias.
+Abre la carpeta del repositorio en tu editor. **index.html es un resultado generado**. Cualquier edición directa se pierde al volver a compilar. El proyecto usa Node.js 24.x para ejecutar los scripts TypeScript (`.mts`). En la raíz ejecuta una vez `npm ci` y repítelo cuando cambie el archivo de dependencias.
 
 | Tarea | Comando |
 | --- | --- |
 | Regenerar el juego local y luego recargar el navegador | `npm run build` |
 | Probar tres invitados con retardo variable, cortes y cierre | `npm run prueba:red` |
 | Medir el coste de simulación y envío en nueve escenarios | `npm run medir:infraestructura` |
-| Comprobar los tipos del juego y el laboratorio | `npm run tipos` |
+| Comprobar los tipos del juego, laboratorio, scripts, pruebas y API | `npm run tipos` |
 | Detectar ciclos y dependencias del motor | `npm run arquitectura` |
 | Ejecutar las pruebas de regresión | `npm test` |
 | Aplicar el formato del proyecto | `npm run format` |
@@ -153,7 +153,7 @@ Abre la carpeta del repositorio en tu editor. **index.html es un resultado gener
 1. `plantilla.html` define los controles y el lienzo. `src/principal.ts` coordina cada cuadro. El tiempo se mide en segundos. El anfitrión divide el avance de la física en pasos de hasta 10 ms y limita a 80 ms el tiempo que intenta recuperar tras una pausa.
 2. `src/entrada/` traduce teclado, ratón y gestos. `src/motor/sesion.ts` crea el estado de cada mundo. Las clases de estado están en `src/motor/estado.ts`. Los controles del invitado viajan al anfitrión, que decide los impactos, vidas y premios.
 3. `src/juego/simulacion.ts` organiza el avance de la partida. Para cambiar una regla ve al módulo correspondiente, por ejemplo `vidas.ts`, `proyectiles.ts` o `minijuegos.ts`. En `src/mundo/` están los obstáculos, la búsqueda de rutas, el clima y el lago.
-4. `src/red/` gestiona conexión, mensajes, latencia y diagnóstico. Si agregas un dato que debe ver el invitado, revisa tanto el envío como la restauración del estado y añade un caso en `tests/regresion.js`.
+4. `src/red/` gestiona conexión, mensajes, latencia y diagnóstico. Si agregas un dato que debe ver el invitado, revisa tanto el envío como la restauración del estado y añade un caso en `tests/regresion.ts`.
 5. `src/vista/` dibuja el tablero. `src/interfaz/` organiza la portada y el marcador móvil. Para ajustar el teléfono empieza por `marcador-movil.ts`, `resolucion.ts` y `src/estilos/movil.css`. La música y los efectos están en `src/audio/`, las grabaciones en `audio/`.
 
 ### Configurar el juego
@@ -168,9 +168,9 @@ Ejecuta `dotnet run --project Pedottes.csproj` después de `npm ci` para regener
 
 ### Publicar
 
-Vercel sigue `main` y ejecuta `npm run build:vercel`. El script `scripts/compilar.mjs` usa las mismas fuentes y recursos que la versión local. En producción minifica JavaScript y CSS, compacta el HTML y separa imágenes y sonidos. Los nombres de los recursos llevan una huella de su contenido para que el navegador pueda reutilizarlos durante un año sin confundir versiones.
+Vercel sigue `main` y ejecuta `npm run build:vercel`. El script `scripts/compilar.mts` usa las mismas fuentes y recursos que la versión local. En producción minifica JavaScript y CSS, compacta el HTML y separa imágenes y sonidos. Los nombres de los recursos llevan una huella de su contenido para que el navegador pueda reutilizarlos durante un año sin confundir versiones.
 
-Solo `publicacion/web/` se sirve como sitio estático. La API de récords sigue en `api/records.js`. La compilación de Vercel usa los recursos guardados en Git y no requiere Windows. Para jugar sin servidor usa el `index.html` de la raíz, que lleva los recursos integrados.
+Solo `publicacion/web/` se sirve como sitio estático. Vercel publica [api/records.ts](api/records.ts) como función en `/api/records`. La compilación de Vercel usa los recursos guardados en Git y no requiere Windows. Para jugar sin servidor usa el `index.html` de la raíz, que lleva los recursos integrados.
 
 ## Cómo se sincroniza la partida
 

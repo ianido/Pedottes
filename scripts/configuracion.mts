@@ -1,13 +1,27 @@
-import { readFileSync } from 'node:fs';
-const leer = (nombre) =>
-  JSON.parse(readFileSync(new URL('../config/' + nombre + '.json', import.meta.url), 'utf8'));
-export const ajustes = leer('juego');
-export const niveles = leer('niveles');
-const destinos = leer('destinos');
-const habilidades = leer('habilidades');
+import ajustes from '../config/juego.json' with { type: 'json' };
+import niveles from '../config/niveles.json' with { type: 'json' };
+import temas from '../config/destinos.json' with { type: 'json' };
+import comidas from '../config/habilidades.json' with { type: 'json' };
+import entidades from '../config/entidades.json' with { type: 'json' };
+import cocodrilos from '../src/funcionalidades/cocodrilos/configuracion.json' with { type: 'json' };
+import type { Capacidades } from '../src/motor/entidades.ts';
+import type { crearCatalogo } from '../src/motor/catalogo.ts';
+
+export { ajustes, niveles };
+type Catalogo = ReturnType<typeof crearCatalogo>;
+type Salas = Catalogo['niveles'];
+const destinos: Catalogo['destinos'] = temas;
+const habilidades: Record<
+  string,
+  Omit<Catalogo['habilidades'][string], 'area'> & { area?: string }
+> = comidas;
 const peligros = ['guia', 'charco', 'rastros', 'hipo', 'refuerzos', 'pareja', 'patines', 'abuela'];
-const valido = (x, min, max) => Number.isFinite(x) && x >= min && x <= max;
-export function validarEntidades(entidades, cocodrilos) {
+const valido = (x: unknown, min: number, max: number) =>
+  typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max;
+export function validarEntidades(
+  entidades: Record<string, Capacidades>,
+  cocodrilos: Partial<typeof import('../src/funcionalidades/cocodrilos/configuracion.json')>,
+) {
   for (const [nombre, e] of Object.entries(entidades)) {
     if (
       !e ||
@@ -29,8 +43,8 @@ export function validarEntidades(entidades, cocodrilos) {
   )
     throw Error('Reglas de cocodrilos inválidas');
 }
-function validarCatalogo(salas) {
-  validarEntidades(leer('entidades'), leer('../src/funcionalidades/cocodrilos/configuracion'));
+function validarCatalogo(salas: Salas) {
+  validarEntidades(entidades, cocodrilos);
   for (const [clave, h] of Object.entries(habilidades)) {
     if (
       !h.nombre ||
@@ -42,7 +56,7 @@ function validarCatalogo(salas) {
         (!Array.isArray(h.angulos) ||
           !valido(h.angulos.length, 1, 12) ||
           !h.angulos.every((a) => valido(a, -Math.PI, Math.PI)))) ||
-      ['segundosHielo', 'segundosRecarga', 'segundosVuelo', 'factorVelocidad'].some(
+      (['segundosHielo', 'segundosRecarga', 'segundosVuelo', 'factorVelocidad'] as const).some(
         (k) => h[k] !== undefined && !valido(h[k], 0.01, 20),
       )
     )
@@ -72,7 +86,7 @@ function validarCatalogo(salas) {
       (n.generador === 'fijo'
         ? !Number.isInteger(n.plano) || !valido(n.plano, 0, 4)
         : n.plano !== undefined) ||
-      (n.generador === 'destino' ? !Object.hasOwn(destinos, n.tema) : n.tema !== undefined) ||
+      (n.generador === 'destino' ? !Object.hasOwn(destinos, n.tema ?? '') : n.tema !== undefined) ||
       !['impactos', 'jefes'].includes(n.objetivo) ||
       !Array.isArray(n.peligros) ||
       n.peligros.some((p) => !peligros.includes(p)) ||
@@ -84,7 +98,9 @@ function validarCatalogo(salas) {
 }
 
 // [mínimo, máximo, admite fracciones]. Los límites del protocolo se expresan en ms.
-const esquema = {
+type Limite = [number, number, boolean?];
+type Ajustes = typeof ajustes;
+const esquema: { [G in keyof Ajustes]: Record<keyof Ajustes[G], Limite> } = {
   balance: {
     velocidadJugadorPxS: [1, 1000],
     segundosCompetitivo: [10, 600],
@@ -121,19 +137,25 @@ const esquema = {
   },
 };
 
-function comprobarClaves(datos, estructura, ruta) {
+function comprobarClaves(
+  datos: unknown,
+  estructura: object,
+  ruta: string,
+): asserts datos is Record<string, unknown> {
   if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw Error('Falta ' + ruta);
   for (const clave of Object.keys(datos))
     if (!Object.hasOwn(estructura, clave))
       throw Error('Parámetro desconocido ' + ruta + '.' + clave);
 }
-export function validarConfiguracion(datos, salas) {
+export function validarConfiguracion(datos: Ajustes, salas: Salas) {
   comprobarClaves(datos, esquema, 'juego');
   for (const [grupo, reglas] of Object.entries(esquema)) {
-    comprobarClaves(datos[grupo], reglas, grupo);
+    const seccion: unknown = datos[grupo as keyof Ajustes];
+    comprobarClaves(seccion, reglas, grupo);
     for (const [clave, [min, max, decimal]] of Object.entries(reglas)) {
-      const valor = datos[grupo][clave];
+      const valor = seccion[clave];
       if (
+        typeof valor !== 'number' ||
         !Number.isFinite(valor) ||
         (!decimal && !Number.isInteger(valor)) ||
         valor < min ||
@@ -156,7 +178,7 @@ export function validarConfiguracion(datos, salas) {
   // El desempate de récords reserva dos cifras para sala * 5 + perfil.
   if (!Array.isArray(salas) || !salas.length || salas.length > 19)
     throw Error('La campaña admite entre 1 y 19 niveles');
-  const ids = new Set();
+  const ids = new Set<string>();
   for (const n of salas) {
     if (!/^[a-z][a-z0-9]*$/.test(n.id ?? '') || ids.has(n.id))
       throw Error('Identificador inválido o repetido ' + n.id);
@@ -167,13 +189,13 @@ export function validarConfiguracion(datos, salas) {
   validarCatalogo(salas);
 }
 
-export function completarAyuda(html, datos, salas) {
-  const valores = {};
+export function completarAyuda(html: string, datos: Ajustes, salas: Salas) {
+  const valores: Record<string, number> = {};
   for (const grupo of Object.values(datos)) Object.assign(valores, grupo);
   valores.puntosDuelo = datos.puntuacion.puntosImpacto * datos.puntuacion.factorDuelo;
   valores.amigos = datos.participantes.maximo - 1;
   valores.salas = salas.length;
-  return html.replace(/{{(\w+)}}/g, (_, nombre) => {
+  return html.replace(/{{(\w+)}}/g, (_, nombre: string) => {
     if (!Object.hasOwn(valores, nombre)) throw Error('Variable de ayuda desconocida ' + nombre);
     return String(valores[nombre]);
   });

@@ -20,15 +20,16 @@ function escenario() {
   s.enlace.codigo = '12345';
   iniciar(s, 0);
   const p = admitir(s, { nombre: 'Prueba', perfil: 1 });
+  assert(p);
   p.escudo = 0;
   p.carga = 5;
   return s;
 }
 
-function reproducir(porRed) {
+function reproducir(porRed: boolean) {
   const s = escenario();
   const p = s.extras[0];
-  function aplicar(comando) {
+  function aplicar(comando: import('../src/motor/comandos.ts').Comando) {
     return porRed
       ? orden(s, p, JSON.parse(JSON.stringify(codificar(comando))))
       : ejecutarComando(s, p, comando);
@@ -46,6 +47,7 @@ function reproducir(porRed) {
   assert.equal(estadoJugador(p), 'cofre');
   assert(!abrirReto(s, p, false));
   assert(!aplicar({ tipo: 'disparar', x: 1, y: 0 }));
+  assert(p.reto);
   assert(aplicar({ tipo: 'responder', respuesta: solucion(p.reto) }));
   assert(p.poder);
   assert.equal(estadoJugador(p), 'activo');
@@ -108,6 +110,7 @@ const catalogo = crearCatalogo({
 });
 const mundo = new SesionJuego({ catalogo, azar: () => 0.999, ahora: () => 0 });
 iniciar(mundo, catalogo.niveles.length - 1);
+assert(mundo.terreno.mundo);
 assert.equal(mundo.terreno.mundo.nombre, 'BIBLIOTECA');
 assert(mundo.terreno.mundo.objetos.every((o) => o[4] === 'libros'));
 assert.equal(meta(mundo), 1);
@@ -115,7 +118,7 @@ assert(Number.isFinite(mundo.riesgos.siguienteRastro));
 const lector = mundo.partida.heroe;
 soltarComida(mundo, lector);
 recogerComida(mundo, [[lector, { x: lector.x, y: lector.y }]]);
-assert.equal(lector.poder.tipo, 'limon');
+assert.equal(lector.poder?.tipo, 'limon');
 ejecutarComando(mundo, lector, { tipo: 'disparar', x: 1, y: 0 });
 assert.equal(mundo.partida.recarga, 0.8);
 simularIntervalo(mundo, 0.01);

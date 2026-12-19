@@ -24,7 +24,7 @@ Ejemplo: un jardín exterior sin lago. Hay dos decisiones independientes. Añadi
 1. En [destinos.json](../config/destinos.json) añade una entrada siguiendo `plaza`. Define nombre, colores, `aire: true`, piezas, carga y riesgos compatibles. Puedes reutilizar `banco`, `farol` y `caja` para empezar.
 2. Añade una entrada a [niveles.json](../config/niveles.json) con un `id` único, `meta`, `objetivo`, `peligros` y `generador`. Usa `sorteo` para incluir el jardín en los destinos aleatorios o `destino` junto con `"tema": "jardin"` para reservarlo como última sala.
 3. Si añades piezas, implementa su dibujo en [entorno.ts](../src/vista/entorno.ts) y respeta el rectángulo usado por [ventiladores.ts](../src/mundo/ventiladores.ts). Mantén libre la ruta entre aparición, cofre y salida.
-4. La [API](../api/records.js) y la portada leen la cantidad de niveles. Revisa música, arte, textos de ayuda, pruebas y documentación. El desempate admite hasta 19 salas con cinco perfiles.
+4. La [API](../api/records.ts) y la portada leen la cantidad de niveles. Revisa música, arte, textos de ayuda, pruebas y documentación. El desempate admite hasta 19 salas con cinco perfiles.
 5. Verifica con varias semillas que no haya ventiladores exteriores, que el mismo plano se recupere al reintentar y que un invitado recién llegado vea los mismos obstáculos.
 
 **Aceptación:** la sala 11 abre la puerta, la 12 termina la partida y el contrato de récords acepta 12 y rechaza 13. Prueba el contrato con almacenamiento simulado.

@@ -49,7 +49,9 @@ sequenceDiagram
     V-->>C: Hasta cinco filas o 503
 ```
 
-## Contrato implementado en [api/records.js](../api/records.js)
+## Contrato implementado en [api/records.ts](../api/records.ts)
+
+La función usa la [interfaz web de Vercel](https://vercel.com/docs/functions/runtimes/node-js). Su método `fetch` recibe un `Request` y devuelve un `Response`. Los datos del cuerpo y la respuesta de Redis se validan en ejecución. El máximo de salas sale de [niveles.json](../config/niveles.json).
 
 `GET /api/records?modo=1` devuelve una lista de objetos con `apodo`, `pts`, `sala` y `perfil`. Una escritura `POST /api/records` requiere origen HTTPS coincidente, tipo `application/json` y un objeto como este ejemplo ficticio.
 
@@ -72,6 +74,10 @@ Redis conserva hasta 100 miembros por modalidad. Cada miembro es el apodo normal
 | 400 / 403 / 405 | Datos inválidos / origen o tipo incorrectos / método no admitido |
 | 429 | Se excedieron 120 intentos de escritura en una ventana de 60 s sobre la clave compartida `pedottes:limite` |
 | 503 | Faltan credenciales o falló Redis. El juego sigue con marcas locales |
+
+## Prueba sin escrituras públicas
+
+Ejecuta `node pruebas.mts`. [La prueba de la API](../tests/records.ts) crea solicitudes en memoria, examina los comandos enviados a un doble de Redis y verifica la codificación y la lectura. También simula credenciales ausentes, peticiones mal formadas, origen incorrecto, límite de escritura y respuestas incompletas. En producción basta con consultar `GET /api/records?modo=0` para verificar la disponibilidad sin registrar nombres.
 
 ## Configuración y límites
 

@@ -7,7 +7,7 @@
 | Objetivo | Requisitos | Resultado |
 |---|---|---|
 | Jugar individualmente | Navegador y [index.html](../index.html) | Archivo autónomo |
-| Editar JSON de configuración, TypeScript, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
+| Editar JSON de configuración, TypeScript, HTML, CSS o probar | Node.js 24.x y npm | Compilación desde los recursos guardados en Git |
 | Editar planos C# o arte | Lo anterior más Windows y SDK .NET 10 | Recursos portátiles regenerados |
 | Publicar | Repositorio vinculado a Vercel y cambio en `main` | Sitio estático y función de récords |
 
@@ -28,6 +28,28 @@ npm run build:vercel
 
 Para cambios en C# sustituye el primer comando por `dotnet run --project Pedottes.csproj`. [Generar.cs](../Generar.cs) exporta los recursos y ejecuta Node. Si solo necesitas los recursos usa `dotnet run --project Pedottes.csproj -- --solo-recursos` y después reconstruye el HTML local.
 
+## Cómo se ejecuta TypeScript
+
+Node 24 ejecuta las entradas `.mts` como módulos ES. Las declaraciones de [@types/node](../package.json) son una dependencia de desarrollo. Node elimina los tipos al ejecutar cada script. La comprobación completa corresponde a `npm run tipos`.
+
+```mermaid
+flowchart TD
+    C["npm run check"] --> F["Prettier"]
+    F --> T["npm test"]
+    T --> A["Configuración y reloj alternativo"]
+    A --> B["tsc · tipos de todo el proyecto"]
+    B --> G["Arquitectura · fuentes y dependencias"]
+    G --> P["pruebas.mts"]
+    P --> D["Regresiones con navegador simulado"]
+    P --> R["API con Redis simulado"]
+    P --> V["Voces WAV"]
+    D --> N["Red, campaña y laboratorio"]
+    R --> N
+    V --> N
+```
+
+Cada prueba que importa el motor, JSON o recursos se empaqueta con esbuild. Las salidas temporales `.mjs` de `obj/` no se versionan. Para una prueba del motor sin pantalla, añade el caso en [tests/partida.ts](../tests/partida.ts) o importa el nuevo módulo desde allí. Para una prueba con DOM usa [los dobles](../tests/dobles.ts) y [regresion.ts](../tests/regresion.ts). Prueba la API con [records.ts](../tests/records.ts), que reemplaza temporalmente `fetch` y restaura el entorno al terminar.
+
 ## Qué se publica
 
 ```mermaid
@@ -38,12 +60,12 @@ flowchart TD
     D --> E["Vercel ejecuta npm run build:vercel"]
     E --> F{"¿Pasa npm test?"}
     F -->|No| X["Falla la compilación"]
-    F -->|Sí| G["compilar.mjs --web"]
+    F -->|Sí| G["compilar.mts --web"]
     G --> H["publicacion/web/index.html"]
     G --> I["assets con huella, icono y manifiesto"]
     H --> J["pedottes.vercel.app"]
     I --> J
-    D --> K["api/records.js"]
+    D --> K["api/records.ts"]
     K --> J
 ```
 
@@ -57,19 +79,19 @@ flowchart TD
 | PNG y WAV del juego | URL de datos | Archivos con huella bajo `assets/` |
 | Actualización | Abrir la copia regenerada | El HTML apunta a recursos versionados |
 
-[El compilador](../scripts/compilar.mjs) usa los marcadores `<!-- ESTILOS -->` y `<!-- JUEGO -->`. Si se eliminan, se rompe la inserción. La cabecera de `/assets/(.*)` permite caché inmutable durante 31 536 000 s. La compresión de transferencia se comprueba en la respuesta HTTP mediante `Content-Encoding`. Es independiente de la minificación. El icono y el manifiesto están fuera de esa regla.
+[El compilador](../scripts/compilar.mts) usa los marcadores `<!-- ESTILOS -->` y `<!-- JUEGO -->`. Si se eliminan, se rompe la inserción. La cabecera de `/assets/(.*)` permite caché inmutable durante 31 536 000 s. La compresión de transferencia se comprueba en la respuesta HTTP mediante `Content-Encoding`. Es independiente de la minificación. El icono y el manifiesto están fuera de esa regla.
 
 ## Qué cubre cada comprobación
 
 - `npm run format` reescribe las rutas indicadas en [package.json](../package.json) con Prettier. Revisa el diff antes de confirmar.
 - `npm test` comprueba los contratos TypeScript, analiza los ciclos y la frontera del motor, ejecuta las regresiones, [la campaña sin pantalla](11-motor.md) y las [pruebas del laboratorio](15-laboratorio.md).
-- `node pruebas.cjs` inicia [pruebas.cjs](../pruebas.cjs), compila [regresion.js](../tests/regresion.js) con esbuild y usa DOM, audio y almacenamiento remoto simulados. Incluye salas, impactos, transiciones, rutas, sincronización y contrato de récords.
+- `node pruebas.mts` inicia [pruebas.mts](../pruebas.mts), compila [regresion.ts](../tests/regresion.ts) con esbuild y usa DOM, audio y almacenamiento remoto simulados. Incluye salas, impactos, transiciones, rutas, sincronización y contrato de récords.
 - `npm run prueba:red` valida la compatibilidad de mensajes y la convergencia de tres invitados con retrasos y cortes simulados. `npm run medir:infraestructura` genera la [tabla de referencia](13-infraestructura.md) bajo demanda. Los tiempos dependen del equipo y quedan fuera del criterio de aprobación de Vercel.
-- `node tests/voces.mjs` comprueba que los doce segmentos existan, tengan muestras audibles y respeten la cancelación y el silencio.
+- [La prueba de voces](../tests/voces.ts), incluida en `node pruebas.mts`, comprueba que los doce segmentos existan, tengan muestras audibles y respeten la cancelación y el silencio.
 - `npm run check` verifica formato y ejecuta las pruebas. La compilación de Vercel corre `npm test` antes del empaquetado, sin el paso de formato.
 - Una prueba de navegador comprueba otras fronteras. Una partida local correcta no garantiza que el CDN encuentre un WAV ni que dos navegadores puedan negociar WebRTC.
 
-El archivo [tsconfig.json](../tsconfig.json) activa la comprobación estricta en `src/` y `herramientas/`. `npm run tipos` ejecuta `tsc --noEmit`. El empaquetado es independiente y lo hace esbuild. Ejecuta `npm run check` antes de generar el HTML local, ya que `npm run build` por sí solo omite la verificación de tipos.
+El archivo [tsconfig.json](../tsconfig.json) activa la comprobación estricta en `src/`, `herramientas/`, `scripts/`, `tests/`, `pruebas.mts` y `api/`. `npm run tipos` ejecuta `tsc --noEmit`. El empaquetado es independiente y lo hace esbuild. Ejecuta `npm run check` antes de generar el HTML local, ya que `npm run build` por sí solo omite la verificación de tipos.
 
 ## Lista de publicación
 

@@ -4,13 +4,19 @@ import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
+// Los artefactos JavaScript pertenecen a obj y publicacion, fuera del árbol de fuentes.
+for (const carpeta of ['src', 'herramientas', 'scripts', 'api', 'tests', '.']) {
+  const archivos = await readdir(carpeta, { recursive: carpeta !== '.' });
+  for (const archivo of archivos) {
+    if (!/\.[cm]?[jt]sx?$/i.test(archivo)) continue;
+    const ruta = carpeta + '/' + archivo;
+    assert(/\.(?:ts|mts)$/.test(archivo), 'Módulo sin migrar a TypeScript ' + ruta);
+  }
+}
+
 const entradas = (await readdir('src', { recursive: true }))
-  .filter((n) => !n.endsWith('.d.ts') && /\.[cm]?[jt]sx?$/i.test(n))
+  .filter((n) => !n.endsWith('.d.ts') && n.endsWith('.ts'))
   .map((n) => resolve('src', n));
-assert(
-  entradas.every((n) => n.endsWith('.ts')),
-  'Los módulos de src deben escribirse en TypeScript',
-);
 const {
   metafile: { inputs },
 } = await build({
@@ -26,18 +32,18 @@ const grafo = new Map(
     .filter(([n]) => n.startsWith('src/') && /\.[jt]s$/.test(n))
     .map(([n, f]) => [n, f.imports.map((i) => i.path)]),
 );
-const motor = (n) =>
+const motor = (n: string) =>
   /^src\/(motor\/|modalidades\/|funcionalidades\/(?!.*\/vista\.)|mundo\/|juego\/|base\/parametros\.ts$)/.test(
     n,
   );
-function alcanzables(origen) {
-  const vistos = new Set();
+function alcanzables(origen: string) {
+  const vistos = new Set<string>();
   const cola = [origen];
   while (cola.length) {
-    const n = cola.pop();
+    const n = cola.pop()!;
     if (!grafo.has(n) || vistos.has(n)) continue;
     vistos.add(n);
-    for (const destino of grafo.get(n)) cola.push(destino);
+    for (const destino of grafo.get(n)!) cola.push(destino);
   }
   return vistos;
 }
@@ -45,7 +51,7 @@ const caminos = new Map([...grafo.keys()].map((n) => [n, alcanzables(n)]));
 let logica = 0;
 assert.equal(grafo.size, entradas.length, 'Hay archivos sin analizar');
 for (const [n, enlaces] of grafo) {
-  const grupo = [...caminos.get(n)].filter((d) => caminos.get(d).has(n));
+  const grupo = [...caminos.get(n)!].filter((d) => caminos.get(d)!.has(n));
   assert(grupo.length === 1 && !enlaces.includes(n), 'Ciclo de dependencias: ' + grupo.join(', '));
   for (const i of inputs[n].imports)
     assert(!i.path.startsWith('herramientas/'), 'El juego importa el laboratorio desde ' + n);

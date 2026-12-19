@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 const nombre = process.argv.includes('--medir') ? 'infraestructura' : 'red';
 const salida = resolve('obj', nombre + '.mjs');
 const { metafile } = await build({
-  entryPoints: ['tests/' + nombre + '.js'],
+  entryPoints: ['tests/' + nombre + '.ts'],
   outfile: salida,
   platform: 'node',
   format: 'esm',
@@ -19,4 +19,4 @@ for (const ruta of Object.keys(metafile.inputs)) {
   )
     throw Error('El ensayo de red depende del navegador en ' + ruta);
 }
-await import(pathToFileURL(salida));
+await import(pathToFileURL(salida).href);

@@ -32,9 +32,9 @@ El [catálogo](../config/entidades.json) declara capacidades. `capacidades` trad
 
 ### 10 · Extraer una funcionalidad
 
-[Cocodrilos](../src/funcionalidades/cocodrilos/) contiene configuración, comportamiento y vista. Cambia `activo` a `false` en [configuracion.json](../src/funcionalidades/cocodrilos/configuracion.json) y recompila. El jugador nada, se ralentiza y sale del agua. Desaparecen el enemigo y su aviso. La natación y sus sonidos siguen perteneciendo al ambiente del lago. [La prueba](../tests/evolucion.js) ejercita las dos variantes.
+[Cocodrilos](../src/funcionalidades/cocodrilos/) contiene configuración, comportamiento y vista. Cambia `activo` a `false` en [configuracion.json](../src/funcionalidades/cocodrilos/configuracion.json) y recompila. El jugador nada, se ralentiza y sale del agua. Desaparecen el enemigo y su aviso. La natación y sus sonidos siguen perteneciendo al ambiente del lago. [La prueba](../tests/evolucion.ts) ejercita las dos variantes.
 
-Al crear otra funcionalidad coloca las reglas en un archivo independiente de la vista. Conecta el paso de la regla en [simulacion.ts](../src/juego/simulacion.ts) y la presentación desde la vista. Declara los datos en el comprobador de [arquitectura](../scripts/arquitectura.mjs) y valida sus límites al [compilar](../scripts/configuracion.mjs). El motor no puede importar una vista, audio, DOM, red o el laboratorio.
+Al crear otra funcionalidad coloca las reglas en un archivo independiente de la vista. Conecta el paso de la regla en [simulacion.ts](../src/juego/simulacion.ts) y la presentación desde la vista. Declara los datos en el comprobador de [arquitectura](../scripts/arquitectura.mts) y valida sus límites al [compilar](../scripts/configuracion.mts). El motor no puede importar una vista, audio, DOM, red o el laboratorio.
 
 ### 11 · Combinar efectos
 
@@ -83,11 +83,11 @@ flowchart TD
 
 El alta puede declarar `versionSucesos: 1`. Se conserva la compatibilidad con salas v11. Cada conexión que lo pide recibe hasta 32 avisos pendientes junto con la foto o diferencia. Los paquetes de juego siguen usando transporte fiable y ordenado. El receptor descarta identificadores ya vistos, avisos de otra sala y avisos con más de un segundo de desfase. Una desconexión larga puede hacer que se pierda un sonido. La foto sigue siendo la autoridad para vidas, puntos y posiciones.
 
-[Sucesos](../src/red/sucesos.ts) enumera los tipos admitidos. Para añadir uno, define sus argumentos en [Eventos](../src/motor/eventos.ts), asigna el identificador del actor si procede, conecta el receptor y prueba que el reenvío no repita el sonido. [El invitado](../src/red/invitado.ts) conserva la inferencia anterior para anfitriones antiguos. [Pruebas de red](../tests/red.js).
+[Sucesos](../src/red/sucesos.ts) enumera los tipos admitidos. Para añadir uno, define sus argumentos en [Eventos](../src/motor/eventos.ts), asigna el identificador del actor si procede, conecta el receptor y prueba que el reenvío no repita el sonido. [El invitado](../src/red/invitado.ts) conserva la inferencia anterior para anfitriones antiguos. [Pruebas de red](../tests/red.ts).
 
 ### 17 · TypeScript estricto
 
-En la versión 3.1.0 se completó la migración de los 72 módulos JavaScript restantes. Los 100 módulos del juego y las herramientas del laboratorio pasan por [TypeScript](../tsconfig.json) con `strict` activo y `allowJs` desactivado. Las pruebas, los scripts de Node y [la API de récords](../api/records.js) conservan sus formatos de ejecución.
+En la versión 3.1.0 se completó la migración de los 72 módulos JavaScript restantes. Los 100 módulos del juego y las herramientas del laboratorio pasan por [TypeScript](../tsconfig.json) con `strict` activo y `allowJs` desactivado. La misma comprobación cubre los 19 archivos migrados de compilación, pruebas y [API de récords](../api/records.ts). [La guía de ejecución](09-despliegue.md#cómo-se-ejecuta-typescript) distingue las entradas `.mts` que ejecuta Node y los módulos `.ts` que se empaquetan.
 
 ```mermaid
 flowchart LR
@@ -101,7 +101,7 @@ flowchart LR
     D["recursos.d.ts · imágenes, audio y PeerJS"] -.-> V
 ```
 
-Las flechas indican cómo se usan los datos. En el navegador desaparecen las anotaciones de tipos. Un mensaje externo entra como `unknown`. [El protocolo](../src/red/protocolo.ts) comprueba la estructura inicial, [mensajes](../src/red/mensajes.ts) reconstruye la foto y [la réplica](../src/red/replica.ts) comprueba la sala y el jugador antes de cambiar la base. [La prueba de red](../tests/red.js) incluye diferencias inválidas y verifica que se conserve la foto anterior.
+Las flechas indican cómo se usan los datos. En el navegador desaparecen las anotaciones de tipos. Un mensaje externo entra como `unknown`. [El protocolo](../src/red/protocolo.ts) comprueba la estructura inicial, [mensajes](../src/red/mensajes.ts) reconstruye la foto y [la réplica](../src/red/replica.ts) comprueba la sala y el jugador antes de cambiar la base. [La prueba de red](../tests/red.ts) incluye diferencias inválidas y verifica que se conserve la foto anterior.
 
 #### Añadir una propiedad a un jugador
 

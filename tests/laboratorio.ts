@@ -1,12 +1,12 @@
 import { simular, reproducir } from '../herramientas/simulador.ts';
 import { validar, ejemplo } from '../herramientas/planos.ts';
-import { jugar } from './campana.js';
+import { jugar } from './campana.ts';
 import { writeFile } from 'node:fs/promises';
 import { readFile } from 'node:fs/promises';
 import { foto } from '../src/red/mensajes.ts';
 import assert from 'node:assert/strict';
 
-function verificar(cinta) {
+function verificar(cinta: import('../herramientas/simulador.ts').Archivo) {
   const copia = reproducir(JSON.parse(JSON.stringify(cinta)));
   while (!copia.lector.fin) copia.lector.avanzar();
   return foto(copia.s);
@@ -37,11 +37,12 @@ if (archivo === '--campana') {
   aislado.piezas = aislado.piezas.filter((p) =>
     ['muro', 'inicio', 'puerta', 'persona'].includes(p.tipo),
   );
-  aislado.piezas.at(-1).x = 1430;
+  aislado.piezas.at(-1)!.x = 1430;
   assert.throws(() => validar(aislado), /ruta/);
   const partida = simular(caso);
   const climaEditor = partida.s.terreno.clima;
   const climaParque = simular({ ...caso, plano: undefined }).s.terreno.clima;
+  assert(climaEditor && climaParque);
   assert.deepEqual(Object.keys(climaEditor).sort(), Object.keys(climaParque).sort());
   assert.notEqual(climaEditor.volando, climaParque.volando);
   assert.notEqual(climaEditor.quitados, climaParque.quitados);
@@ -56,7 +57,7 @@ if (archivo === '--campana') {
     'cocodrilo',
     'baja',
     'alta',
-  ])
+  ] as const)
     partida.grabador.ejecutar({ tipo });
   for (let k = 0; k < 1200; k++) partida.avanzar();
   assert.equal(partida.rtt, 120);

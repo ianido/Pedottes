@@ -3,7 +3,7 @@
  * Producción: recursos con hash para la caché, referencias relativas y sin mapas de fuentes.
  * Ambos destinos compilan la misma entrada. El HTML local no interviene en el despliegue.
  */
-import { ajustes, niveles, validarConfiguracion, completarAyuda } from './configuracion.mjs';
+import { ajustes, niveles, validarConfiguracion, completarAyuda } from './configuracion.mts';
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -30,7 +30,8 @@ const resultado = await build({
 let pagina = completarAyuda(await readFile('plantilla.html', 'utf8'), ajustes, niveles);
 if (web) {
   // Evita desplegar referencias que se resuelvan desde la raíz en lugar de assets/.
-  const codigo = resultado.outputFiles.find((archivo) => archivo.path.endsWith('.js')).text;
+  const codigo = resultado.outputFiles.find((archivo) => archivo.path.endsWith('.js'))?.text;
+  if (!codigo) throw Error('Falta el código de la aplicación');
   for (const archivo of resultado.outputFiles) {
     if (
       /\.(png|wav)$/.test(archivo.path) &&

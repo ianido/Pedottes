@@ -186,18 +186,21 @@ classDiagram
 |---|---|
 | [plantilla.html](../plantilla.html) y [manifest.webmanifest](../manifest.webmanifest) | DOM, ayuda, puntos de inserción para CSS y JS y metadatos de la aplicación web |
 | [recursos](../recursos/) y [audio](../audio/) | Productos de C# y grabaciones. El paquete importa los WAV |
-| [config/](../config/) y [scripts/configuracion.mjs](../scripts/configuracion.mjs) | Parámetros, catálogos, validación y sustitución de variables de ayuda |
-| [Pruebas de configuración](../tests/configuracion.mjs) y [extensiones](../tests/extensiones.js) | Duración alternativa, órdenes equivalentes, transiciones y ampliación aislada |
-| [scripts/compilar.mjs](../scripts/compilar.mjs) | Selecciona salida autónoma o minificada con recursos separados |
+| [config/](../config/) y [scripts/configuracion.mts](../scripts/configuracion.mts) | Parámetros, catálogos, validación y sustitución de variables de ayuda |
+| [Pruebas de configuración](../tests/configuracion.mts) con [reloj](../tests/reloj.ts) y [extensiones](../tests/extensiones.ts) | Duración alternativa, órdenes equivalentes, transiciones y ampliación aislada |
+| [scripts/compilar.mts](../scripts/compilar.mts) | Selecciona salida autónoma o minificada con recursos separados |
 | [package.json](../package.json), [bloqueo de versiones](../package-lock.json) y [Prettier](../.prettierrc.json) | Comandos, versiones y estilo |
-| [TypeScript](../tsconfig.json) y [arquitectura](../scripts/arquitectura.mjs) | Contratos estrictos y verificación de las importaciones |
-| [Autoría de voces](../scripts/generar-voces.py) y [prueba de clips](../tests/voces.mjs) | Generación opcional y validación del WAV y sus marcas |
-| [Ejecutor de red](../scripts/probar-red.mjs) y [mesa de prueba](../tests/mesa.js) | Compilación sin navegador y creación de un anfitrión con clientes virtuales |
-| [Transporte](../tests/red.js) y [mediciones](../tests/infraestructura.js) | Pruebas del protocolo y medición de trabajo por cuadro |
-| [Laboratorio](15-laboratorio.md), [compilador](../scripts/laboratorio.mjs) y [pruebas](../tests/laboratorio.js) | Editor, grabador y simulación por lotes. |
-| [Ejecutor](../scripts/probar-motor.mjs) y [campaña](../tests/campana.js) | Aislamiento y recorrido con cuatro bots sin pantalla |
-| [pruebas.cjs](../pruebas.cjs) y [tests/regresion.js](../tests/regresion.js) | Entorno simulado, compilación de las pruebas y casos funcionales |
-| [vercel.json](../vercel.json) y [api/records.js](../api/records.js) | Publicación, caché y función de clasificación |
+| [TypeScript](../tsconfig.json) y [arquitectura](../scripts/arquitectura.mts) | Contratos estrictos y verificación de las importaciones |
+| [Autoría de voces](../scripts/generar-voces.py) y [prueba de clips](../tests/voces.ts) | Generación opcional y validación del WAV y sus marcas |
+| [Ejecutor de red](../scripts/probar-red.mts) y [mesa de prueba](../tests/mesa.ts) | Compilación sin navegador y creación de un anfitrión con clientes virtuales |
+| [Transporte](../tests/red.ts) y [mediciones](../tests/infraestructura.ts) | Pruebas del protocolo y medición de trabajo por cuadro |
+| [Laboratorio](15-laboratorio.md), [compilador](../scripts/laboratorio.mts) y [pruebas](../tests/laboratorio.ts) | Editor, grabador y simulación por lotes. |
+| [Ejecutor](../scripts/probar-motor.mts) y [campaña](../tests/campana.ts) | Aislamiento y recorrido con cuatro bots sin pantalla |
+| [pruebas.mts](../pruebas.mts) y [tests/regresion.ts](../tests/regresion.ts) | Entorno simulado, compilación de las pruebas y casos funcionales |
+| [Dobles de prueba](../tests/dobles.ts) | Vecinos, nubes y eventos del navegador con tipos del juego |
+| [Pruebas de récords](../tests/records.ts) | Peticiones HTTP en memoria y verificación del formato que recibe Redis |
+| [Partida completa](../tests/partida.ts) y [evolución](../tests/evolucion.ts) | Aislamiento de sesiones, componentes, efectos y modalidades |
+| [vercel.json](../vercel.json) y [api/records.ts](../api/records.ts) | Publicación, caché y función de clasificación |
 
 ---
 

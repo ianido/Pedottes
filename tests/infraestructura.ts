@@ -1,5 +1,7 @@
+import type { Comando } from '../src/motor/comandos.ts';
+import type { Jugador } from '../src/motor/entidades.ts';
 /** Comparación local reproducible. Mide trabajo del anfitrión, sin dibujo ni decodificación del invitado. */
-import { crearMesa } from './mesa.js';
+import { crearMesa } from './mesa.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
 import { ejecutarComando } from '../src/juego/ordenes.ts';
 import { iniciar } from '../src/juego/salas.ts';
@@ -9,10 +11,10 @@ import { solucion } from '../src/juego/retos.ts';
 import { red } from '../src/red/medidas.ts';
 import { cpus } from 'node:os';
 
-function medir(nivel, cantidad, segundos) {
+function medir(nivel: number, cantidad: number, segundos: number) {
   const { sala, clientes, anfitrion, publicar, avanzarRed } = crearMesa(cantidad, nivel);
   const { partida } = anfitrion;
-  const muestras = [];
+  const muestras: number[] = [];
   let bytes = 0;
   let reinicios = 0;
   for (let cuadro = 0; cuadro < segundos * 60; cuadro++) {
@@ -20,7 +22,7 @@ function medir(nivel, cantidad, segundos) {
       iniciar(anfitrion, nivel);
       reinicios++;
     }
-    const emitir = (i, p, c) => {
+    const emitir = (i: number, p: Jugador, c: Comando) => {
       if (!i) ejecutarComando(anfitrion, p, c);
       else clientes[i - 1].red.invitado.enviar(codificar(c));
     };
@@ -46,7 +48,7 @@ function medir(nivel, cantidad, segundos) {
   }
   sala.cerrar();
   muestras.sort((a, b) => a - b);
-  const percentil = (p) => Number(muestras[Math.ceil(p * muestras.length) - 1].toFixed(3));
+  const percentil = (p: number) => Number(muestras[Math.ceil(p * muestras.length) - 1].toFixed(3));
   return {
     nivel: nivel + 1,
     cantidad,
@@ -66,7 +68,7 @@ console.log(
   '· 90 s por combinación, 5400 pasos de cuadro',
 );
 medir(0, 4, 3);
-const resultados = [];
+const resultados: ReturnType<typeof medir>[] = [];
 for (const nivel of [0, 3, 5])
   for (const cantidad of [1, 2, 4]) resultados.push(medir(nivel, cantidad, 90));
 console.table(resultados);

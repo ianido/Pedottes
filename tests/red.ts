@@ -1,7 +1,7 @@
 import { ajustes } from '../src/base/parametros.ts';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { crearMesa } from './mesa.js';
+import { crearMesa } from './mesa.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
 import { codificar } from '../src/motor/comandos.ts';
 import { foto, reconstruir } from '../src/red/mensajes.ts';
@@ -13,19 +13,20 @@ import { compensacion } from '../src/red/latencia.ts';
 import { equipo } from '../src/juego/equipo.ts';
 
 // Mismo formato v11 incluso con clientes que no conocen el contrato nuevo.
-const conexion = Object.assign(new EventEmitter(), {
-  open: true,
-  dataChannel: { bufferedAmount: 90 },
-  send(m) {
+class ConexionSimulada extends EventEmitter {
+  open = true;
+  dataChannel = { bufferedAmount: 90 };
+  send(m: unknown) {
     this.emit('data', m);
-  },
+  }
   close() {
     this.open = false;
     this.emit('close');
-  },
-});
+  }
+}
+const conexion = new ConexionSimulada();
 const canal = new CanalWebRTC(conexion);
-const recibidos = [];
+const recibidos: unknown[] = [];
 const cancelar = canal.alRecibir((m) => recibidos.push(m));
 assert.equal(canal.pendientes, 90);
 canal.enviar(codificar({ tipo: 'mover', x: 1, y: 0, distancia: 25, secuencia: 5 }));
@@ -43,8 +44,8 @@ assert.equal(conexion.listenerCount('data'), 0);
 
 const { sala, clientes, anfitrion, avanzarRed, publicar } = crearMesa(4);
 const tercero = clientes[2];
-let previas;
-const rtts = clientes.map(() => new Set());
+let previas = 0;
+const rtts = clientes.map(() => new Set<number>());
 for (let paso = 0; paso < 140; paso++) {
   if (paso === 43) {
     tercero.red.interrumpir();
@@ -102,7 +103,9 @@ for (const fila of [
   ['otro', 0, {}],
   ['nubes', 0, null],
 ]) {
-  assert.equal(reconstruir(estado, { numero: 2, delta: {}, filas: [fila] }), null);
+  const dato: unknown = { numero: 2, delta: {}, filas: [fila] };
+  assert(esMensaje(dato));
+  assert.equal(reconstruir(estado, dato), null);
 }
 const puntos = estado.jugadores[0].tantos;
 const copiaModificada = reconstruir(estado, {
@@ -110,6 +113,7 @@ const copiaModificada = reconstruir(estado, {
   delta: {},
   filas: [['jugadores', 0, { tantos: puntos + 10 }]],
 });
+assert(copiaModificada);
 assert.equal(copiaModificada.jugadores[0].tantos, puntos + 10);
 assert.equal(estado.jugadores[0].tantos, puntos);
 console.log('OK altas, mensajes incompletos y reconstrucción sin mutar la base');
@@ -123,6 +127,7 @@ for (const [i, c] of clientes.entries()) {
   assert.deepEqual(copia, estado);
   for (const p of equipo(c.sesion)) {
     const q = estado.jugadores.find((j) => j.numero === p.numero);
+    assert(q);
     assert.deepEqual([p.x, p.y, p.vidas, p.tantos], [q.x, q.y, q.vidas, q.tantos]);
   }
   assert(estado.jugadores[i + 1].ficha.tiros > 0);
@@ -133,8 +138,11 @@ console.log(
 );
 const quinto = new EnlaceMemoria(() => 0);
 sala.aceptar(quinto.anfitrion);
-let error;
-quinto.invitado.alRecibir((m) => (error = m.error));
+let error: string | undefined;
+quinto.invitado.alRecibir((m) => {
+  assert(esMensaje(m));
+  error = m.error;
+});
 quinto.invitado.enviar({ nombre: 'Quinto', perfil: 1 });
 quinto.avanzar(0);
 assert(error);
@@ -158,7 +166,7 @@ lenta.publicar();
 lenta.avanzarRed(150);
 const mensajes = receptor.completas + receptor.deltas;
 receptor.red.anfitrion.enviar({
-  entrada: { nombre: 'Prueba', relleno: 'x'.repeat(ajustes.red.limiteColaBytes) },
+  entrada: { nombre: 'Prueba', perfil: 0, relleno: 'x'.repeat(ajustes.red.limiteColaBytes) },
 });
 lenta.anfitrion.partida.heroe.tantos = 17;
 lenta.publicar();

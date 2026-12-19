@@ -63,7 +63,7 @@ flowchart TD
     M --> G["Plano, viento y clima"]
 ```
 
-Ejemplo reducido de [la prueba ejecutable](../tests/extensiones.js), que se ejecuta con `npm run prueba:partida`.
+Ejemplo reducido de [la prueba ejecutable](../tests/extensiones.ts), que se ejecuta con `npm run prueba:partida`.
 
 ```js
 const catalogo = crearCatalogo({

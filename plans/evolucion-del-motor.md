@@ -48,3 +48,7 @@ Se comprobó la victoria de los cuatro bots y su reproducción en once salas, ad
 Se completó la fase 17 en todo `src/`. Los 72 módulos restantes pasaron a TypeScript, se unificaron los contratos de estado y red y se añadieron declaraciones de los recursos del navegador. [La guía de cambios](../doc/14-evolucion.md#17--typescript-estricto) muestra cómo ampliar estos contratos.
 
 `npm run tipos` comprueba el juego y el laboratorio en modo estricto. `npm run arquitectura` rechaza módulos JavaScript en `src/` y comprueba que el motor siga aislado. La salida para el jugador sigue siendo HTML con JavaScript y CSS compilados.
+
+### Cierre de la migración de herramientas y servidor
+
+La verificación estricta incluye los seis scripts de construcción y diagnóstico, el ejecutor de regresiones, las pruebas y la función de récords. [Arquitectura](../scripts/arquitectura.mts) comprueba las extensiones de las fuentes. La [guía de ejecución](../doc/09-despliegue.md) y el [contrato de récords](../doc/07-records.md) describen qué se valida. Se conserva `versionMotor` 3.1.0 para las grabaciones de la misma simulación.

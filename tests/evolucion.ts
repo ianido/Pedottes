@@ -1,3 +1,4 @@
+import type { Efecto, Politica } from '../src/motor/efectos.ts';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { aplicar, velocidadModificada, depurar } from '../src/motor/efectos.ts';
@@ -8,7 +9,7 @@ import reglas from '../src/funcionalidades/cocodrilos/configuracion.json';
 import { iniciar } from '../src/juego/salas.ts';
 const s = new SesionJuego({ azar: () => 0.42 });
 iniciar(s, 5);
-const actor = { componentes: componer('mascota', 'perroPolicia') };
+const actor = { ...s.vecinos[0], componentes: componer('mascota', 'perroPolicia') };
 assert.equal(velocidadPersecucion(actor), 210);
 assert.equal([...s.entidades.con([actor], 'mordida')][0], actor);
 assert.equal(s.entidades.identificar(actor), s.entidades.identificar(actor));
@@ -18,8 +19,8 @@ actividadLago(s, 4, { ...reglas, activo: false });
 assert(s.partida.heroe.nado && !s.terreno.cocodrilos.length);
 actividadLago(s, 0.01, { ...reglas, activo: true, espera: 3 });
 assert.equal(s.terreno.cocodrilos.length, 1);
-const lista = [];
-const poner = (politica, factor = 1.5, t = 0) =>
+const lista: Efecto[] = [];
+const poner = (politica: Politica, factor = 1.5, t = 0) =>
   aplicar(lista, { tipo: 'carrera', id: 1, factor }, 3, t, politica);
 poner('reemplazar');
 assert(Math.abs(velocidadModificada(245, true, true, lista, 0) - 154.35) < 0.001);

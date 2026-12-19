@@ -2,7 +2,7 @@
 
 [← Escalabilidad](10-escalabilidad.md) · [Índice](README.md) · [Plan y siguientes fases](../plans/desacoplamiento-del-motor.md)
 
-La [campaña](../tests/campana.js) también se puede [grabar, repetir o abrir en el laboratorio](15-laboratorio.md).
+La [campaña](../tests/campana.ts) también se puede [grabar, repetir o abrir en el laboratorio](15-laboratorio.md).
 
 ## Probar en un minuto
 
@@ -13,7 +13,7 @@ npm ci
 npm run prueba:partida
 ```
 
-[El ejecutor](../scripts/probar-motor.mjs) compila la [prueba](../tests/partida.js) a `obj/partida.mjs` con esbuild y la ejecuta en Node. No abre ventanas, no define un DOM simulado, no conecta con PeerJS ni envía marcas. Una aserción comprueba que no existan los objetos de navegador usados para dibujar o reproducir audio.
+[El ejecutor](../scripts/probar-motor.mts) compila la [prueba](../tests/partida.ts) a `obj/partida.mjs` con esbuild y la ejecuta en Node. No abre ventanas, no define un DOM simulado, no conecta con PeerJS ni envía marcas. Una aserción comprueba que no existan los objetos de navegador usados para dibujar o reproducir audio.
 
 ## El mismo motor en dos entornos
 
@@ -32,7 +32,7 @@ flowchart TD
     H --> L["Node · observadores opcionales"]
 ```
 
-Las flechas describen el flujo de datos. El motor nunca importa los adaptadores de la fila inferior. [La verificación del grafo](../scripts/arquitectura.mjs) protege esta frontera y rechaza ciclos de módulos incluso fuera del motor.
+Las flechas describen el flujo de datos. El motor nunca importa los adaptadores de la fila inferior. [La verificación del grafo](../scripts/arquitectura.mts) protege esta frontera y rechaza ciclos de módulos incluso fuera del motor.
 
 ## Cómo funciona la prueba
 
@@ -47,7 +47,7 @@ Las flechas describen el flujo de datos. El motor nunca importa los adaptadores 
 
 Se recorren **11 salas de competitivo clásico**, con 90 s de simulación por sala y diez cruces. La última sala termina al vencer el plazo. El reloj avanza sin esperar al tiempo real. Los bots no escriben posiciones, puntos, vidas ni resultados para superar una sala. Una ejecución de referencia simuló 1176,4 segundos, contando recorridos y resúmenes.
 
-La prueba comprueba el mundo del anfitrión. No mide latencia de Internet ni renderiza los clientes. Las pruebas de [regresión](../tests/regresion.js) cubren otras modalidades, mensajes, audio simulado y controles. Para comprobar la conexión real usa dos navegadores como indica la [guía de despliegue](09-despliegue.md).
+La prueba comprueba el mundo del anfitrión. No mide latencia de Internet ni renderiza los clientes. Las pruebas de [regresión](../tests/regresion.ts) cubren otras modalidades, mensajes, audio simulado y controles. Para comprobar la conexión real usa dos navegadores como indica la [guía de despliegue](09-despliegue.md).
 
 ## Crear otra simulación
 
@@ -97,6 +97,6 @@ sequenceDiagram
 
 ## Qué queda por separar
 
-El anfitrión real y los bots usan el mismo motor. La partida visual sigue montando una sesión por pestaña y conserva adaptadores específicos para teclado, móvil y PeerJS. El motor recibe directamente al jugador de cada acción. La [prueba de extensiones](../tests/extensiones.js) verifica las mismas cinco órdenes por dos rutas y añade una sala y una habilidad de prueba. El motor y sus adaptadores están en [TypeScript estricto](14-evolucion.md#17--typescript-estricto). Las pruebas de comportamiento se ejecutan sobre el código empaquetado.
+El anfitrión real y los bots usan el mismo motor. La partida visual sigue montando una sesión por pestaña y conserva adaptadores específicos para teclado, móvil y PeerJS. El motor recibe directamente al jugador de cada acción. La [prueba de extensiones](../tests/extensiones.ts) verifica las mismas cinco órdenes por dos rutas y añade una sala y una habilidad de prueba. El motor y sus adaptadores están en [TypeScript estricto](14-evolucion.md#17--typescript-estricto). Las pruebas de comportamiento se ejecutan sobre el código empaquetado.
 
 [Volver al índice](README.md) · [Comandos, estados y extensiones →](12-extensiones.md)

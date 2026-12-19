@@ -1,41 +1,24 @@
 /** Prueba el mismo recurso que se incrusta en el archivo HTML autónomo. */
 import assert from 'node:assert/strict';
-import { build } from 'esbuild';
+
 import { setImmediate as esperar } from 'node:timers/promises';
 
-globalThis.Image = class {};
-globalThis.window = { navigator: { maxTouchPoints: 5 } };
-globalThis.document = { querySelector: () => ({ getContext: () => ({}) }) };
+import { precargarVoces, reaccion, cancelarVoz } from '../src/audio/voces.ts';
+import { sonidoLocal, partida } from '../src/interfaz/sesion.ts';
+import segmentos from '../audio/voces.json';
+import { eventos } from '../src/juego/actividad.ts';
 
-await build({
-  stdin: {
-    contents: [
-      "export * from './src/audio/voces.ts';",
-      "export {sonidoLocal, partida} from './src/interfaz/sesion.ts';",
-      "export {default as marcas} from './audio/voces.json';",
-      "export {eventos} from './src/juego/actividad.ts';",
-    ].join('\n'),
-    resolveDir: process.cwd(),
-  },
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  outfile: 'obj/voces.mjs',
-  loader: { '.wav': 'dataurl', '.png': 'dataurl' },
-});
-const { precargarVoces, reaccion, cancelarVoz, sonidoLocal, partida, marcas, eventos } =
-  await import('../obj/voces.mjs');
+const marcas: Record<string, number[]> = segmentos;
 let descargas = 0;
-let ultima;
-const inicios = [];
+let ultima: { detenida: boolean; onended: () => void };
+const inicios: [number, number][] = [];
 const salida = {
   connect() {
     return this;
   },
 };
-sonidoLocal.bus = salida;
-sonidoLocal.contexto = {
-  decodeAudioData(datos) {
+const contexto = {
+  decodeAudioData(datos: ArrayBuffer) {
     descargas++;
     return Buffer.from(datos);
   },
@@ -43,19 +26,24 @@ sonidoLocal.contexto = {
     return { ...salida, gain: {} };
   },
   createBufferSource() {
-    ultima = {
+    const fuente = {
+      detenida: false,
+      onended() {},
       ...salida,
-      start(_cuando, inicio, duracion) {
+      start(_cuando: number, inicio: number, duracion: number) {
         inicios.push([inicio, duracion]);
       },
       stop() {
         this.detenida = true;
       },
     };
-    return ultima;
+    ultima = fuente;
+    return fuente;
   },
 };
-const wav = await precargarVoces();
+Object.assign(sonidoLocal, { bus: salida, contexto });
+const wav: unknown = await precargarVoces();
+assert(Buffer.isBuffer(wav));
 assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
 assert.equal(wav.readUInt16LE(22), 1);
 assert.equal(wav.readUInt16LE(34), 16);
@@ -82,22 +70,22 @@ for (const texto of [
   reaccion({ tipo: 0 }, indice === -1 ? 1 : indice, indice === -1 ? texto : undefined);
   await esperar();
   assert.deepEqual(inicios.at(-1), marcas[texto]);
-  ultima.onended();
+  ultima!.onended();
 }
 assert.equal(descargas, 1);
 partida.tiempo += 3;
-reaccion({}, 1);
+reaccion({ tipo: 0 }, 1);
 await esperar();
 cancelarVoz();
-assert(ultima.detenida);
+assert(ultima!.detenida);
 const cuenta = inicios.length;
 partida.tiempo += 3;
-reaccion({}, 1);
+reaccion({ tipo: 0 }, 1);
 cancelarVoz();
 await esperar();
 sonidoLocal.mudo = true;
 partida.tiempo += 3;
-reaccion({}, 0);
+reaccion({ tipo: 0 }, 0);
 await esperar();
 assert.equal(inicios.length, cuenta);
 console.log(

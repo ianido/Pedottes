@@ -34,16 +34,16 @@ Las ocho fases están completadas. La versión 2.5.0 incorporó las fases 1 a 3,
 
 | Fase | Implementación | Prueba de aceptación |
 |---|---|---|
-| 4 · Comandos y estados | [Cinco intenciones y seis estados](../doc/12-extensiones.md). Ataques, retos y caídas reciben al jugador directamente. Se retiró `conJugador`. | [Repetición directa y mediante mensajes](../tests/extensiones.js), bloqueo durante reto y recuperación |
-| 5 · Configuración | [Seis grupos de parámetros](../doc/04-parametros.md), validación antes de compilar y planos exportados por C# | [Prueba con 73 segundos](../tests/configuracion.mjs) para ayuda y reloj, más casos inválidos |
-| 6 · Extensiones | [Catálogo por sesión](../src/motor/catalogo.ts), niveles definidos en JSON y [comportamientos de enemigos](../src/juego/comportamientos.ts) | [Biblioteca y Limón](../tests/extensiones.js) se añaden en una sesión sin modificar el bucle ni la campaña pública |
+| 4 · Comandos y estados | [Cinco intenciones y seis estados](../doc/12-extensiones.md). Ataques, retos y caídas reciben al jugador directamente. Se retiró `conJugador`. | [Repetición directa y mediante mensajes](../tests/extensiones.ts), bloqueo durante reto y recuperación |
+| 5 · Configuración | [Seis grupos de parámetros](../doc/04-parametros.md), validación antes de compilar y planos exportados por C# | [Prueba con 73 segundos](../tests/configuracion.mts) para ayuda y reloj, más casos inválidos |
+| 6 · Extensiones | [Catálogo por sesión](../src/motor/catalogo.ts), niveles definidos en JSON y [comportamientos de enemigos](../src/juego/comportamientos.ts) | [Biblioteca y Limón](../tests/extensiones.ts) se añaden en una sesión sin modificar el bucle ni la campaña pública |
 
 ### Entrega 3.0.0
 
 | Fase | Implementación | Evidencia |
 |---|---|---|
-| 7 · Transporte | [Contrato, WebRTC y memoria](../doc/06-red.md). La sala y la réplica comparten protocolo en navegador y Node. | [Prueba de red](../tests/red.js) con tres invitados, retardo variable, interrupción temporal, reanudación, congestión y cierre. Se conserva v11. |
-| 8 · Decisión de infraestructura | [Mediciones, costes y recuperación](../doc/13-infraestructura.md). Mantener al anfitrión en el navegador para partidas de hasta cuatro personas. | [Nueve ensayos reproducibles](../tests/infraestructura.js). El cierre del creador termina la partida. Una necesidad de continuidad o verificación externa reabriría la decisión. |
+| 7 · Transporte | [Contrato, WebRTC y memoria](../doc/06-red.md). La sala y la réplica comparten protocolo en navegador y Node. | [Prueba de red](../tests/red.ts) con tres invitados, retardo variable, interrupción temporal, reanudación, congestión y cierre. Se conserva v11. |
+| 8 · Decisión de infraestructura | [Mediciones, costes y recuperación](../doc/13-infraestructura.md). Mantener al anfitrión en el navegador para partidas de hasta cuatro personas. | [Nueve ensayos reproducibles](../tests/infraestructura.ts). El cierre del creador termina la partida. Una necesidad de continuidad o verificación externa reabriría la decisión. |
 
 ### Medición
 

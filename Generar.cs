@@ -6,7 +6,7 @@ generador.Exportar();
 if (args.Contains("--solo-recursos"))
     return;
 using var compilacion = System.Diagnostics.Process.Start(
-    new System.Diagnostics.ProcessStartInfo("node", "scripts/compilar.mjs")
+    new System.Diagnostics.ProcessStartInfo("node", "scripts/compilar.mts")
     {
         UseShellExecute = false,
     }

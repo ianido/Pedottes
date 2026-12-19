@@ -27,9 +27,9 @@ npm run prueba:red
 npm run medir:infraestructura
 ```
 
-[La prueba de red](../tests/red.js) introduce mensajes v11, retrasos variables y un corte de 350 ms con descarte de paquetes en vuelo. Los intervalos observados del RTT suavizado fueron 40–63, 130–153 y 260–283 ms. Los tres invitados reconstruyeron la misma foto final que el anfitrión. El cuarto participante conservó su identidad al reanudar el canal en memoria. Se verificó que el quinto participante quedaba fuera y que cerrar el anfitrión terminaba las conexiones. El límite de cuatro es de producto y de interfaz. Estas pruebas no determinan la demanda de grupos mayores.
+[La prueba de red](../tests/red.ts) introduce mensajes v11, retrasos variables y un corte de 350 ms con descarte de paquetes en vuelo. Los intervalos observados del RTT suavizado fueron 40–63, 130–153 y 260–283 ms. Los tres invitados reconstruyeron la misma foto final que el anfitrión. El cuarto participante conservó su identidad al reanudar el canal en memoria. Se verificó que el quinto participante quedaba fuera y que cerrar el anfitrión terminaba las conexiones. El límite de cuatro es de producto y de interfaz. Estas pruebas no determinan la demanda de grupos mayores.
 
-[El ensayo de coste](../tests/infraestructura.js) utiliza la [mesa virtual](../tests/mesa.js), semilla 47 y un calentamiento de tres segundos. Cada fila simula 90 segundos en 5.400 cuadros a 60 Hz. Los bots cambian de rumbo, renuevan movimiento a 30 Hz e intentan disparar dos veces por segundo. En solitario la prueba vuelve a iniciar la sala si termina antes de tiempo. En grupo se usa el modo competitivo.
+[El ensayo de coste](../tests/infraestructura.ts) utiliza la [mesa virtual](../tests/mesa.ts), semilla 47 y un calentamiento de tres segundos. Cada fila simula 90 segundos en 5.400 cuadros a 60 Hz. Los bots cambian de rumbo, renuevan movimiento a 30 Hz e intentan disparar dos veces por segundo. En solitario la prueba vuelve a iniciar la sala si termina antes de tiempo. En grupo se usa el modo competitivo.
 
 ### Resultados de referencia
 

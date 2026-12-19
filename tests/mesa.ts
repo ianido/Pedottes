@@ -1,3 +1,14 @@
+import { esMensaje } from '../src/red/protocolo.ts';
+interface Cliente {
+  red: EnlaceMemoria;
+  sesion: SesionJuego;
+  completas: number;
+  deltas: number;
+  entradas: number;
+  total: number;
+  numero: number | null;
+}
+
 import { ReceptorSucesos, versionSucesos } from '../src/red/sucesos.ts';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
@@ -8,7 +19,7 @@ import { medir, sondear } from '../src/red/medidas.ts';
 import { leerInstantanea, aplicarInstantanea } from '../src/red/replica.ts';
 
 // La semilla solo afecta a la simulación. El reloj de cada enlace determina la llegada de mensajes.
-export function crearMesa(cantidad, nivel = 0, semilla = 47) {
+export function crearMesa(cantidad: number, nivel = 0, semilla = 47) {
   let ms = 0;
   const anfitrion = new SesionJuego({
     ahora: () => ms,
@@ -18,18 +29,26 @@ export function crearMesa(cantidad, nivel = 0, semilla = 47) {
   anfitrion.partida.competitivo = cantidad > 1;
   if (cantidad > 1) anfitrion.enlace.codigo = '12345';
   iniciar(anfitrion, nivel);
-  const clientes = [];
+  const clientes: Cliente[] = [];
   const sala = new SalaRed(
     anfitrion,
     () => {},
     (canal) => clientes.find((c) => c.red.anfitrion === canal)?.red.ahora ?? ms,
   );
   for (let i = 0; i < cantidad - 1; i++) {
-    const demora = (t) => [20, 65, 130][i] + (Math.floor(t / 750) % 3) * 10;
+    const demora = (t: number) => [20, 65, 130][i] + (Math.floor(t / 750) % 3) * 10;
     const red = new EnlaceMemoria(demora);
     const sesion = new SesionJuego({ ahora: () => red.ahora });
     sesion.enlace.invitado = true;
-    const cliente = { red, sesion, completas: 0, deltas: 0, entradas: 0, numero: null };
+    const cliente: Cliente = {
+      red,
+      sesion,
+      completas: 0,
+      deltas: 0,
+      entradas: 0,
+      total: 0,
+      numero: null,
+    };
     const receptor = new ReceptorSucesos();
     clientes.push(cliente);
     sala.aceptar(red.anfitrion);
@@ -38,6 +57,7 @@ export function crearMesa(cantidad, nivel = 0, semilla = 47) {
     });
     red.invitado.alRecibir((m) => {
       if (medir(red.invitado, m, red.ahora)) return;
+      assert(esMensaje(m));
       if (m.entrada) {
         cliente.entradas++;
         return;
@@ -47,9 +67,10 @@ export function crearMesa(cantidad, nivel = 0, semilla = 47) {
       assert(copia, 'Se recibió un delta sin base o una identidad incorrecta');
       if (m.estado) cliente.completas++;
       else cliente.deltas++;
-      cliente.numero = m.numero;
+      cliente.numero = copia.jugadorLocal.numero;
       aplicarInstantanea(sesion, copia.estado, copia.jugadorLocal);
       if (m.versionSucesos === versionSucesos) {
+        assert(m.sucesos);
         receptor.recibir(sesion, m.sucesos);
         receptor.recibir(sesion, m.sucesos);
       }
@@ -57,7 +78,7 @@ export function crearMesa(cantidad, nivel = 0, semilla = 47) {
     });
     red.invitado.enviar({ versionSucesos, nombre: ['Azul', 'Verde', 'Oro'][i], perfil: i + 1 });
   }
-  function avanzarRed(dt) {
+  function avanzarRed(dt: number) {
     ms += dt;
     for (const c of clientes) c.red.avanzar(dt);
   }

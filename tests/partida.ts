@@ -1,7 +1,7 @@
-import { jugar } from './campana.js';
+import { jugar } from './campana.ts';
 /** Una campaña sin DOM, transporte ni dispositivos. Los bots solo entregan intenciones. */
-import './extensiones.js';
-import './evolucion.js';
+import './extensiones.ts';
+import './evolucion.ts';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
@@ -10,13 +10,13 @@ import { admitir } from '../src/juego/participantes.ts';
 import { orden } from '../src/juego/ordenes.ts';
 
 for (const nombre of ['window', 'document', 'Image', 'AudioContext', 'OffscreenCanvas'])
-  assert.equal(typeof globalThis[nombre], 'undefined');
+  assert.equal(typeof Reflect.get(globalThis, nombre), 'undefined');
 
-function generador(semilla) {
+function generador(semilla: number) {
   return () => (semilla = (Math.imul(1664525, semilla) + 1013904223) >>> 0) / 4294967296;
 }
-function crear(semilla) {
-  const sesion = new SesionJuego({
+function crear(semilla: number) {
+  const sesion: SesionJuego = new SesionJuego({
     azar: generador(semilla),
     ahora: () => sesion.partida.tiempo * 1000,
   });
@@ -47,13 +47,13 @@ function probarAislamiento() {
     'riesgos',
     'limitesReto',
     'alcanzados',
-  ]) {
+  ] as const) {
     assert.notStrictEqual(a[campo], b[campo], campo);
   }
   assert.notStrictEqual(a.terreno.muebles[0], b.terreno.muebles[0]);
   let avisos = 0;
   const cancelar = a.eventos.suscribir({ pum: () => avisos++ });
-  const estado = (s) =>
+  const estado = (s: SesionJuego) =>
     JSON.stringify([s.partida, s.terreno, s.extras, s.vecinos, s.premios, s.nubes, s.riesgos]);
   const original = estado(b);
   orden(a, a.extras[0], { tiro: [1, 0] });

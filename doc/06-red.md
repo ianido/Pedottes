@@ -75,7 +75,7 @@ stateDiagram-v2
 
 En [memoria](../src/red/memoria.ts) cada dirección tiene una cola ordenada de mensajes serializados y un retardo configurable. El corte vacía ambas colas. Al reanudar se conserva el participante, se invalida la base de diferencias y la siguiente publicación es completa. **En el navegador, cerrar definitivamente el canal elimina al participante.** Volver a entrar con el código crea un alta nueva. El cierre del anfitrión finaliza la partida.
 
-`npm run prueba:red` usa tres invitados y un anfitrión. [El ensayo](../tests/red.js) comprueba los comandos v11, el rechazo del quinto participante, el cierre, una cola congestionada y la igualdad de las tres réplicas respecto de la foto autoritativa tras drenar los mensajes. [Ver resultados y costes](13-infraestructura.md).
+`npm run prueba:red` usa tres invitados y un anfitrión. [El ensayo](../tests/red.ts) comprueba los comandos v11, el rechazo del quinto participante, el cierre, una cola congestionada y la igualdad de las tres réplicas respecto de la foto autoritativa tras drenar los mensajes. [Ver resultados y costes](13-infraestructura.md).
 
 ## Qué viaja realmente
 

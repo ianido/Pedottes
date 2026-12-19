@@ -7,25 +7,27 @@ import {
   validarConfiguracion,
   validarEntidades,
   completarAyuda,
-} from '../scripts/configuracion.mjs';
+} from '../scripts/configuracion.mts';
 
 validarConfiguracion(ajustes, niveles);
 assert.throws(() => validarEntidades({ perro: { persecucion: { velocidad: -1 } } }, {}), /Entidad/);
 assert.throws(() => validarEntidades({}, { activo: true, espera: 0 }), /cocodrilos/);
-for (const cambiar of [
+const cambios: ((c: typeof ajustes, n: typeof niveles) => void)[] = [
   (c) => (c.red.estadoMs = 0.05),
   (c) => (c.participantes.maximo = 5),
   (c) => (c.red.movimientoMs = c.red.caducidadMovimientoMs),
   (c) => (c.combate.segundosRecarga = NaN),
   (c) => (c.clima.segundosGiro = -1),
-  (c) => (c.puntuacion.puntosImpacto = '10'),
+  (c) => Object.assign(c.puntuacion, { puntosImpacto: '10' }),
   (c) => (c.balance.segundosCompetitivo = 0),
-  (c) => (c.balance.segundosCompetitvo = 45),
+  (c) => Object.assign(c.balance, { segundosCompetitvo: 45 }),
   (_, n) => (n[0].peligros = ['desconocido']),
   (_, n) => (n[1].objetivo = 'jefes'),
   (_, n) => (n[0].meta = 0),
-]) {
-  const [c, n] = structuredClone([ajustes, niveles]);
+];
+for (const cambiar of cambios) {
+  const c = structuredClone(ajustes),
+    n = structuredClone(niveles);
   cambiar(c, n);
   assert.throws(() => validarConfiguracion(c, n));
 }
@@ -38,18 +40,7 @@ validarConfiguracion(alterno, niveles);
 const ayuda = completarAyuda(await readFile('plantilla.html', 'utf8'), alterno, niveles);
 assert(ayuda.includes('Tienes ' + segundos + ' s por sala') && !ayuda.includes('{{'));
 const resultado = await build({
-  stdin: {
-    resolveDir: process.cwd(),
-    contents: [
-      "import {SesionJuego} from './src/motor/sesion.ts';",
-      "import {iniciar,tiempo} from './src/juego/salas.ts';",
-      "import {admitir} from './src/juego/participantes.ts';",
-      "import {simularIntervalo} from './src/motor/reloj.ts';",
-      "const s=new SesionJuego(); s.partida.competitivo=true; s.enlace.codigo='12345'; iniciar(s,0);",
-      "admitir(s,{nombre:'Bot',perfil:1}); simularIntervalo(s,1);",
-      'export const reloj=tiempo(s);',
-    ].join('\n'),
-  },
+  entryPoints: ['tests/reloj.ts'],
   write: false,
   format: 'esm',
   bundle: true,
@@ -66,7 +57,7 @@ const resultado = await build({
     },
   ],
 });
-const { reloj } = await import(
+const { reloj }: typeof import('./reloj.ts') = await import(
   'data:text/javascript;base64,' + Buffer.from(resultado.outputFiles[0].contents).toString('base64')
 );
 assert.equal(reloj, '1:' + String(segundos - 61));

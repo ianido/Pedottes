@@ -36,7 +36,7 @@ flowchart TD
 4. Prueba **Cocodrilo** en el parque. Traslada al rojo al centro del lago y activa la amenaza. Para un terremoto usa un escenario que admita sismos. **Comida**, **Rapidez** y **+1 vida** afectan al rojo. **Siguiente tras resumen** respeta la espera de la campaña.
 5. **Descargar** guarda la cinta. **Repetir** empieza desde cero. Usa **Cargar cinta** para reproducir otro archivo. Si falla una comprobación, el mensaje indica en qué paso se detectó la diferencia.
 
-Los bots libres sirven para generar movimiento y tráfico. La prueba de campaña usa [otros bots con búsqueda de rutas](../tests/campana.js) para poder llegar a las diez puertas.
+Los bots libres sirven para generar movimiento y tráfico. La prueba de campaña usa [otros bots con búsqueda de rutas](../tests/campana.ts) para poder llegar a las diez puertas.
 
 ## 16 · Crear una sala
 

@@ -1,3 +1,10 @@
+import type { SesionJuego } from '../src/motor/sesion.ts';
+import type { Posicion, Pregunta } from '../src/motor/entidades.ts';
+import type { simular } from '../herramientas/simulador.ts';
+type Direccion = [number, number, number];
+
+import type { Comando } from '../src/motor/comandos.ts';
+import type { Jugador } from '../src/motor/entidades.ts';
 import assert from 'node:assert/strict';
 import { simularIntervalo } from '../src/motor/reloj.ts';
 import { enSalida } from '../src/juego/salas.ts';
@@ -9,17 +16,18 @@ import { ruta } from '../src/mundo/rutas.ts';
 import { distancia, visible } from '../src/mundo/colisiones.ts';
 import { datos } from '../src/base/parametros.ts';
 import { aleatorio } from '../src/motor/repeticion.ts';
-function direccion(p, q) {
+function direccion(p: Posicion, q: Posicion): Direccion {
   const d = distancia(p, q);
   return d ? [(q.x - p.x) / d, (q.y - p.y) / d, d] : [0, 0, 0];
 }
 
-function resolverCuenta(pregunta) {
+function resolverCuenta(pregunta: Pregunta) {
+  if (pregunta.correcta !== undefined) return pregunta.correcta;
   return pregunta.suma ? pregunta.a + pregunta.b : pregunta.a - pregunta.b;
 }
 
 // Elegir distintas zonas del umbral. Si otro cuerpo bloquea una casilla, buscar una alternativa.
-function haciaPuerta(sesion, p, tick) {
+function haciaPuerta(sesion: SesionJuego, p: Jugador, tick: number): Direccion {
   if (enSalida(p)) return [0, 0, 0];
   const destinos = [
     { x: 1465, y: 670 },
@@ -33,7 +41,7 @@ function haciaPuerta(sesion, p, tick) {
   return direccion(p, { x: 1400, y: 722 });
 }
 
-export function jugar(sesion, grabador) {
+export function jugar(sesion: SesionJuego, grabador?: ReturnType<typeof simular>['grabador']) {
   const { partida } = sesion;
   const azar = aleatorio(765);
   function paso() {
@@ -41,11 +49,11 @@ export function jugar(sesion, grabador) {
       for (let i = 0; i < 5; i++) grabador.avanzar();
     } else simularIntervalo(sesion, 0.05);
   }
-  function ordenar(p, comando) {
+  function ordenar(p: Jugador, comando: Comando) {
     if (grabador) grabador.ejecutar({ tipo: 'orden', numero: p.numero, comando, compensar: 0 });
     else ejecutarComando(sesion, p, comando);
   }
-  function mando(direccion) {
+  function mando(direccion: Direccion) {
     if (grabador) {
       grabador.ejecutar({ tipo: 'mando', direccion });
       return;
@@ -59,7 +67,7 @@ export function jugar(sesion, grabador) {
   }
   mando([0, 0, 0]);
   const jugadores = equipo(sesion);
-  const recorrido = [];
+  const recorrido: number[] = [];
   let pasosPuerta = 0;
   const acciones = jugadores.map(() => ({ tiros: 0, distancia: 0 }));
   let inicioSala = 0;
@@ -103,7 +111,7 @@ export function jugar(sesion, grabador) {
       if (p.d) continue;
       if (modo === 'puerta' || tick % 16 === 0) {
         const angulo = azar() * Math.PI * 2;
-        const mov =
+        const mov: Direccion =
           modo === 'puerta'
             ? haciaPuerta(sesion, p, tick)
             : [Math.cos(angulo), Math.sin(angulo), 55];
@@ -112,7 +120,7 @@ export function jugar(sesion, grabador) {
       }
       if (modo === 'juego' && tick % 20 === i * 4) {
         const blanco = [...sesion.vecinos, ...jugadores]
-          .filter((q) => q !== p && !q.d && !q.reto && visible(sesion, p, q))
+          .filter((q) => q !== p && !q.d && !('reto' in q && q.reto) && visible(sesion, p, q))
           .sort((a, b) => distancia(p, a) - distancia(p, b))[0];
         if (!blanco) continue;
         const [u, v] = direccion(p, blanco);

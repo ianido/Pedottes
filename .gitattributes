@@ -4,6 +4,7 @@ recursos/** linguist-generated=true
 # Prettier valida los mismos finales de línea en Windows y Linux.
 *.js text eol=lf
 *.ts text eol=lf
+*.mts text eol=lf
 *.mjs text eol=lf
 *.cjs text eol=lf
 *.css text eol=lf

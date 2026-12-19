@@ -12,5 +12,14 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts", "herramientas/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "herramientas/**/*.ts",
+    "scripts/**/*.mts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "tests/**/*.mts",
+    "api/**/*.ts",
+    "pruebas.mts"
+  ]
 }

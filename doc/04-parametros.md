@@ -10,7 +10,7 @@ flowchart TD
     A -->|Objetivos y peligros| C["config/niveles.json"]
     A -->|Poder o tema| D["config/habilidades.json y destinos.json"]
     A -->|Distribución o arte| E["Planos.cs y Arte"]
-    B --> F["scripts/configuracion.mjs"]
+    B --> F["scripts/configuracion.mts"]
     C --> F
     D --> F
     E --> G["GeneradorRecursos.cs"] --> H["recursos/juego.json y PNG"]
@@ -22,7 +22,7 @@ flowchart TD
 
 ## Configuración del juego
 
-Edita [config/juego.json](../config/juego.json). [El validador](../scripts/configuracion.mjs) comprueba claves, unidades, límites y relaciones antes de generar los archivos. [El adaptador](../src/base/parametros.ts) conserva nombres anteriores como `datos.SegundosCompetitivo` para las reglas del juego. [recursos/juego.json](../recursos/juego.json) es la salida del generador de planos y se sobrescribe al regenerar en Windows.
+Edita [config/juego.json](../config/juego.json). [El validador](../scripts/configuracion.mts) comprueba claves, unidades, límites y relaciones antes de generar los archivos. [El adaptador](../src/base/parametros.ts) conserva nombres anteriores como `datos.SegundosCompetitivo` para las reglas del juego. [recursos/juego.json](../recursos/juego.json) es la salida del generador de planos y se sobrescribe al regenerar en Windows.
 
 | Grupo | Valores iniciales | Consumidores |
 |---|---|---|
@@ -62,7 +62,7 @@ El sufijo `PxS` indica unidades lógicas del tablero por segundo y `Ms` indica m
 
 1. En [config/juego.json](../config/juego.json) modifica `balance.segundosCompetitivo` a `120`.
 2. Ejecuta `npm run check` y `npm run build`. El reloj arranca en `2:00`, el menú y la ayuda indican 120 segundos. El tiempo de la prueba completa aumenta con el de cada sala.
-3. [La prueba de configuración](../tests/configuracion.mjs) sustituye en memoria ese valor por 73 segundos, simula un segundo y comprueba `1:12` y el texto de ayuda. El JSON de trabajo queda intacto.
+3. [La prueba de configuración](../tests/configuracion.mts) sustituye en memoria ese valor por 73 segundos, simula un segundo y comprueba `1:12` y el texto de ayuda. El JSON de trabajo queda intacto.
 4. Prueba dos navegadores con la misma compilación y revisa la puerta y el fin de la última sala. Para producción sigue [la guía de despliegue](09-despliegue.md).
 
 [← Simulación y mundo](03-simulacion.md) · [Índice](README.md) · [Catálogo de módulos →](05-modulos.md)

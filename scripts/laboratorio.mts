@@ -7,14 +7,14 @@ await mkdir(salida, { recursive: true });
 if (process.argv[2]) {
   const archivo = resolve(salida, 'prueba.mjs');
   await build({
-    entryPoints: ['tests/laboratorio.js'],
+    entryPoints: ['tests/laboratorio.ts'],
     bundle: true,
     format: 'esm',
     platform: 'node',
     outfile: archivo,
   });
   if (process.argv[2] === '--probar') process.argv.splice(2, 1);
-  await import(pathToFileURL(archivo));
+  await import(pathToFileURL(archivo).href);
 } else {
   const resultado = await build({
     entryPoints: ['herramientas/principal.ts'],
