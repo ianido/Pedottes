@@ -422,7 +422,7 @@ onkeydown=e=>{
  activar();
  if(modo==='resumen'||modo==='victoria'||modo==='derrota'||modo==='reintento'){
   if(modo==='resumen'){
-   if(!invitado&&(e.code==='Enter'||e.code==='NumpadEnter'))iniciar(sala+1);
+   if(puedeAvanzar()&&(e.code==='Enter'||e.code==='NumpadEnter'))iniciar(sala+1);
    return;
   }
   if(e.code==='Enter'||e.code==='NumpadEnter'){
@@ -449,12 +449,18 @@ function actualizarPuntero(e){
  const dentro=x>=30&&x<=1530&&y>=110&&y<=900;
  Object.assign(puntero,{x,y,dentro,usar:dentro});
  canvas.style.cursor=sobreSonido(e)?'pointer':dentro?'crosshair':'default';
+ if(modo==='resumen')return;
  if(dentro)orientar();
 }
 canvas.onmousemove=actualizarPuntero;
 canvas.onclick=e=>{
  if(e.button!==0||modo==='inicio')return;
  if(sobreSonido(e)){silencio();return}
+ if(modo==='resumen'){
+  actualizarPuntero(e);
+  if(puedeAvanzar()&&sobreAvance(puntero.x,puntero.y))iniciar(sala+1);
+  return;
+ }
  if(modo!=='juego'||heroe.d)return;
  actualizarPuntero(e);
  if(!puntero.dentro)return;
@@ -687,8 +693,24 @@ function bonificacion(f){
  const a=precision(f);
  return a===100?80:a>=90?40:a>=80?30:a>=70?20:a>50?10:0;
 }
+// El anfitrión comparte el instante inicial. Solo el dibujo interpola los puntos.
+let inicioResumen=0;
+const duracionConteo=1.85,esperaResumen=5;
+function faseResumen(){
+ const edad=modo==='resumen'?Math.max(0,t-inicioResumen):duracionConteo;
+ const curva=x=>1-(1-Math.min(1,Math.max(0,x)))**2;
+ const base=curva(edad/1.05),bonus=curva((edad-1.05)/.5);
+ const pulso=reducido?.matches?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(edad-1.55)/.30)));
+ const faltan=Math.max(0,duracionConteo+esperaResumen-edad-1e-8);
+ return {base,bonus,pulso,contando:edad+1e-8<duracionConteo,segundos:Math.ceil(faltan),faltan};
+}
+function puedeAvanzar(){
+ return modo==='resumen'&&!invitado&&faseResumen().segundos===0;
+}
+const sobreAvance=(x,y)=>x>=389&&x<=1171&&y>=735&&y<=797;
 function cerrarSala(fin){
  if(modo!=='puerta'&&modo!=='juego')return;
+ if(fin==='resumen')inicioResumen=t;
  modo=fin;teclas.clear();pararMusica();
  if(fin==='derrota'){fiesta=-10;tono([370,294,220,165],'triangle',.16,.72);return}
  for(const p of equipo()){
@@ -700,6 +722,9 @@ function cerrarSala(fin){
 function dibujarResumen(){
  const fin=modo!=='resumen',perdio=modo==='derrota'||modo==='reintento';
  const lista=equipo().slice().sort((a,b)=>b.ficha.puntos+b.ficha.bono-a.ficha.puntos-a.ficha.bono);
+ const fase=faseResumen();
+ const cifras=f=>Math.floor(f.puntos*fase.base)+Math.floor(f.bono*fase.bonus);
+ const acumulado=puntos-lista.reduce((resto,p)=>resto+p.ficha.puntos+p.ficha.bono-cifras(p.ficha),0);
  const mejor=lista[0].ficha.puntos+lista[0].ficha.bono;
  g.fillStyle='#191231bc';g.fillRect(0,0,1560,1000);
  barra(105,154,1350,684,'#ffce49',36);barra(112,161,1336,670,tinta,32);
@@ -707,19 +732,32 @@ function dibujarResumen(){
  const campeones=lista.filter(p=>p.tantos===Math.max(...lista.map(q=>q.tantos)));
  texto(perdio?'Se acabaron las vidas • Sala '+(sala+1):fin&&competitivo?
   (campeones.length>1?'Empate final':'¡Gana '+campeones[0].nombre+'!')+'   •   '+campeones[0].tantos+' puntos':
-  (fin?'¡Cinco salas superadas!   •   ':'')+puntos+' puntos acumulados',780,287,26,'#adf8ee');
+  (fin?'¡Cinco salas superadas!   •   ':'')+acumulado+' puntos acumulados',780,287,26+4*fase.pulso,'#adf8ee');
  const columnas=[273,447,555,648,749,852,953,1068,1190,1320];
  ['Jugador','Personas','Perros','Gatos','Capturas','Tiros','Aciertos','Precisión','Bono','Puntos'].forEach((v,i)=>texto(v,columnas[i],357,20,'#ded3fb'));
  lista.forEach((p,i)=>{
-  const f=p.ficha,total=f.puntos+f.bono,lider=total===mejor&&total>0,y=413+i*65;
+  const f=p.ficha,total=f.puntos+f.bono,lider=total===mejor&&total>0&&fase.bonus===1,y=413+i*65;
   barra(149,y-27,1262,54,lider?'#705339':'#483457',14);
-  if(lider)texto('★',176,y,24,'#ffdd57');
-  const valores=[p.nombre,f.gente,f.perros,f.gatos,f.capturas,f.tiros,f.aciertos,f.tiros?Math.floor(precision(f))+' %':'—','+'+f.bono,total];
-  valores.forEach((v,j)=>texto(v,columnas[j],y,j?23:p.nombre.length>11?15:20,lider?'#ffed98':'white'));
+  if(lider)texto('★',176,y,24+10*fase.pulso,'#ffdd57');
+  const valores=[p.nombre,f.gente,f.perros,f.gatos,f.capturas,f.tiros,f.aciertos,f.tiros?Math.floor(precision(f))+' %':'—','+'+Math.floor(f.bono*fase.bonus),cifras(f)];
+  valores.forEach((v,j)=>{
+   const tam=j===0?(p.nombre.length>11?15:20):j===9?25+10*fase.pulso:23;
+   texto(v,columnas[j],y,tam,j===8&&f.bono?'#b4fa82':lider?'#ffed98':'white');
+  });
  });
  texto('★ Mejor puntuación de la sala     •     Más de 50 % da bono     •     100 % duplica el bono máximo',780,684,21,'#ffdb75');
+ if(!fin&&!puedeAvanzar()){
+  const mensaje=fase.contando?'Sumando puntos…':fase.segundos?'Siguiente sala en '+fase.segundos+' s':'Espera al anfitrión';
+  barra(389,735,782,62,'#594a70',22);
+  texto(mensaje,780,765,26,'#fff4ce');
+  if(!fase.contando){
+   barra(423,787,714,6,'#30243d',3);
+   barra(423,787,714*(1-fase.faltan/esperaResumen),6,'#ffce49',3);
+  }
+  return;
+ }
  barra(389,735,782,62,'#acf473',22);
- texto(!fin?(invitado?'Espera al anfitrión':'ENTER   Ir a la sala '+(sala+2)):modo==='reintento'?'ENTER   Reintentar sala':'ENTER   Volver al inicio',780,767,26,tinta);
+ texto(!fin?'Ir a la sala '+(sala+2)+'   •   Clic o Enter':modo==='reintento'?'ENTER   Reintentar sala':'ENTER   Volver al inicio',780,767,26,tinta);
 }
 const entradas=[];
 function avisarEntrada(p){
@@ -924,7 +962,7 @@ function aceptar(c){
 const omitir=new Set(['padre','pasos','visitante','historia','frase','hasta','mov','rumbo','cambio','recalcular','toques','orden','ultimoToque','espera','pisadas']);
 function foto(){
  const filtrar=(k,v)=>omitir.has(k)?undefined:typeof v==='number'?Math.round(v*1000)/1000:v;
- return JSON.parse(JSON.stringify({corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
+ return JSON.parse(JSON.stringify({inicioResumen,corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
   vecinos,nubes,ventiladores,charco,hipo,rastro,jugadores:equipo()},filtrar));
 }
 const bases=new WeakMap(),listas=['jugadores','vecinos','nubes','ventiladores'];
@@ -1012,7 +1050,7 @@ function recibir(o){
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
  if(ultimoEstado&&s.puntos>puntos)sonido(true);
- ({corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
+ ({inicioResumen,corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));
  vecinos.splice(0,vecinos.length,...s.vecinos);nubes.splice(0,nubes.length,...s.nubes);
@@ -1869,6 +1907,7 @@ function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
  if(modo==='inicio'){paisaje(0);requestAnimationFrame(cuadro);return}
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
+ if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
  sincronizar();musica();pintar();velo();panel();final();bienvenida();diagnostico();requestAnimationFrame(cuadro);
 }
 Promise.all([...fondos,...figuras.flat()].map(i=>i.decode())).then(()=>requestAnimationFrame(cuadro));

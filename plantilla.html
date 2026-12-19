@@ -74,7 +74,7 @@ onkeydown=e=>{
  activar();
  if(modo==='resumen'||modo==='victoria'||modo==='derrota'||modo==='reintento'){
   if(modo==='resumen'){
-   if(!invitado&&(e.code==='Enter'||e.code==='NumpadEnter'))iniciar(sala+1);
+   if(puedeAvanzar()&&(e.code==='Enter'||e.code==='NumpadEnter'))iniciar(sala+1);
    return;
   }
   if(e.code==='Enter'||e.code==='NumpadEnter'){
@@ -101,12 +101,18 @@ function actualizarPuntero(e){
  const dentro=x>=30&&x<=1530&&y>=110&&y<=900;
  Object.assign(puntero,{x,y,dentro,usar:dentro});
  canvas.style.cursor=sobreSonido(e)?'pointer':dentro?'crosshair':'default';
+ if(modo==='resumen')return;
  if(dentro)orientar();
 }
 canvas.onmousemove=actualizarPuntero;
 canvas.onclick=e=>{
  if(e.button!==0||modo==='inicio')return;
  if(sobreSonido(e)){silencio();return}
+ if(modo==='resumen'){
+  actualizarPuntero(e);
+  if(puedeAvanzar()&&sobreAvance(puntero.x,puntero.y))iniciar(sala+1);
+  return;
+ }
  if(modo!=='juego'||heroe.d)return;
  actualizarPuntero(e);
  if(!puntero.dentro)return;
@@ -324,6 +330,7 @@ function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
  if(modo==='inicio'){paisaje(0);requestAnimationFrame(cuadro);return}
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
+ if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
  sincronizar();musica();pintar();velo();panel();final();bienvenida();diagnostico();requestAnimationFrame(cuadro);
 }
 Promise.all([...fondos,...figuras.flat()].map(i=>i.decode())).then(()=>requestAnimationFrame(cuadro));

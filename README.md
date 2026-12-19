@@ -19,7 +19,7 @@ En multijugador, a cero vidas esperas 15 segundos y reapareces lejos del grupo c
 
 Tras una caída, el jugador reaparece lejos del grupo con dos segundos de protección. Cuatro luces marcan la posición, o un círculo si está activada la reducción de movimiento.
 
-Al cruzar la puerta, el resumen destaca la puntuación más alta de la sala, incluido el bono. El anfitrión pulsa Enter para avanzar. La precisión divide los disparos que dieron en un blanco por los disparos realizados. Las capturas por contacto se muestran aparte. Sin disparos no hay bono.
+Al cruzar la puerta, el resumen destaca la puntuación más alta de la sala, incluido el bono. Los puntos y el bono suben durante 1,85 segundos. Después de una cuenta atrás de cinco segundos, el anfitrión puede avanzar con un clic en el botón o pulsando Enter. La precisión divide los disparos que dieron en un blanco por los disparos realizados. Las capturas por contacto se muestran aparte. Sin disparos no hay bono.
 
 | Precisión | Bono en puntos |
 | --- | --- |

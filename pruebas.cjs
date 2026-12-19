@@ -15,6 +15,21 @@ for(const entrada of ['','     ','<script>','123','abcdefghijklmnopqrstuvwxyz'])
 introducir(' Cometa ');assert.equal(jugador,'Cometa');assert(portada.hidden);
 colocar([[411,362,1]]);const fan=ventiladores[0];
 const paso=n=>{for(let i=0;i<n;i++)avanzar(.01)};
+function comprobarResumen(){
+ assert.equal(modo,'resumen');
+ assert(t-inicioResumen<.3);inicioResumen=t;
+ const inicial=sala,antes=puntos;
+ pulsar('Enter',1);assert(!puedeAvanzar());
+ paso(50);assert(faseResumen().base>0&&faseResumen().base<1&&!faseResumen().bonus);
+ paso(70);assert(faseResumen().base===1&&faseResumen().bonus>0&&faseResumen().bonus<1);
+ paso(44);assert(faseResumen().pulso>0);
+ reducido.matches=true;assert.equal(faseResumen().pulso,0);reducido.matches=false;
+ paso(20);assert(!faseResumen().contando&&faseResumen().segundos===5);
+ for(let i=5;i>0;i--){assert.equal(faseResumen().segundos,i);paso(99);pulsar('Enter',1)}
+ assert.equal(modo,'resumen');assert.equal(puntos,antes);assert(puedeAvanzar());
+ invitado=true;pulsar('Enter',1);assert.equal(modo,'resumen');invitado=false;
+ pulsar('Enter',1);assert.equal(sala,inicial+1);
+}
 function pulsar(code,n){
  onkeydown({code,preventDefault(){}});paso(n);onkeyup({code});
 }
@@ -98,7 +113,7 @@ for(let i=0;i<6;i++)acertar();
 assert.equal(modo,'puerta');assert.equal(puntos,60);
 pulsar('Space',5);assert.equal(nubes.length,0);
 Object.assign(heroe,{x:1450,y:720});pulsar('ArrowRight',23);
-assert.equal(modo,'resumen');pulsar('Enter',1);assert.equal(sala,1);assert.equal(impactos,0);assert.equal(caidas,0);
+comprobarResumen();assert.equal(sala,1);assert.equal(impactos,0);assert.equal(caidas,0);
 assert(libre(heroe.x,heroe.y,18));
 for(const v of vecinos){assert(libre(v.x,v.y,18));assert(ruta(v).length)}
 assert(!libre(510,666,10));assert(!libre(111,188,10));
@@ -112,7 +127,7 @@ assert.equal(sala,1);assert.equal(caidas,0);assert.equal(puntos,140);
 for(let i=0;i<8;i++)acertar();
 assert.equal(modo,'puerta');assert.equal(puntos,220);
 Object.assign(heroe,{x:1453,y:722});pulsar('ArrowRight',24);
-assert.equal(modo,'resumen');pulsar('Enter',1);assert.equal(sala,2);assert(puntos>=140);
+comprobarResumen();assert.equal(sala,2);assert(puntos>=140);
 for(const v of [heroe,...vecinos])assert(libre(v.x,v.y,18));
 function blanco(tipo){
  const v=vecinos[tipo];
@@ -143,7 +158,7 @@ function espantar(){
 espantar();assert.equal(impactos,1);paso(210);
 assert(jefe&&jefe!==primero);espantar();paso(210);espantar();
 assert.equal(modo,'puerta');assert.equal(impactos,3);assert(!pendientes&&!jefe);
-Object.assign(heroe,{x:1500,y:721});paso(1);assert.equal(modo,'resumen');pulsar('Enter',1);assert.equal(sala,3);
+Object.assign(heroe,{x:1500,y:721});paso(1);comprobarResumen();assert.equal(sala,3);
 for(let ronda=0;ronda<2;ronda++){
  paso(190);assert.equal(jefes().length,2);assert(jefes().some(p=>p.lanza));
  const lanzador=jefes().find(p=>p.lanza);
@@ -152,7 +167,7 @@ for(let ronda=0;ronda<2;ronda++){
  huir(lanzador);huir(jefe);
 }
 assert.equal(modo,'puerta');
-Object.assign(heroe,{x:1500,y:721});paso(1);assert.equal(modo,'resumen');pulsar('Enter',1);assert.equal(sala,4);
+Object.assign(heroe,{x:1500,y:721});paso(1);comprobarResumen();assert.equal(sala,4);
 for(let i=0;i<meta();i++)premiar(vecinos[0],1);
 assert.equal(modo,'victoria');
 
@@ -456,7 +471,7 @@ for(let i=0;i<4;i++){
  assert.equal(sala,i);
  if(i){assert.equal(tiempo(),'1:30');restante=.01;paso(1)}
  Object.assign(heroe,{x:1450,y:720});paso(1);assert.equal(sala,i);
- Object.assign(azul,{x:1450,y:775});paso(1);assert.equal(modo,'resumen');pulsar('Enter',1);
+ Object.assign(azul,{x:1450,y:775});paso(1);comprobarResumen();
 }
 assert.equal(sala,4);restante=.01;paso(1);assert.equal(modo,'victoria');assert.equal(azul.tantos,120);
 iniciar(0);assert.equal(azul.tantos,0);
@@ -550,6 +565,10 @@ assert.equal(elegidos.size,2);
 const perseguido=objetivoPolicia(jefe);perseguido.escudo=0;encerrar(perseguido);
 assert(objetivoPolicia(jefe)!==perseguido&&equipo().filter(p=>p.reto).length===1);
 avisarEntrada({nombre:'Nube',perfil:2});assert.equal(entradas.at(-1).nombre,'Nube');
+iniciar(0);cerrarSala('resumen');
+clic(780,760);assert.equal(modo,'resumen');paso(684);clic(780,760);assert.equal(modo,'resumen');
+paso(1);clic(720,620);assert.equal(modo,'resumen');clic(780,760);assert.equal(sala,1);
+console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');
 console.log('OK Game Over, bonos, música, animales, patrulla, cárcel, bienvenida y 15 s de recuperación');
 console.log('OK corazones, donación, espera, interpolación, compensación, cobertura, escudo y F3');
 console.log('OK equipo, duelo, tiros en ambas direcciones, reaparición, cuenta atrás, puertas, red y predicción');
