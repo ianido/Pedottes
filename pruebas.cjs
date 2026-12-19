@@ -601,10 +601,25 @@ for(const duelo of [true,false])for(const donaHost of [true,false]){
  conJugador(receptor,()=>tumbar());
  paso(1);assert(receptor.recuperando);
  if(donaHost)pulsar('KeyD',60);else for(let i=0;i<6;i++){orden(azul,{mov:[-1,0,500]});paso(10)}
- assert.equal(receptor.vidas,1);assert(!receptor.recuperando&&donante.recuperando&&donante.vidas===0);
- paso(90);assert(donante.recuperando&&modo==='juego');
+ assert.equal(receptor.vidas,0);assert(receptor.recuperando&&donante.vidas===1);
+ donante.vidas=2;paso(1);
+ assert.equal(receptor.vidas,1);assert(!receptor.recuperando&&donante.vidas===1);
  assert.deepEqual(foto().jugadores.map(p=>p.donacion.deltaVida).sort(),[-1,1]);
- paso(1500);assert(donante.vidas===3&&!donante.recuperando);
+}
+for(const disparaHost of [true,false]){
+ competitivo=true;iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
+ Object.assign(azul,{x:290,y:499,escudo:0});
+ const autor=disparaHost?heroe:azul,victima=disparaHost?azul:heroe;
+ victima.vidas=1;
+ if(disparaHost)disparar(1,0);else orden(azul,{tiro:[-1,0]});
+ paso(50);
+ assert(victima.recuperando&&victima.causante===autor.numero&&autor.vidas===3);
+ assert(!puedeDonar(autor,victima));
+ const tercero={numero:3,x:victima.x,y:545,vidas:2,d:0,perfil:2,escudo:0,espera:0};
+ extras.push(tercero);paso(1);extras.pop();
+ assert(!victima.recuperando&&victima.vidas===1&&tercero.vidas===1&&!victima.causante);
+ victima.escudo=0;conJugador(victima,()=>tumbar());paso(1);
+ assert(!victima.recuperando&&autor.vidas===2);
 }
 iniciar(3);musica();const pausa=nota,normal=pista;
 doble(.1);musica();assert(pista!==normal&&pista.peligro&&pasoJefe>0);
@@ -612,7 +627,20 @@ audio.currentTime+=.18;musica();assert.equal(nota,pausa);
 doble(2);musica();assert(jefes().length===2&&pista.peligro);
 huir(jefe);musica();assert(pista.peligro);
 huir(jefe);musica();assert(!pista.peligro&&nota>pausa);
-console.log('OK rescate por contacto en ambos sentidos con la última vida y música de persecución');
+console.log('OK rescate por contacto en ambos sentidos protegiendo la última vida, bloqueo del atacante y música de persecución');
+competitivo=false;iniciar(0);vecinos.length=0;
+crearCorazon();paso(500);crearCorazon();paso(999);
+assert.equal(corazones.length,2);const antesPop=foto();
+Object.assign(heroe,{x:corazones[0].x,y:corazones[0].y});paso(1);
+assert.equal(heroe.vidas,3);assert.equal(corazones.length,1);assert.equal(estallidos.length,1);
+const despuesPop=foto(),copiaPop=reconstruir(antesPop,paquete(antesPop,despuesPop));
+assert.deepEqual(copiaPop.estallidos,despuesPop.estallidos);assert.deepEqual(copiaPop.corazones,despuesPop.corazones);
+paso(50);assert(!estallidos.length);
+cerrarSala('resumen');paso(800);iniciar(1);vecinos.length=0;
+assert(Math.abs(corazones[0].vence-t-4.5)<1e-6);
+paso(449);Object.assign(heroe,{x:corazones[0].x,y:corazones[0].y});
+recogerYReanimar();paso(2);assert(heroe.vidas===4&&!corazones.length&&!estallidos.length);
+console.log('OK corazones individuales de 15 s, recogida, explosión sin daño, sincronización y cambio de sala');
 for(const rol of ['solo','host','guest']){
  codigo=rol==='solo'?'':'12345';invitado=rol==='guest';iniciar(0);
  botonSalir.onclick();assert(dialogoSalida.open);

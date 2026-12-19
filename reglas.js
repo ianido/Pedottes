@@ -187,13 +187,14 @@ function peste(dt){
   charco=null;proximoCharco=t+10+Math.random()*6;
  }
 }
-function tumbar(duracion=datos.CaidaNino){
+function tumbar(duracion=datos.CaidaNino,causante=null){
  if(heroe.reto||heroe.d||heroe.escudo||modo!=='juego')return;
  patin=null;heroe.d=heroe.duracion=duracion;sonido(false);
  if(!competitivo)caidas++;
  if(--heroe.vidas>0)return;
  if(!codigo){modo='reintento';return}
  if(equipo().length>1&&equipo().every(p=>p.vidas<=0)){cerrarSala('derrota');return}
+ heroe.causante=causante;
  esperarRescate(heroe);
 }
 function esperarRescate(p){
@@ -346,21 +347,17 @@ function lugarLejano(p){
  return {x,y};
 }
 function reaparecer(p){
- Object.assign(p,{vidas:p.recuperando?3:Math.max(1,p.vidas),recuperando:false,escudo:2,d:0,mov:null});
+ Object.assign(p,{vidas:p.recuperando?3:Math.max(1,p.vidas),recuperando:false,causante:null,escudo:2,d:0,mov:null});
  const sitio=lugarLejano(p);
  if(sitio)Object.assign(p,sitio,{aparicion:{...sitio,inicio:t}});
 }
-// Una sola transferencia por contacto. Incluso si se intercambian los roles,
-// los dos deben separarse antes de poder volver a donarse una vida.
-const contactos=new Set();
-const pareja=(p,q)=>Math.min(p.numero,q.numero)*10+Math.max(p.numero,q.numero);
+function puedeDonar(p,q){
+ return p!==q&&q.recuperando&&!p.d&&!p.reto&&p.vidas>=2&&q.causante!==p.numero;
+}
 const radioRescate=separacion+10;
 function avisoRescate(){tono([440,660,990],'triangle',.2,.4)}
 function recogerYReanimar(){
  const grupo=equipo();
- for(const p of grupo)for(const q of grupo){
-  if(p.numero<q.numero&&distancia(p,q)>radioRescate+12)contactos.delete(pareja(p,q));
- }
  const participaron=new Set();
  for(const p of equipo()){
   if(p.d||p.reto)continue;
@@ -368,13 +365,13 @@ function recogerYReanimar(){
    if(distancia(p,corazones[i])>36)continue;
    corazones.splice(i,1);p.vidas++;tono([520,660,880],'sine',.22,.35);
   }
-  if(!codigo||p.vidas<1||participaron.has(p))continue;
-  const q=grupo.find(q=>q.recuperando&&!participaron.has(q)&&!contactos.has(pareja(p,q))&&
+  if(!codigo||participaron.has(p))continue;
+  const q=grupo.find(q=>puedeDonar(p,q)&&!participaron.has(q)&&
    distancia(p,q)<=radioRescate&&visible(p,q));
   if(!q)continue;
-  contactos.add(pareja(p,q));participaron.add(p);participaron.add(q);
-  Object.assign(q,{vidas:1,d:0,recuperando:false,escudo:2,mov:null,aparicion:{x:q.x,y:q.y,inicio:t}});
-  if(--p.vidas===0)esperarRescate(p);
+  participaron.add(p);participaron.add(q);
+  Object.assign(q,{vidas:1,d:0,recuperando:false,causante:null,escudo:2,mov:null,aparicion:{x:q.x,y:q.y,inicio:t}});
+  p.vidas--;
   p.donacion={inicio:t,deltaVida:-1};q.donacion={inicio:t,deltaVida:1};
   avisoRescate();
  }
@@ -382,6 +379,7 @@ function recogerYReanimar(){
 function avanzar(dt){
  t+=dt;
  if(modo!=='juego'&&modo!=='puerta')return;
+ caducarCorazones();
  for(const fan of ventiladores)if(fan.activo)fan.angulo+=dt*6;
  if(codigo)registrarPosiciones();
  for(const p of equipo())if(p.recuperando){
@@ -485,7 +483,7 @@ function avanzar(dt){
   }
   if(blanco){
     registrarImpacto(n,blanco);
-    conJugador(blanco,()=>tumbar());
+    conJugador(blanco,()=>tumbar(datos.CaidaNino,n.autor));
     anotar(equipo().find(q=>q.numero===n.autor),true);
     nubes.splice(i,1);continue;
   }

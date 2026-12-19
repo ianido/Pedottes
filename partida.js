@@ -28,11 +28,11 @@ function posicion(p){
  for(let y=150;y<870;y+=52)for(let x=80;x<1500;x+=52)if(transitable(p,x,y)){Object.assign(p,{x,y});return}
 }
 function prepararEquipo(){
- contactos.clear();turno=0;ola=0;respuesta=errorReto='';
+ turno=0;ola=0;respuesta=errorReto='';
  Object.assign(heroe,{perfil,nombre:jugador,numero:1,reto:null});
  for(const p of equipo()){
   if(!sala){p.tantos=0;p.aciertos=0}
-  p.aparicion=p.donacion=null;p.mov=null;p.patin=null;
+  p.causante=p.aparicion=p.donacion=null;p.mov=null;p.patin=null;
  }
  if(sala===4)Object.assign(heroe,{x:780,y:810});
  if(sala===3)Object.assign(heroe,{x:758,y:790});
@@ -174,14 +174,14 @@ function mostrarJugadores(){
   }
   const pos=visual(p);
   if(p.nombre)texto(p.nombre+(codigo?'  ♥'+p.vidas:''),Math.max(112,Math.min(1448,pos.x)),Math.min(903,pos.y+39),18,color,5);
-  const aviso=p.donacion&&t-p.donacion.inicio<1.4;
+  const aviso=!p.recuperando&&p.donacion&&t-p.donacion.inicio<1.4;
   const x=Math.max(175,Math.min(1385,pos.x)),y=Math.max(142,pos.y-72);
   if(aviso){
    const gana=p.donacion.deltaVida>0;
    etiqueta(gana?'♥ +1  ¡Salvado!':'♥ −1  ¡Vida cedida!',x,gana?y:Math.min(882,pos.y+79),190,gana?'#c0fc77':'#ffb6cc');
   }else if(p.recuperando){
-   const donar=p!==heroe&&!heroe.d&&!heroe.reto;
-   const accion=heroe.vidas===1?'Toca para dar tu última ♥':'Toca para donar ♥';
+   const donar=puedeDonar(heroe,p);
+   const accion='Toca para donar ♥';
    etiqueta((donar?accion+'   ':'')+Math.ceil(p.d)+' s',x,y,donar?300:80,'#ffb6cc');
   }
  }
@@ -193,7 +193,7 @@ function panel(){
   const y=heroe.y<450?760:214;
   barra(464,y-48,632,98,'#30213ef5',22);
   texto('Espera '+segundos+(segundos===1?' segundo':' segundos')+' para recuperarte',780,y-12,28,'#ffdf68');
-  texto('Volverás con 3 vidas o pueden donarte una ahora',780,y+21,19);
+  texto(equipo().some(p=>puedeDonar(p,heroe))?'Volverás con 3 vidas o pueden donarte una ahora':'Volverás con 3 vidas y 2 s de escudo',780,y+21,19);
  }
  if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
  if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando la respuesta de la cárcel',780,180,390,'#ffdb68');

@@ -202,21 +202,53 @@ function anotar(p,duelo){
  if(duelo){p.aciertos++;impactos++}
  sonido(true);
 }
-let corazones=[];
+let corazones=[],estallidos=[],ultimoPop=-1;
 function sumar(valor){
  const antes=Math.floor(puntos/datos.PuntosCorazon);
  puntos+=valor;
  for(let i=antes;i<Math.floor(puntos/datos.PuntosCorazon);i++)crearCorazon();
 }
-function crearCorazon(){
+function crearCorazon(duracion=datos.DuracionCorazon){
  const sitio=lugarLejano(null);
- if(sitio)corazones.push(sitio);
+ if(sitio&&duracion>0)corazones.push({...sitio,vence:t+duracion});
+}
+function caducarCorazones(){
+ for(let i=estallidos.length-1;i>=0;i--)if(t-estallidos[i].inicio>=.48)estallidos.splice(i,1);
+ for(let i=corazones.length-1;i>=0;i--){
+  const c=corazones[i];
+  if(t+1e-8<c.vence)continue;
+  corazones.splice(i,1);
+  estallidos.push({x:c.x,y:c.y,inicio:t});
+ }
+}
+function dibujarCorazones(){
+ if(modo!=='juego'&&modo!=='puerta')return;
+ for(const c of corazones){
+  const falta=c.vence-t;
+  const y=c.y+(reducido?.matches?0:4*Math.sin(t*4));
+  circulo(c.x,y,23,'#fff3bb',3);
+  texto('♥',c.x,y+2,35,'#ff3766',3);
+  if(falta<=3)etiqueta(Math.max(1,Math.ceil(falta))+' s',c.x,y-39,52,'#ffdf68');
+  else texto('✦',c.x+16,y-16,21,'#ffef71',3);
+ }
+ for(const e of estallidos){
+  const k=Math.min(1,Math.max(0,(t-e.inicio)/.48));
+  if(e.inicio>ultimoPop+.09){ultimoPop=e.inicio;tono([380,810,135],'triangle',.12,.17)}
+  g.save();g.globalAlpha=1-k;
+  texto('✹',e.x,e.y,reducido?.matches?42:40+40*k,'#ffe667',3);
+  if(!reducido?.matches)for(let i=0;i<10;i++){
+   const a=i*Math.PI/5,r=(18+52*k)*(i%2 ? .8 : 1);
+   circulo(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r+16*k*k,6-4*k,i%2?'#ff4973':'#ffdb59',2);
+  }
+  g.restore();
+ }
 }
 function iniciar(n){
  historial.length=0;
  const avanzarSala=n===sala+1&&modo==='resumen';
  reiniciarParque();
- const pendientesVida=avanzarSala?corazones.length:0;
+ const pendientesVida=avanzarSala?corazones.map(c=>c.vence-inicioResumen):[];
+ estallidos=[];ultimoPop=-1;
  corazones=[];
  for(const p of equipo()){
   p.vidas=avanzarSala?(codigo?Math.max(1,p.vidas):Math.max(3,p.vidas)):3;
@@ -236,7 +268,7 @@ function iniciar(n){
  vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos,finalistas,patinadores][n]));
  if(n===4){vecinos[5].tipo=3;vecinos[6].tipo=4}
  prepararEquipo();
- for(let i=0;i<pendientesVida;i++)crearCorazon();
+ for(const resto of pendientesVida)crearCorazon(resto);
  voz?.cancel();ultimaVoz=-5;
 }
 function premiar(p,autor){
