@@ -3,9 +3,13 @@ import { red } from './ajustes.mjs';
 import { mover } from './motor.mjs';
 import { reconstruir } from './fotos.mjs';
 
+// Solo las copias remotas tienen transición. El campo "desde" del motor mide
+// la antigüedad de una orden y nunca contiene coordenadas de dibujo.
+const transiciones = new WeakMap();
+
 export function visual(objeto, ahora) {
-  if (!objeto.desde) return objeto;
-  const a = objeto.desde;
+  const a = transiciones.get(objeto);
+  if (!a) return objeto;
   const f = Math.min(1, Math.max(0, (ahora - a.ms) / red.interpolar));
   return { x: a.x + (objeto.x - a.x) * f, y: a.y + (objeto.y - a.y) * f };
 }
@@ -62,7 +66,7 @@ export class Replica {
         )
           continue;
         const { x, y } = visual(previo, ahora);
-        if (Math.hypot(x - p.x, y - p.y) <= red.salto) p.desde = { x, y, ms: ahora };
+        if (Math.hypot(x - p.x, y - p.y) <= red.salto) transiciones.set(p, { x, y, ms: ahora });
       }
     }
 

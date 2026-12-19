@@ -14,6 +14,23 @@ const cerca = (a, b) => assert(Math.abs(a - b) < 0.001, a + ' no coincide con ' 
 const derecha = { tipo: 'mover', dir: [1, 0], seq: 1 };
 const tiro = { tipo: 'tiro', dir: [1, 0] };
 
+test('el anfitrión dibuja ambas fichas en sus coordenadas al caminar y detenerse', () => {
+  const m = new Partida();
+  const jugadores = [m.actores[1], m.entrar()];
+  avanzar(m, 100); // La marca de la orden ya es distinta de cero.
+  for (const p of jugadores) m.orden(p, derecha);
+  avanzar(m, 100);
+  for (const p of jugadores) {
+    const pos = visual(p, 200);
+    cerca(pos.x, p.x);
+    cerca(pos.y, p.y);
+    m.orden(p, { tipo: 'mover', dir: [0, 0], seq: 2 });
+  }
+  avanzar(m, 50);
+  cerca(visual(jugadores[0], 250).x, 173.5);
+  cerca(visual(jugadores[1], 250).x, 873.5);
+});
+
 test('las diagonales conservan la velocidad y el anfitrión valida las órdenes', () => {
   const m = new Partida(),
     p = m.entrar();
