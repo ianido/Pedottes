@@ -6,6 +6,32 @@ import { tono } from './tono.ts';
 // El punto deja silencio y el guion alarga la nota anterior.
 const mayor = [0, 2, 4, 5, 7, 9, 11];
 const menor = [0, 2, 3, 5, 7, 8, 10];
+// Portada en re mayor. El bajo alterna con respuestas cortas a contratiempo.
+const bienvenida = {
+  bpm: 124,
+  raiz: 62,
+  escala: mayor,
+  swing: 0.12,
+  acordes: ['00340540', '50143040', '33005144', '02345140'],
+  frases: [
+    '2.4.57-4',
+    '2-10.1.2',
+    '4.2.0-24',
+    '5--.4.21',
+    '0.24.54.',
+    '2-3.4-20',
+    '1.2.4542',
+    '0---..12',
+    '7.54-2.0',
+    '4-24.567',
+    '5.4.321.',
+    '2--.4.5.',
+    '3-54.210',
+    '4.0.124.',
+    '5.76.4.2',
+    '0---.0..',
+  ],
+};
 const canciones = [
   // La casa: rebote de marimba con swing.
   {
@@ -236,7 +262,7 @@ export function compasMusical(c: (typeof canciones)[number], paso: number, demor
     const flauta = suave || parte === 2 || parte === 5;
     tocar(f, flauta ? 'sine' : 'triangle', 0.069, duracion, i === 0 ? 0.99 : 1);
     if (!suave) {
-      tocar(f * (partida.sala === 0 ? 3 : 2), 'sine', 0.019, Math.min(0.18, duracion));
+      tocar(f * (c === canciones[0] ? 3 : 2), 'sine', 0.019, Math.min(0.18, duracion));
     }
     if ((parte === 3 || parte === 6) && i % 4 === 0) {
       tocar(hz(grado - 2), 'triangle', 0.029, duracion);
@@ -325,19 +351,23 @@ function persecucion(paso: number, demora: number) {
 }
 
 export function musica() {
+  const portada = partida.modo === 'inicio';
   if (
     !sonidoLocal.contexto ||
     sonidoLocal.mudo ||
     !sonidoLocal.conMusica ||
     !sonidoLocal.bus ||
-    partida.modo !== 'juego'
+    (portada
+      ? document.hidden || sonidoLocal.contexto.state !== 'running'
+      : partida.modo !== 'juego')
   ) {
     if (sonidoLocal.pista) {
       pararMusica();
     }
     return;
   }
-  const peligro = !!(riesgos.anuncio || riesgos.jefe);
+  const peligro = !portada && !!(riesgos.anuncio || riesgos.jefe);
+  if (sonidoLocal.pista && sonidoLocal.pista.portada !== portada) reiniciarMusica();
   if (sonidoLocal.pista && sonidoLocal.pista.peligro !== peligro) {
     pararMusica();
   }
@@ -345,11 +375,12 @@ export function musica() {
     sonidoLocal.pista = sonidoLocal.contexto.createGain();
     sonidoLocal.pista.connect(sonidoLocal.bus);
     sonidoLocal.pista.peligro = peligro;
+    sonidoLocal.pista.portada = portada;
     if (peligro) {
       sonidoLocal.pasoJefe = 0;
     }
   }
-  const volumen = sonidoLocal.canalSirena ? 0.35 : 1;
+  const volumen = portada ? 0.78 : sonidoLocal.canalSirena ? 0.35 : 1;
   if (sonidoLocal.pista.volumen !== volumen) {
     sonidoLocal.pista.gain.setTargetAtTime?.(volumen, sonidoLocal.contexto.currentTime, 0.04);
     sonidoLocal.pista.volumen = volumen;
@@ -365,7 +396,7 @@ export function musica() {
       sonidoLocal.pasoJefe = (sonidoLocal.pasoJefe + 1) % 256;
     } else {
       sonidoLocal.proxima += compasMusical(
-        canciones[partida.sala],
+        portada ? bienvenida : canciones[partida.sala],
         sonidoLocal.nota,
         sonidoLocal.proxima - ahora,
       );

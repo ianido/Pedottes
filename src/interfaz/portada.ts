@@ -17,8 +17,10 @@ import { activar, tono } from '../audio/efectos.ts';
 import { iniciarMarca } from './records.ts';
 import { comenzar } from '../red/conexion.ts';
 import './presentacion.ts';
+import { prepararMusicaInicio } from './musica-inicio.ts';
 if (elemento('pantalla')) {
   montarInicio();
+  prepararMusicaInicio();
 }
 if (manual) {
   elemento('abrirManual').onclick = () => {

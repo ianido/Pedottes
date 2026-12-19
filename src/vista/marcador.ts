@@ -1,3 +1,5 @@
+import { esResultado } from '../entrada/zonas.ts';
+import { reducido } from '../audio/efectos.ts';
 import type { Jugador } from '../motor/entidades.ts';
 /** Objetivos, puerta, vidas, información de red y avisos de fin de sala. */
 
@@ -163,11 +165,11 @@ export function tablero() {
 }
 
 export function final() {
-  if (['victoria', 'derrota', 'resumen', 'reintento'].includes(partida.modo)) {
-    dibujarResumen();
+  if (esResultado(partida.modo)) {
+    return dibujarResumen();
   }
   const edad = partida.tiempo - partida.inicioConfeti;
-  if (edad < 3) {
+  if (edad < 3 && !reducido?.matches) {
     for (let i = 0; i < 155; i++) {
       const y = edad * (405 + (i % 8) * 26) - (i % 17) * 37;
       g.save();

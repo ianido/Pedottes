@@ -633,3 +633,121 @@
     padding: 60px;
   }
 }
+
+#inicio #musicaInicio {
+  position: absolute;
+  top: 30px;
+  left: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px 8px 12px;
+  font-size: 20px;
+  background: #fff9df;
+  color: #263655;
+  border: 3px solid #263655;
+  box-shadow: 0 4px #263655;
+  border-radius: 32px;
+}
+#musicaInicio span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffcf56;
+  font-size: 25px;
+}
+#musicaInicio[aria-pressed='true'] span {
+  background: #b6f576;
+}
+#musicaInicio[aria-pressed='true'] i,
+#musicaInicio[aria-pressed='true'] i::before,
+#musicaInicio[aria-pressed='true'] i::after {
+  display: block;
+  width: 4px;
+  height: 19px;
+  border-radius: 4px;
+  background: #263655;
+  animation: ritmo 0.48s ease-in-out infinite alternate;
+}
+#musicaInicio[aria-pressed='true'] i {
+  position: relative;
+  margin: 0 8px;
+}
+#musicaInicio[aria-pressed='true'] i::before,
+#musicaInicio[aria-pressed='true'] i::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  animation-delay: -0.36s;
+}
+#musicaInicio[aria-pressed='true'] i::after {
+  left: 7px;
+  animation-delay: -0.54s;
+}
+@keyframes ritmo {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+@keyframes brisa {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(1400px);
+  }
+}
+@keyframes amanecer {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes saludo {
+  0%,
+  65%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  75% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+  84% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  91% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #inicio .nubecita {
+    animation: brisa linear infinite;
+  }
+  #inicio .rayos {
+    animation: amanecer 60s linear infinite;
+  }
+  #inicio .group img {
+    animation: saludo 3.9s ease-in-out infinite;
+    transform-origin: 50% 95%;
+  }
+  #inicio .group img:nth-child(2) {
+    animation-delay: -0.35s;
+  }
+  #inicio .group img:nth-child(3) {
+    animation-delay: -0.7s;
+  }
+  #inicio .group img:nth-child(4) {
+    animation-delay: -1.05s;
+  }
+  #inicio .group img:nth-child(5) {
+    animation-delay: -1.4s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #inicio #musicaInicio i,
+  #inicio #musicaInicio i::before,
+  #inicio #musicaInicio i::after {
+    animation: none;
+  }
+}

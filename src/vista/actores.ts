@@ -19,9 +19,10 @@ export function personaje(
   dir: number,
   d = 0,
   avatarDuracion = 0,
+  quieto = false,
 ) {
   const animal = tipo >= 3;
-  const paso = Math.sin(partida.tiempo * 13 + tipo);
+  const paso = quieto ? 0 : Math.sin(partida.tiempo * 13 + tipo);
   const h = animal ? 39 : 58;
   g.save();
   g.translate(X, Y);
@@ -76,14 +77,23 @@ export function dibujarJefe(jefe: Vecino) {
 export function avatar(
   p: Pick<Jugador, 'perfil' | 'dir' | 'd' | 'traje' | 'duracion'> &
     Partial<Pick<Jugador, 'escudo'>>,
+  podio = false,
 ) {
-  if (p.escudo) {
+  if (!podio && p.escudo) {
     circulo(0, -9, 35, '#58eaffaa', 3);
   }
-  circulo(0, 0, 22, p === partida.heroe ? '#ffe156' : '#74edfa', 3);
+  if (!podio) circulo(0, 0, 22, p === partida.heroe ? '#ffe156' : '#74edfa', 3);
   g.save();
   g.scale(0.585, 0.585);
-  personaje([-1, 1, 0, 2, 0][p.perfil], 0, 31, p.dir, p.d, p.duracion || Duracion);
+  personaje(
+    [-1, 1, 0, 2, 0][p.perfil],
+    0,
+    31,
+    podio ? 1 : p.dir,
+    podio ? 0 : p.d,
+    p.duracion || Duracion,
+    podio,
+  );
   g.restore();
   vestir(p);
   if (policia(p)) {

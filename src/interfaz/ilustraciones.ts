@@ -37,7 +37,7 @@ export function art(k: string, h: number) {
 
 export function park() {
   let svg =
-    '<svg class="world" viewBox="0 0 1280 768"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#69d9ff"/><stop offset="1" stop-color="#fffacb"/></linearGradient></defs><rect width="1280" height="768" fill="url(#sky)"/><circle cx="627" cy="130" r="81" fill="#fff8b1"/>';
+    '<svg class="world" viewBox="0 0 1280 768"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#69d9ff"/><stop offset="1" stop-color="#fffacb"/></linearGradient></defs><rect width="1280" height="768" fill="url(#sky)"/><g transform="translate(627 130)"><circle class="rayos" r="101" stroke="#fff9ad" stroke-width="18" stroke-dasharray="8 31.66" fill="none"/><circle r="81" fill="#fff8b1"/></g>';
   for (let [x, y] of [
     [41, 100],
     [355, 65],
@@ -45,12 +45,12 @@ export function park() {
     [934, 62],
     [1198, 272],
   ]) {
+    const duracion = 36 + (y % 7) * 5;
+    // Desfases independientes para recorrer todo el cielo sin saltos en los bordes.
+    const desfase = (duracion * (x + 120)) / 1520;
     svg +=
-      '<g fill="white" opacity=".92" transform="translate(' +
-      x +
-      ' ' +
-      y +
-      ')"><rect x="-104" width="206" height="40" rx="20"/><circle r="45"/><circle cx="48" r="32"/><circle cx="-52" r="26"/></g>';
+      `<g transform="translate(0 ${y})"><g class="nubecita" fill="white" opacity=".92" transform="translate(${x} 0)" style="animation-duration:${duracion}s;animation-delay:-${desfase}s">` +
+      '<rect x="-104" width="206" height="40" rx="20"/><circle r="45"/><circle cx="48" r="32"/><circle cx="-52" r="26"/></g></g>';
   }
   svg +=
     '<path d="M0 390Q120 240 308 385Q500 240 665 385Q980 202 1280 348V768H0" fill="#79c5a0"/><path d="M0 431Q280 330 649 433T1280 380V768H0" fill="#a7df70"/><ellipse cx="440" cy="485" rx="508" ry="63" fill="#55d9ea"/><path d="M0 512Q470 589 786 491T1280 491V768H0" fill="#8bd451"/><path d="M0 660Q361 578 720 673T1280 643V768H0" fill="#71c555"/>';

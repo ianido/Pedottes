@@ -18,7 +18,7 @@ import { inicioMenu } from '../interfaz/menu.ts';
 import { reiniciarAudio, activar, silencio } from '../audio/efectos.ts';
 import { pararMusica } from '../audio/musica.ts';
 import { contestar } from './respuestas.ts';
-import { sobreAvance } from './zonas.ts';
+import { sobreAvance, sobreDetalles, esResultado, vistaResultado } from './zonas.ts';
 import { puedeAvanzar } from '../juego/resumen.ts';
 import { siguiente } from '../juego/minijuegos.ts';
 import { iniciar } from '../juego/salas.ts';
@@ -205,7 +205,7 @@ function actualizarPuntero(e: MouseEvent) {
     usar: dentro,
   });
   canvas.style.cursor = sobreSonido(e) ? 'pointer' : dentro ? 'crosshair' : 'default';
-  if (partida.modo === 'resumen') {
+  if (esResultado(partida.modo)) {
     return;
   }
   if (dentro) {
@@ -217,12 +217,17 @@ canvas.onclick = (e) => {
   if (e.button !== 0 || partida.modo === 'inicio') {
     return;
   }
-  if (sobreSonido(e)) {
+  if (esResultado(partida.modo)) {
+    actualizarPuntero(e);
+    if (sobreDetalles(puntero.x, puntero.y)) {
+      vistaResultado.detalles = !vistaResultado.detalles;
+      return;
+    }
+  } else if (sobreSonido(e)) {
     silencio();
     return;
   }
   if (['victoria', 'derrota', 'reintento'].includes(partida.modo)) {
-    actualizarPuntero(e);
     if (sobreAvance(puntero.x, puntero.y)) {
       if (partida.modo === 'reintento') {
         iniciar(sesion, partida.sala);
@@ -233,7 +238,6 @@ canvas.onclick = (e) => {
     return;
   }
   if (partida.modo === 'resumen') {
-    actualizarPuntero(e);
     if (puedeAvanzar(sesion) && sobreAvance(puntero.x, puntero.y)) {
       siguiente(sesion);
     }

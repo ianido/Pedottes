@@ -8,7 +8,7 @@ import { tactil, actualizarMandos } from './entrada/tactil.ts';
 import { controles } from './red/invitado.ts';
 import { simularIntervalo } from './motor/reloj.ts';
 import { puntero } from './entrada/escritorio.ts';
-import { sobreAvance } from './entrada/zonas.ts';
+import { sobreAvance, sobreDetalles, esResultado, vistaResultado } from './entrada/zonas.ts';
 import { puedeAvanzar } from './juego/resumen.ts';
 import { sincronizar } from './red/anfitrion.ts';
 import { vigilarAudio, actualizarSirena, aguaSonora, estadoAudio } from './audio/efectos.ts';
@@ -44,10 +44,15 @@ function simular(dt: number) {
 function cuadro(ahora: number) {
   const dt = Math.min(MAXIMO_RETRASO, (ahora - anterior) / 1000);
   anterior = ahora;
+  if (!esResultado(partida.modo) && vistaResultado.desde) {
+    vistaResultado.desde = 0;
+    vistaResultado.detalles = false;
+  }
   if (partida.modo === 'inicio') {
     marcador?.actualizar();
     ajustarLienzo();
     probarVestuario();
+    musica();
     requestAnimationFrame(cuadro);
     return;
   }
@@ -57,9 +62,11 @@ function cuadro(ahora: number) {
     actualizarMandos();
     marcador?.actualizar();
   }
-  if (partida.modo === 'resumen') {
+  if (esResultado(partida.modo)) {
+    if (!vistaResultado.desde) vistaResultado.desde = ahora;
     canvas.style.cursor =
-      puntero.dentro && sobreAvance(puntero.x, puntero.y) && puedeAvanzar(sesion)
+      sobreDetalles(puntero.x, puntero.y) ||
+      (sobreAvance(puntero.x, puntero.y) && (partida.modo !== 'resumen' || puedeAvanzar(sesion)))
         ? 'pointer'
         : 'default';
   }
@@ -81,6 +88,11 @@ function cuadro(ahora: number) {
 function dibujarSala() {
   contabilizar();
   registrarMarca();
+  if (esResultado(partida.modo)) {
+    final();
+    diagnostico();
+    return;
+  }
   pintar();
   velo();
   dibujarComidas();

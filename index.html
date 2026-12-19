@@ -790,6 +790,121 @@ canvas {
     padding: 60px;
   }
 }
+#inicio #musicaInicio {
+  position: absolute;
+  top: 30px;
+  left: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px 8px 12px;
+  font-size: 20px;
+  background: #fff9df;
+  color: #263655;
+  border: 3px solid #263655;
+  box-shadow: 0 4px #263655;
+  border-radius: 32px;
+}
+#musicaInicio span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffcf56;
+  font-size: 25px;
+}
+#musicaInicio[aria-pressed=true] span {
+  background: #b6f576;
+}
+#musicaInicio[aria-pressed=true] i,
+#musicaInicio[aria-pressed=true] i::before,
+#musicaInicio[aria-pressed=true] i::after {
+  display: block;
+  width: 4px;
+  height: 19px;
+  border-radius: 4px;
+  background: #263655;
+  animation: ritmo 0.48s ease-in-out infinite alternate;
+}
+#musicaInicio[aria-pressed=true] i {
+  position: relative;
+  margin: 0 8px;
+}
+#musicaInicio[aria-pressed=true] i::before,
+#musicaInicio[aria-pressed=true] i::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  animation-delay: -0.36s;
+}
+#musicaInicio[aria-pressed=true] i::after {
+  left: 7px;
+  animation-delay: -0.54s;
+}
+@keyframes ritmo {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+@keyframes brisa {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(1400px);
+  }
+}
+@keyframes amanecer {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes saludo {
+  0%, 65%, 100% {
+    transform: translateY(0) rotate(0);
+  }
+  75% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+  84% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  91% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #inicio .nubecita {
+    animation: brisa linear infinite;
+  }
+  #inicio .rayos {
+    animation: amanecer 60s linear infinite;
+  }
+  #inicio .group img {
+    animation: saludo 3.9s ease-in-out infinite;
+    transform-origin: 50% 95%;
+  }
+  #inicio .group img:nth-child(2) {
+    animation-delay: -0.35s;
+  }
+  #inicio .group img:nth-child(3) {
+    animation-delay: -0.7s;
+  }
+  #inicio .group img:nth-child(4) {
+    animation-delay: -1.05s;
+  }
+  #inicio .group img:nth-child(5) {
+    animation-delay: -1.4s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #inicio #musicaInicio i,
+  #inicio #musicaInicio i::before,
+  #inicio #musicaInicio i::after {
+    animation: none;
+  }
+}
 
 /* src/estilos/movil.css */
 body.tactil {
@@ -4015,6 +4130,31 @@ body.tactil {
   // src/audio/musica.ts
   var mayor = [0, 2, 4, 5, 7, 9, 11];
   var menor = [0, 2, 3, 5, 7, 8, 10];
+  var bienvenida = {
+    bpm: 124,
+    raiz: 62,
+    escala: mayor,
+    swing: 0.12,
+    acordes: ["00340540", "50143040", "33005144", "02345140"],
+    frases: [
+      "2.4.57-4",
+      "2-10.1.2",
+      "4.2.0-24",
+      "5--.4.21",
+      "0.24.54.",
+      "2-3.4-20",
+      "1.2.4542",
+      "0---..12",
+      "7.54-2.0",
+      "4-24.567",
+      "5.4.321.",
+      "2--.4.5.",
+      "3-54.210",
+      "4.0.124.",
+      "5.76.4.2",
+      "0---.0.."
+    ]
+  };
   var canciones = [
     // La casa: rebote de marimba con swing.
     {
@@ -4232,7 +4372,7 @@ body.tactil {
       const flauta = suave || parte === 2 || parte === 5;
       tocar2(f, flauta ? "sine" : "triangle", 0.069, duracion, i === 0 ? 0.99 : 1);
       if (!suave) {
-        tocar2(f * (partida.sala === 0 ? 3 : 2), "sine", 0.019, Math.min(0.18, duracion));
+        tocar2(f * (c === canciones[0] ? 3 : 2), "sine", 0.019, Math.min(0.18, duracion));
       }
       if ((parte === 3 || parte === 6) && i % 4 === 0) {
         tocar2(hz(grado - 2), "triangle", 0.029, duracion);
@@ -4315,13 +4455,15 @@ body.tactil {
     return pulso;
   }
   function musica() {
-    if (!sonidoLocal.contexto || sonidoLocal.mudo || !sonidoLocal.conMusica || !sonidoLocal.bus || partida.modo !== "juego") {
+    const portada2 = partida.modo === "inicio";
+    if (!sonidoLocal.contexto || sonidoLocal.mudo || !sonidoLocal.conMusica || !sonidoLocal.bus || (portada2 ? document.hidden || sonidoLocal.contexto.state !== "running" : partida.modo !== "juego")) {
       if (sonidoLocal.pista) {
         pararMusica();
       }
       return;
     }
-    const peligro = !!(riesgos.anuncio || riesgos.jefe);
+    const peligro = !portada2 && !!(riesgos.anuncio || riesgos.jefe);
+    if (sonidoLocal.pista && sonidoLocal.pista.portada !== portada2) reiniciarMusica();
     if (sonidoLocal.pista && sonidoLocal.pista.peligro !== peligro) {
       pararMusica();
     }
@@ -4329,11 +4471,12 @@ body.tactil {
       sonidoLocal.pista = sonidoLocal.contexto.createGain();
       sonidoLocal.pista.connect(sonidoLocal.bus);
       sonidoLocal.pista.peligro = peligro;
+      sonidoLocal.pista.portada = portada2;
       if (peligro) {
         sonidoLocal.pasoJefe = 0;
       }
     }
-    const volumen = sonidoLocal.canalSirena ? 0.35 : 1;
+    const volumen = portada2 ? 0.78 : sonidoLocal.canalSirena ? 0.35 : 1;
     if (sonidoLocal.pista.volumen !== volumen) {
       sonidoLocal.pista.gain.setTargetAtTime?.(volumen, sonidoLocal.contexto.currentTime, 0.04);
       sonidoLocal.pista.volumen = volumen;
@@ -4348,7 +4491,7 @@ body.tactil {
         sonidoLocal.pasoJefe = (sonidoLocal.pasoJefe + 1) % 256;
       } else {
         sonidoLocal.proxima += compasMusical(
-          canciones[partida.sala],
+          portada2 ? bienvenida : canciones[partida.sala],
           sonidoLocal.nota,
           sonidoLocal.proxima - ahora
         );
@@ -5338,9 +5481,9 @@ body.tactil {
   }
 
   // src/vista/actores.ts
-  function personaje(tipo, X, Y, dir, d = 0, avatarDuracion = 0) {
+  function personaje(tipo, X, Y, dir, d = 0, avatarDuracion = 0, quieto2 = false) {
     const animal = tipo >= 3;
-    const paso = Math.sin(partida.tiempo * 13 + tipo);
+    const paso = quieto2 ? 0 : Math.sin(partida.tiempo * 13 + tipo);
     const h = animal ? 39 : 58;
     g.save();
     g.translate(X, Y);
@@ -5389,14 +5532,22 @@ body.tactil {
       calabu(jefe);
     }
   }
-  function avatar(p) {
-    if (p.escudo) {
+  function avatar(p, podio2 = false) {
+    if (!podio2 && p.escudo) {
       circulo(0, -9, 35, "#58eaffaa", 3);
     }
-    circulo(0, 0, 22, p === partida.heroe ? "#ffe156" : "#74edfa", 3);
+    if (!podio2) circulo(0, 0, 22, p === partida.heroe ? "#ffe156" : "#74edfa", 3);
     g.save();
     g.scale(0.585, 0.585);
-    personaje([-1, 1, 0, 2, 0][p.perfil], 0, 31, p.dir, p.d, p.duracion || Duracion2);
+    personaje(
+      [-1, 1, 0, 2, 0][p.perfil],
+      0,
+      31,
+      podio2 ? 1 : p.dir,
+      podio2 ? 0 : p.d,
+      p.duracion || Duracion2,
+      podio2
+    );
     g.restore();
     vestir(p);
     if (policia(p)) {
@@ -5585,8 +5736,65 @@ body.tactil {
     curso: elemento("curso")?.value || "cuentas"
   });
 
-  // src/motor/repeticion.ts
-  var versionMotor = "3.1.0";
+  // src/interfaz/musica-inicio.ts
+  var boton;
+  var observado;
+  function reflejar() {
+    const suena = !sonidoLocal.mudo && sonidoLocal.conMusica && sonidoLocal.contexto?.state === "running";
+    boton.setAttribute("aria-pressed", String(suena));
+    boton.querySelector("b").textContent = suena ? "M\xFAsica" : "Activar m\xFAsica";
+    boton.title = suena ? "Pausar m\xFAsica (B)" : "Activar m\xFAsica (B)";
+  }
+  function intentar() {
+    if (!boton || partida.modo !== "inicio" || document.hidden) return;
+    if (sonidoLocal.conMusica && !sonidoLocal.mudo) {
+      if (!sonidoLocal.bus || sonidoLocal.contexto?.state !== "running") activar();
+      if (observado !== sonidoLocal.contexto) {
+        observado?.removeEventListener("statechange", reflejar);
+        observado = sonidoLocal.contexto;
+        observado?.addEventListener("statechange", reflejar);
+      }
+      musica();
+    } else pararMusica();
+    reflejar();
+  }
+  function iniciarMusicaInicio() {
+    reiniciarMusica();
+    intentar();
+  }
+  function prepararMusicaInicio() {
+    boton = elemento("musicaInicio");
+    boton.onclick = () => {
+      const encendida = boton.getAttribute("aria-pressed") === "true";
+      sonidoLocal.conMusica = !encendida;
+      if (!encendida && sonidoLocal.mudo) silencio();
+      intentar();
+    };
+    const gesto = (e) => {
+      if (partida.modo !== "inicio" || boton.contains(e.target)) return;
+      if (sonidoLocal.contexto?.state !== "running") intentar();
+    };
+    document.addEventListener("pointerdown", gesto, true);
+    document.addEventListener("touchend", gesto, { capture: true, passive: true });
+    document.addEventListener("keydown", (e) => {
+      if (partida.modo !== "inicio" || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey)
+        return;
+      if (e.target instanceof HTMLInputElement || elemento("casa").inert) {
+        gesto(e);
+        return;
+      }
+      if (e.code === "KeyB") boton.click();
+      else if (e.code === "KeyM") {
+        silencio();
+        intentar();
+      } else gesto(e);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (partida.modo !== "inicio") return;
+      if (document.hidden) pararMusica();
+      else intentar();
+    });
+  }
 
   // src/interfaz/ilustraciones.ts
   var sprites = datos2.figuras.map((f) => f[0]);
@@ -5608,7 +5816,7 @@ body.tactil {
     return '<div class="art">' + (k === "solo" ? img(0, h) : k === "multi" ? img(2, h * 0.9) + img(1, h * 0.9) : icon(k, h)) + "</div>";
   }
   function park() {
-    let svg = '<svg class="world" viewBox="0 0 1280 768"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#69d9ff"/><stop offset="1" stop-color="#fffacb"/></linearGradient></defs><rect width="1280" height="768" fill="url(#sky)"/><circle cx="627" cy="130" r="81" fill="#fff8b1"/>';
+    let svg = '<svg class="world" viewBox="0 0 1280 768"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#69d9ff"/><stop offset="1" stop-color="#fffacb"/></linearGradient></defs><rect width="1280" height="768" fill="url(#sky)"/><g transform="translate(627 130)"><circle class="rayos" r="101" stroke="#fff9ad" stroke-width="18" stroke-dasharray="8 31.66" fill="none"/><circle r="81" fill="#fff8b1"/></g>';
     for (let [x, y] of [
       [41, 100],
       [355, 65],
@@ -5616,7 +5824,9 @@ body.tactil {
       [934, 62],
       [1198, 272]
     ]) {
-      svg += '<g fill="white" opacity=".92" transform="translate(' + x + " " + y + ')"><rect x="-104" width="206" height="40" rx="20"/><circle r="45"/><circle cx="48" r="32"/><circle cx="-52" r="26"/></g>';
+      const duracion = 36 + y % 7 * 5;
+      const desfase = duracion * (x + 120) / 1520;
+      svg += `<g transform="translate(0 ${y})"><g class="nubecita" fill="white" opacity=".92" transform="translate(${x} 0)" style="animation-duration:${duracion}s;animation-delay:-${desfase}s"><rect x="-104" width="206" height="40" rx="20"/><circle r="45"/><circle cx="48" r="32"/><circle cx="-52" r="26"/></g></g>`;
     }
     svg += '<path d="M0 390Q120 240 308 385Q500 240 665 385Q980 202 1280 348V768H0" fill="#79c5a0"/><path d="M0 431Q280 330 649 433T1280 380V768H0" fill="#a7df70"/><ellipse cx="440" cy="485" rx="508" ry="63" fill="#55d9ea"/><path d="M0 512Q470 589 786 491T1280 491V768H0" fill="#8bd451"/><path d="M0 660Q361 578 720 673T1280 643V768H0" fill="#71c555"/>';
     for (let [x, y, s] of [
@@ -5847,9 +6057,9 @@ body.tactil {
     const ajustar = () => elemento("pantalla").style.transform = "scale(" + Math.min(innerWidth / 1280, innerHeight / 768) + ")";
     ajustar();
     window.addEventListener("resize", ajustar);
-    elemento("casa").innerHTML = park() + '<div class="bHome"><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
+    elemento("casa").innerHTML = park() + '<div class="bHome"><button type="button" id="musicaInicio" aria-pressed="false"><span aria-hidden="true">\u266B</span><b>Activar m\xFAsica</b><i aria-hidden="true"></i></button><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
       (k, i) => '<button class="road" id="' + (i === 3 ? "abrirManual" : k) + '" style="--c:' + colors[i] + '">' + art(k, 69) + "<span><b>" + labels[i] + "</b><small>" + descs[i] + "</small></span><i>\u203A</i></button>"
-    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 ' + versionMotor + "</span></footer></div>";
+    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.2.0</span></footer></div>';
     for (const id of ["solo", "multi"]) {
       elemento(id).onclick = () => {
         elemento("tipo").value = id;
@@ -6015,6 +6225,7 @@ body.tactil {
     portada.hidden = false;
     if (elemento("pantalla")) {
       inicioMenu();
+      iniciarMusicaInicio();
     } else {
       campo.focus();
     }
@@ -6751,6 +6962,12 @@ body.tactil {
     return true;
   }
 
+  // src/entrada/zonas.ts
+  var sobreAvance = (x, y) => x >= 389 && x <= 1171 && y >= 735 && y <= 797;
+  var sobreDetalles = (x, y) => x >= 595 && x <= 965 && y >= 834 && y <= 898;
+  var esResultado = (modo) => ["victoria", "derrota", "reintento", "resumen"].includes(modo);
+  var vistaResultado = { detalles: false, desde: 0 };
+
   // src/mundo/patinodromo.ts
   var patinadores = [
     [260, 390],
@@ -7478,34 +7695,291 @@ body.tactil {
     return { ...reloj, base, bonus, pulso };
   }
 
+  // src/vista/clasificacion.ts
+  function puntosSala(p) {
+    return p.ficha.puntos + p.ficha.bono;
+  }
+  function clasificacion(jugadores, final2) {
+    const valor = (p) => final2 ? p.tantos : puntosSala(p);
+    const orden2 = [...jugadores].sort((a, b) => valor(b) - valor(a) || a.numero - b.numero);
+    return orden2.map((jugador) => ({
+      jugador,
+      puntos: valor(jugador),
+      lugar: 1 + orden2.findIndex((p) => valor(p) === valor(jugador))
+    }));
+  }
+
+  // src/vista/fiesta.ts
+  var colores = ["#ffd74e", "#ff80af", "#65f5ea", "#adf67a", "#d4b0ff"];
+  var vuelta = Math.PI * 2;
+  function brillo(x, y, r, color = "#fff6b5") {
+    g.beginPath();
+    g.moveTo(x, y - r);
+    g.quadraticCurveTo(x + 1, y - 1, x + r * 0.8, y);
+    g.quadraticCurveTo(x + 1, y + 1, x, y + r);
+    g.quadraticCurveTo(x - 1, y + 1, x - r * 0.8, y);
+    g.quadraticCurveTo(x - 1, y - 1, x, y - r);
+    g.fillStyle = color;
+    g.fill();
+  }
+  function fuegos(t) {
+    g.save();
+    g.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      const ciclo = t / (2.65 + i * 0.085) + i * 0.39;
+      const ronda = Math.floor(ciclo);
+      const fase = ciclo - ronda;
+      const lado = i % 2 ? 1 : -1;
+      const x = 780 + lado * (405 + (ronda * 131 + i * 109) % 272);
+      const y = 186 + (ronda * 229 + i * 163) % 355;
+      const color = colores[(ronda + i) % 5];
+      g.strokeStyle = color;
+      if (fase < 0.28) {
+        const u2 = 1 - fase / 0.28;
+        const px = x + lado * 72 * u2, py = y + 580 * u2 * u2;
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px + lado * 11, py + 12 + u2 * 95);
+        g.stroke();
+        brillo(px, py, 12);
+        continue;
+      }
+      const u = (fase - 0.28) / 0.72;
+      const radio = (110 + i % 3 * 35) * (1 - (1 - u) ** 3);
+      g.globalAlpha = Math.min(1, (1 - u) * 1.7);
+      g.lineWidth = 6 - 3 * u;
+      g.beginPath();
+      for (let j = 0; j < 26; j++) {
+        const ang = j * vuelta / 26 + i;
+        const r = radio * (j % 2 ? 1 : 0.68);
+        const dx = Math.cos(ang) * r, dy = Math.sin(ang) * r;
+        const alto = y + 104 * u * u;
+        g.moveTo(x + dx * 0.68, alto + dy * 0.68 - 21 * u);
+        g.lineTo(x + dx, alto + dy);
+        if (j % 2) {
+          const r2 = 4 - u * 2;
+          g.fillStyle = "#fff8d1";
+          g.fillRect(x + dx - r2, alto + dy - r2, r2 * 2, r2 * 2);
+        }
+      }
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    g.restore();
+  }
+  function banderines(lado, t) {
+    g.save();
+    g.translate(lado === 1 ? 0 : 1560, 0);
+    g.scale(lado * 0.81, 0.89);
+    g.beginPath();
+    g.moveTo(0, 39);
+    g.quadraticCurveTo(265, 172, 485, -18);
+    g.strokeStyle = "#2a194e";
+    g.lineWidth = 6;
+    g.stroke();
+    for (let i = 0; i < 7; i++) {
+      const u = (i + 0.48) / 7;
+      g.save();
+      g.translate(530 * u - 45 * u * u, 39 + 266 * u - 323 * u * u);
+      g.rotate(Math.atan2(266 - 646 * u, 530 - 90 * u) + 0.061 * Math.sin(t * 2 + i));
+      g.beginPath();
+      g.moveTo(-27, 0);
+      g.lineTo(27, 0);
+      g.lineTo(0, 58);
+      g.closePath();
+      g.fillStyle = colores[i % 5];
+      g.fill();
+      g.strokeStyle = "#35234d";
+      g.lineWidth = 4;
+      g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+  function fiesta(t, final2, animar) {
+    const cielo = g.createLinearGradient(0, 0, 0, 1e3);
+    cielo.addColorStop(0, final2 ? "#171440" : "#27499d");
+    cielo.addColorStop(0.54, final2 ? "#683aa0" : "#5899df");
+    cielo.addColorStop(0.79, final2 ? "#ff939d" : "#ffceb1");
+    g.fillStyle = cielo;
+    g.fillRect(0, 0, 1560, 1e3);
+    for (let i = 0; i < 65; i++) {
+      const x = i * 373 % 1560, y = i * i * 191 % 682;
+      if (i % 3) circulo(x, y, 2.6, "#ffffff99");
+      else brillo(x, y, 8 + 4 * Math.sin(i + 2 * t));
+    }
+    if (final2) fuegos(animar ? t : 1.23);
+    else {
+      for (let i = 0; i < 64; i++) {
+        g.save();
+        g.translate(
+          i * 137 % 1560 + 18 * Math.sin(i + t * 3),
+          (i * 271 + t * (93 + i % 5 * 26)) % 860 - 32
+        );
+        g.rotate(i + t * 3);
+        g.fillStyle = colores[i % 5];
+        g.fillRect(-5, -8, 10, 16);
+        g.restore();
+      }
+    }
+    for (const lado of [-1, 1]) {
+      banderines(lado, t);
+      const x = 780 + lado * 720;
+      oval(x, 883, 680, 301, final2 ? "#47317b" : "#4c69b1");
+      for (let i = 0; i < 7; i++) {
+        const cx = x - lado * i * 82;
+        const y = 666 + i * 18;
+        const h = 65 + i * 79 % 148;
+        g.fillStyle = final2 ? "#342563" : "#414887";
+        g.fillRect(cx - 10, y - h, 20, h + 40);
+        oval(cx, y - h, 54, 73, final2 ? "#342563" : "#414887");
+      }
+      oval(x, 949, 935, 307, "#251d51");
+      for (let i = 0; i < 13; i++) circulo(x - lado * i * 35, 660 + i * i * 0.68, 5, colores[i % 5]);
+    }
+    oval(780, 923, 956, 271, "#251d51");
+    oval(780, 978, 1180, 246, "#322562");
+    oval(780, 1060, 975, 238, "#392a70");
+  }
+
+  // src/vista/podio.ts
+  var metales = [
+    ["#ffcf43", "#f79931", "#fff7a5"],
+    ["#bce0fc", "#779ed8", "#f1fcff"],
+    ["#ffa579", "#d46149", "#ffdfae"]
+  ];
+  function medallon(x, y, lugar) {
+    const [base, sombra, luz] = metales[lugar - 1];
+    for (const lado of [-1, 1]) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(lado * 0.43);
+      barra(-12, -47, 24, 46, tinta, 4);
+      barra(-8, -43, 16, 39, "#fa4477", 2);
+      g.restore();
+    }
+    circulo(x, y, 39, sombra, 6);
+    circulo(x, y - 3, 35, base);
+    circulo(x, y - 3, 28, luz);
+    circulo(x, y - 2, 24, base);
+    texto(lugar, x, y - 1, 34, tinta);
+    brillo(x + 23, y - 27, 10, "white");
+  }
+  function mascota(tipo, x, dir, t, animar) {
+    g.save();
+    g.translate(x, 628 - (animar ? Math.max(0, Math.sin(t * 3 + tipo * 3)) * 44 : 0));
+    g.scale(1.24, 1.24);
+    personaje(tipo, 0, 0, dir, 0, 0, true);
+    g.restore();
+  }
+  function podio(puestos, t, animar, pulso) {
+    const solo = puestos.length === 1;
+    const ancho = solo ? 460 : 342;
+    const centro = puestos.length === 2 ? 951 : 780;
+    oval(780, 636, solo ? 501 : puestos.length === 2 ? 446 : 605, 47, "#1c124895");
+    if (solo) {
+      mascota(3, 448, 1, t, animar);
+      mascota(4, 1112, -1, t, animar);
+    }
+    puestos.slice(0, 3).forEach(({ jugador, lugar, puntos }, i) => {
+      const x = centro + [0, -ancho, ancho][i];
+      const izquierda = x - ancho / 2;
+      const [base, sombra, luz] = metales[lugar - 1];
+      const progreso = animar ? Math.min(1, Math.max(0, (t - 0.09 * i) / 0.56)) : 1;
+      const entrada2 = 1 - progreso;
+      const alto = [245, 205, 184][lugar - 1];
+      const y = 640 - alto;
+      g.save();
+      g.globalAlpha = Math.min(1, progreso * 4);
+      g.translate(x, 640);
+      g.scale(1, 1 - entrada2 ** 2 * (0.66 * entrada2 - 0.29));
+      g.translate(-x, -640);
+      const salto = animar ? Math.max(0, Math.sin(4.3 * t + i * 1.5)) ** 4 * 18 : 0;
+      barra(izquierda - 4, y - 4, ancho + 8, 654 - y, tinta, 24);
+      barra(izquierda + 3, y + 3, ancho - 6, 642 - y, sombra, 18);
+      barra(izquierda + 4, y + 4, ancho - 8, 625 - y, base, 18);
+      barra(izquierda + 4, y + 4, ancho - 8, 26, luz, 17);
+      barra(izquierda + 15, y + 7, ancho - 30, 6, "#ffffffa6", 4);
+      oval(x, y + 6, 80, 11, "#50345838");
+      g.save();
+      g.translate(x, y + 8 - salto);
+      if (animar) g.rotate(0.045 * Math.sin(t * 4 + i));
+      const escala = lugar === 1 ? 2.44 : 2.15;
+      g.scale(escala, escala);
+      g.translate(0, -18);
+      avatar({ ...jugador, d: 0, dir: 1 }, true);
+      g.restore();
+      if (lugar === 1) {
+        for (const lado of [-1, 1]) {
+          brillo(x + lado * 105, y - 124 - salto, 19 + 5 * Math.cos(t * 4 + lado));
+          brillo(x + lado * 131, y - 82 - salto, 11, "#fff");
+        }
+      }
+      const medio = (y + 640) / 2;
+      medallon(x, medio - 27, lugar);
+      g.font = "900 32px Arial Black, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillStyle = tinta;
+      g.fillText(jugador.nombre, x, medio + 26, ancho - 36);
+      barra(x - 125, 601, 250, 57, tinta, 26);
+      texto(puntos + " pts", x, 630, 31 + 6 * pulso, luz);
+      g.restore();
+    });
+    if (puestos.length > 3) {
+      const { jugador, lugar, puntos } = puestos[3];
+      barra(458, 668, 644, 50, "#271d4f", 25);
+      texto(
+        lugar + ".\xBA   " + jugador.nombre + "    \xB7    " + puntos + " pts",
+        780,
+        695,
+        27,
+        "#fff8dc"
+      );
+    }
+  }
+
   // src/vista/resumen.ts
   function dibujarResumen() {
-    const fin = partida.modo !== "resumen";
-    const perdio = partida.modo === "derrota" || partida.modo === "reintento";
-    const lista = equipo(sesion).slice().sort((a, b) => b.ficha.puntos + b.ficha.bono - a.ficha.puntos - a.ficha.bono);
+    const { modo, sala } = partida;
+    const fin = modo === "victoria" || modo === "derrota";
+    const animar = !reducido?.matches;
+    const t = animar ? Math.max(0, (performance.now() - vistaResultado.desde) / 1e3) : 0;
     const fase = faseResumen(sesion);
     const cifras = (f) => Math.floor(f.puntos * fase.base) + Math.floor(f.bono * fase.bonus);
-    const acumulado = partida.puntos - lista.reduce((resto, p) => resto + p.ficha.puntos + p.ficha.bono - cifras(p.ficha), 0);
-    const mejor = lista[0].ficha.puntos + lista[0].ficha.bono;
-    g.fillStyle = "#191231bc";
-    g.fillRect(0, 0, 1560, 1e3);
-    barra(105, 154, 1350, 684, "#ffce49", 36);
-    barra(112, 161, 1336, 670, tinta, 32);
-    texto(
-      fin ? "GAME OVER" : "\xA1Sala " + (partida.sala + 1) + " completada!",
-      780,
-      225,
-      52,
-      "#ffdb58"
-    );
-    const campeones = lista.filter((p) => p.tantos === Math.max(...lista.map((q) => q.tantos)));
-    texto(
-      perdio ? "Se acabaron las vidas \u2022 Sala " + (partida.sala + 1) : fin && partida.competitivo ? (campeones.length > 1 ? "Empate final" : "\xA1Gana " + campeones[0].nombre + "!") + "   \u2022   " + campeones[0].tantos + " puntos" : (fin ? "\xA1Once salas superadas!   \u2022   " : "") + acumulado + " puntos acumulados",
-      780,
-      287,
-      26 + 4 * fase.pulso,
-      "#adf8ee"
-    );
+    const puestos = clasificacion(equipo(sesion), fin);
+    const titulo = modo === "victoria" ? "\xA1Victoria!" : modo === "derrota" ? "GAME OVER" : modo === "reintento" ? "\xA1Otra oportunidad!" : "\xA1Sala " + (sala + 1) + " completada!";
+    const empate = puestos[1]?.lugar === 1;
+    const detalle = modo === "reintento" ? "Vuelve a probar la sala " + (sala + 1) : fin ? (modo === "victoria" ? "Todas las salas superadas" : "Fin de la partida en la sala " + (sala + 1)) + (empate ? "   \xB7   Empate final" : "   \xB7   Puntos totales") : empate ? "\xA1Empate en esta sala!" : puestos.length === 1 ? "\xA1Buen trabajo!" : "Puntos de la sala";
+    g.save();
+    g.lineJoin = "round";
+    fiesta(t, fin, animar);
+    texto(titulo, 780, 105, 69, "#ef5a5c", 16);
+    texto(titulo, 780, 97, 69, "#ffe45b", 9);
+    if (vistaResultado.detalles) {
+      barra(105, 177, 1350, 543, "#ffce49", 36);
+      barra(111, 183, 1338, 531, tinta, 32);
+      texto(
+        "Sala " + (sala + 1) + "   \xB7   " + partida.puntos + " puntos acumulados en la partida",
+        780,
+        230,
+        30,
+        "#adf8ee"
+      );
+      estadisticas(fase, cifras);
+    } else {
+      texto(detalle, 780, 182, 30, "#fffbe0", 8);
+      if (!fin) for (const puesto of puestos) puesto.puntos = cifras(puesto.jugador.ficha);
+      podio(puestos, t, animar, fase.pulso);
+    }
+    botones(fase);
+    g.restore();
+  }
+  function estadisticas(fase, cifras) {
+    const orden2 = clasificacion(equipo(sesion), false);
+    const mejor = orden2[0].puntos;
+    const lista = orden2.map((p) => p.jugador);
     const columnas = [273, 447, 555, 648, 749, 852, 953, 1068, 1190, 1320];
     [
       "Jugador",
@@ -7518,13 +7992,13 @@ body.tactil {
       "Precisi\xF3n",
       "Bono",
       "Puntos"
-    ].forEach((v, i) => texto(v, columnas[i], 357, 20, "#ded3fb"));
+    ].forEach((v, i) => texto(v, columnas[i], 294, 21, "#ded3fb"));
     lista.forEach((p, i) => {
       const f = p.ficha;
       const total = f.puntos + f.bono;
       const lider = total === mejor && total > 0 && fase.bonus === 1;
-      const y = 405 + i * 67;
-      barra(149, y - 26, 1262, 63, lider ? "#705339" : "#483457", 14);
+      const y = 353 + i * 84;
+      barra(149, y - 32, 1262, 76, lider ? "#705339" : "#483457", 14);
       if (lider) {
         texto("\u2605", 176, y, 24 + 10 * fase.pulso, "#ffdd57");
       }
@@ -7553,8 +8027,8 @@ body.tactil {
       texto(
         "\u2726 " + medalla(p) + "     \u2022     " + tareas[p.mision] + (p.hecha ? "   \u2713 +30" : "   \u2014"),
         780,
-        y + 21,
-        16,
+        y + 23,
+        18,
         "#aef6ef"
       );
     });
@@ -7565,24 +8039,22 @@ body.tactil {
       21,
       "#ffdb75"
     );
-    if (!fin && !puedeAvanzar(sesion)) {
-      const mensaje = fase.contando ? "Sumando puntos\u2026" : fase.segundos ? "Siguiente sala en " + fase.segundos + " s" : "Espera al anfitri\xF3n";
-      barra(389, 735, 782, 62, "#594a70", 22);
-      texto(mensaje, 780, 765, 26, "#fff4ce");
-      if (!fase.contando) {
-        barra(423, 787, 714, 6, "#30243d", 3);
-        barra(423, 787, 714 * (1 - fase.faltan / esperaResumen), 6, "#ffce49", 3);
-      }
-      return;
+  }
+  function botones(fase) {
+    const { modo } = partida;
+    const espera = modo === "resumen" && !puedeAvanzar(sesion);
+    const accion2 = modo === "resumen" ? "Ir a la sala " + (partida.sala + 2) : modo === "reintento" ? "Reintentar sala" : "Volver al inicio";
+    const mensaje = espera ? fase.contando ? "Sumando puntos\u2026" : fase.segundos ? "Siguiente sala en " + fase.segundos + " s" : "Espera al anfitri\xF3n" : accion2 + (tactil ? "" : "   \xB7   Enter");
+    barra(383, 729, 794, 80, "#1c143e", 32);
+    barra(389, 735, 782, 62, espera ? "#66589b" : "#bdfa67", 26);
+    texto(mensaje, 780, 766, 30, espera ? "#fff9df" : tinta);
+    if (espera && !fase.contando) {
+      barra(423, 787, 714, 6, "#30243d", 3);
+      barra(423, 787, 714 * (1 - fase.faltan / esperaResumen), 6, "#ffce49", 3);
     }
-    barra(389, 735, 782, 62, "#acf473", 22);
-    texto(
-      tactil ? !fin ? "Ir a la sala " + (partida.sala + 2) : partida.modo === "reintento" ? "Reintentar sala" : "Volver al inicio" : !fin ? "Ir a la sala " + (partida.sala + 2) + "   \u2022   Clic o Enter" : partida.modo === "reintento" ? "ENTER   Reintentar sala" : "ENTER   Volver al inicio",
-      780,
-      767,
-      26,
-      tinta
-    );
+    barra(590, 829, 380, 78, "#1c143e", 32);
+    barra(595, 834, 370, 64, "#fff6dd", 28);
+    texto(vistaResultado.detalles ? "Volver al podio" : "Ver detalles", 780, 866, 28, tinta);
   }
 
   // src/funcionalidades/cocodrilos/vista.ts
@@ -8300,11 +8772,11 @@ body.tactil {
     }
   }
   function final() {
-    if (["victoria", "derrota", "resumen", "reintento"].includes(partida.modo)) {
-      dibujarResumen();
+    if (esResultado(partida.modo)) {
+      return dibujarResumen();
     }
     const edad = partida.tiempo - partida.inicioConfeti;
-    if (edad < 3) {
+    if (edad < 3 && !reducido?.matches) {
       for (let i = 0; i < 155; i++) {
         const y = edad * (405 + i % 8 * 26) - i % 17 * 37;
         g.save();
@@ -8443,7 +8915,7 @@ body.tactil {
       });
     }
   }
-  function bienvenida() {
+  function bienvenida2() {
     const p = entradas[0];
     if (!p) {
       return;
@@ -8830,9 +9302,6 @@ body.tactil {
     }
   }
 
-  // src/entrada/zonas.ts
-  var sobreAvance = (x, y) => x >= 389 && x <= 1171 && y >= 735 && y <= 797;
-
   // src/juego/minijuegos.ts
   function siguiente(sesion2) {
     if (!puedeAvanzar(sesion2)) {
@@ -9212,7 +9681,7 @@ body.tactil {
       usar: dentro
     });
     canvas.style.cursor = sobreSonido(e) ? "pointer" : dentro ? "crosshair" : "default";
-    if (partida.modo === "resumen") {
+    if (esResultado(partida.modo)) {
       return;
     }
     if (dentro) {
@@ -9224,12 +9693,17 @@ body.tactil {
     if (e.button !== 0 || partida.modo === "inicio") {
       return;
     }
-    if (sobreSonido(e)) {
+    if (esResultado(partida.modo)) {
+      actualizarPuntero(e);
+      if (sobreDetalles(puntero.x, puntero.y)) {
+        vistaResultado.detalles = !vistaResultado.detalles;
+        return;
+      }
+    } else if (sobreSonido(e)) {
       silencio();
       return;
     }
     if (["victoria", "derrota", "reintento"].includes(partida.modo)) {
-      actualizarPuntero(e);
       if (sobreAvance(puntero.x, puntero.y)) {
         if (partida.modo === "reintento") {
           iniciar(sesion, partida.sala);
@@ -9240,7 +9714,6 @@ body.tactil {
       return;
     }
     if (partida.modo === "resumen") {
-      actualizarPuntero(e);
       if (puedeAvanzar(sesion) && sobreAvance(puntero.x, puntero.y)) {
         siguiente(sesion);
       }
@@ -9470,10 +9943,10 @@ body.tactil {
     elemento("asistencia").hidden = !lanzar2;
     elemento("superTiro").hidden = !(lanzar2 && partida.heroe.carga >= 5 && !policia(partida.heroe));
     const uso = partida.modo === "juego" && !reto && !partida.heroe.d ? accionCercana() : "";
-    const boton = elemento("usar");
-    boton.hidden = !uso;
-    if (boton.textContent !== uso) {
-      boton.textContent = uso;
+    const boton2 = elemento("usar");
+    boton2.hidden = !uso;
+    if (boton2.textContent !== uso) {
+      boton2.textContent = uso;
     }
   }
   var audioAnterior;
@@ -9488,12 +9961,12 @@ body.tactil {
     elemento("audioTactil").textContent = sonidoLocal.mudo ? "\u{1F507}" : "\u{1F50A}";
   }
   if (tactil) {
-    let reflejar = function() {
+    let reflejar2 = function() {
       asist.textContent = controlesLocales.asistencia ? "\u25CE Auto" : "\u25CE Manual";
       asist.setAttribute("aria-pressed", String(controlesLocales.asistencia));
       reflejarAudio();
     };
-    reflejar2 = reflejar;
+    reflejar3 = reflejar2;
     document.body.classList.add("tactil");
     elemento("girar").hidden = false;
     montarPalanca(marcha);
@@ -9541,7 +10014,7 @@ body.tactil {
     }
     asist.onclick = () => {
       controlesLocales.asistencia = !controlesLocales.asistencia;
-      reflejar();
+      reflejar2();
       try {
         localStorage.setItem("pedottes.auto", controlesLocales.asistencia ? "si" : "no");
       } catch {
@@ -9557,7 +10030,7 @@ body.tactil {
       sonidoLocal.conMusica = !sonidoLocal.conMusica;
       pararMusica();
       activar();
-      reflejar();
+      reflejar2();
     };
     elemento("audioTactil").onclick = () => {
       if (!sonidoLocal.mudo && sonidoLocal.contexto && estadoAudio() !== "Activo") {
@@ -9568,9 +10041,9 @@ body.tactil {
       if (!sonidoLocal.mudo && sonidoLocal.bus) {
         tono([523, 784], "sine", 0.12, 0.2);
       }
-      reflejar();
+      reflejar2();
     };
-    reflejar();
+    reflejar2();
     for (const key of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Backspace", "0", "Enter"]) {
       const b = document.createElement("button");
       b.textContent = key === "Enter" ? "\u2713" : key === "Backspace" ? "\u232B" : key;
@@ -9586,7 +10059,7 @@ body.tactil {
       elemento("numeros").append(b);
     }
   }
-  var reflejar2;
+  var reflejar3;
 
   // src/red/transporte.ts
   var Senal = class {
@@ -10135,6 +10608,7 @@ body.tactil {
   // src/interfaz/portada.ts
   if (elemento("pantalla")) {
     montarInicio();
+    prepararMusicaInicio();
   }
   if (manual) {
     elemento("abrirManual").onclick = () => {
@@ -11239,7 +11713,7 @@ body.tactil {
         continue;
       }
       const acento = e.rosa ? "#ff559b" : e.agente ? "#6feaff" : "#ff8b38";
-      const colores = [acento, "#fff07b", "#72ffe1", "#ff84cb", "#fff6cf"];
+      const colores2 = [acento, "#fff07b", "#72ffe1", "#ff84cb", "#fff6cf"];
       const quieto2 = reducido?.matches;
       const radio = quieto2 ? 60 : 18 + 72 * (1 - (1 - Math.min(1, edad / 0.29)) ** 3);
       g.save();
@@ -11273,9 +11747,9 @@ body.tactil {
           g.translate(Math.cos(a) * r, Math.sin(a) * r - 88 * k + 182 * k * k);
           g.rotate(a + 6 * k);
           if (i % 4 === 0) {
-            texto("\u2605", 0, 0, 25, colores[i % 5], 3);
+            texto("\u2605", 0, 0, 25, colores2[i % 5], 3);
           } else {
-            g.fillStyle = colores[i % 5];
+            g.fillStyle = colores2[i % 5];
             g.fillRect(-4, -8, 8, 16);
           }
           g.restore();
@@ -11352,11 +11826,11 @@ body.tactil {
         }
       });
     }
-    #alternar(panel2, boton) {
+    #alternar(panel2, boton2) {
       const abrir = panel2.hidden;
       this.#cerrarPaneles();
       panel2.hidden = !abrir;
-      boton.setAttribute("aria-expanded", String(abrir));
+      boton2.setAttribute("aria-expanded", String(abrir));
     }
     #cerrarPaneles() {
       if (!this.#tabla.hidden) {
@@ -11430,10 +11904,15 @@ body.tactil {
   function cuadro(ahora) {
     const dt = Math.min(MAXIMO_RETRASO, (ahora - anterior) / 1e3);
     anterior = ahora;
+    if (!esResultado(partida.modo) && vistaResultado.desde) {
+      vistaResultado.desde = 0;
+      vistaResultado.detalles = false;
+    }
     if (partida.modo === "inicio") {
       marcador?.actualizar();
       ajustarLienzo();
       probarVestuario();
+      musica();
       requestAnimationFrame(cuadro);
       return;
     }
@@ -11443,8 +11922,9 @@ body.tactil {
       actualizarMandos();
       marcador?.actualizar();
     }
-    if (partida.modo === "resumen") {
-      canvas.style.cursor = puntero.dentro && sobreAvance(puntero.x, puntero.y) && puedeAvanzar(sesion) ? "pointer" : "default";
+    if (esResultado(partida.modo)) {
+      if (!vistaResultado.desde) vistaResultado.desde = ahora;
+      canvas.style.cursor = sobreDetalles(puntero.x, puntero.y) || sobreAvance(puntero.x, puntero.y) && (partida.modo !== "resumen" || puedeAvanzar(sesion)) ? "pointer" : "default";
     }
     ajustarLienzo();
     sincronizar();
@@ -11463,6 +11943,11 @@ body.tactil {
   function dibujarSala() {
     contabilizar();
     registrarMarca();
+    if (esResultado(partida.modo)) {
+      final();
+      diagnostico();
+      return;
+    }
     pintar();
     velo();
     dibujarComidas();
@@ -11471,7 +11956,7 @@ body.tactil {
     efectosMundo();
     panel();
     final();
-    bienvenida();
+    bienvenida2();
     diagnostico();
     if (performance.now() < sonidoLocal.avisoAudio) {
       etiqueta(

@@ -14,7 +14,7 @@ export class EstadoSonidoLocal {
   proximoIntento = 0;
   variante = 0;
   conMusica = true;
-  pista: (GainNode & { peligro?: boolean; volumen?: number }) | null = null;
+  pista: (GainNode & { peligro?: boolean; portada?: boolean; volumen?: number }) | null = null;
   nota = 0;
   proxima = 0;
   pasoJefe = 0;

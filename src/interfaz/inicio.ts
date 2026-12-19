@@ -12,6 +12,7 @@ import {
 import { tienda } from './vestuario.ts';
 import { partida, teclas } from './sesion.ts';
 import { desconectarAudio } from '../audio/efectos.ts';
+import { iniciarMusicaInicio } from './musica-inicio.ts';
 import { inicioMenu } from './menu.ts';
 export function pedirNombre() {
   soltarMandos();
@@ -34,6 +35,7 @@ export function pedirNombre() {
   portada.hidden = false;
   if (elemento('pantalla')) {
     inicioMenu();
+    iniciarMusicaInicio();
   } else {
     campo.focus();
   }

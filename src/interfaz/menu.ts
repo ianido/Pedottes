@@ -1,4 +1,3 @@
-import { versionMotor } from '../motor/repeticion.ts';
 /** Navegación por las tarjetas de configuración y validación del perfil. */
 
 import { ajustes, niveles } from '../base/parametros.ts';
@@ -104,7 +103,7 @@ export function montarInicio() {
   window.addEventListener('resize', ajustar);
   elemento('casa').innerHTML =
     park() +
-    '<div class="bHome"><h1>PEDOTTES!</h1><div class="group">' +
+    '<div class="bHome"><button type="button" id="musicaInicio" aria-pressed="false"><span aria-hidden="true">♫</span><b>Activar música</b><i aria-hidden="true"></i></button><h1>PEDOTTES!</h1><div class="group">' +
     img(5, 119) +
     img(2, 220) +
     img(0, 254) +
@@ -130,9 +129,7 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · ' +
-    versionMotor +
-    '</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.2.0</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       elemento('tipo').value = id;

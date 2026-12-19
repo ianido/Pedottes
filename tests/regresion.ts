@@ -14,6 +14,8 @@ const igual = (valor: unknown, esperado: unknown, mensaje?: string): void =>
   verificar.equal(valor, esperado, mensaje);
 import configCoco from '../src/funcionalidades/cocodrilos/configuracion.json';
 import '../src/interfaz/portada.ts';
+import { clasificacion } from '../src/vista/clasificacion.ts';
+import { sobreDetalles } from '../src/entrada/zonas.ts';
 import { faseResumen } from '../src/vista/animacion.ts';
 /** Pruebas deterministas de mecánicas, red, interfaz y audio. */
 import {
@@ -148,6 +150,29 @@ const paso = (n: number) => {
     avanzar(sesion, 0.01);
   }
 };
+
+// El podio se ordena igual para anfitrión e invitados, incluso en empates.
+{
+  const jugador = (numero: number, tantos: number, puntos: number, bono: number) => ({
+    ...partida.heroe,
+    numero,
+    tantos,
+    ficha: { ...partida.heroe.ficha, puntos, bono },
+  });
+  const lista = [
+    jugador(2, 500, 40, 50),
+    jugador(1, 500, 50, 10),
+    jugador(3, 300, 70, 0),
+    jugador(4, 200, 10, 0),
+  ];
+  igual(clasificacion(lista, false)[0].jugador.numero, 2);
+  const podio = clasificacion(lista, true);
+  igual(podio.map((p) => p.lugar).join(), '1,1,3,4');
+  igual(podio[0].jugador.numero, 1);
+  igual(podio[0].puntos, 500);
+  igual(lista[0].numero, 2);
+  comprobar(sobreDetalles(780, 864) && !sobreDetalles(780, 765));
+}
 
 function comprobarResumen() {
   igual(partida.modo, 'resumen');

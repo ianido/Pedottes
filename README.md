@@ -8,9 +8,11 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.1.0
+## Versión 3.2.0
 
-Los 100 módulos del juego, el laboratorio, los scripts de compilación, las pruebas y la [API de récords](doc/07-records.md) están en TypeScript estricto. [Cómo añadir una regla y comprobar sus tipos](doc/14-evolucion.md#17--typescript-estricto). El navegador ejecuta el JavaScript que genera esbuild.
+La portada tiene música y animaciones. Si el navegador bloquea el sonido, toca la pantalla para empezar. El botón de música o la tecla B permiten pausarla. El podio de sala suma los puntos y el bono de esa ronda. El podio final usa el total individual de toda la partida. Pulsa **Ver detalles** para consultar las estadísticas de la sala. Las animaciones respetan la preferencia de movimiento reducido del dispositivo.
+
+Los módulos del juego, el laboratorio, los scripts de compilación, las pruebas y la [API de récords](doc/07-records.md) están en TypeScript estricto. [Cómo añadir una regla y comprobar sus tipos](doc/14-evolucion.md#17--typescript-estricto). El navegador ejecuta el JavaScript que genera esbuild.
 
 [Segundo plan · fases 9 a 18](plans/evolucion-del-motor.md) · [Arquitectura del motor](doc/14-evolucion.md) · [Editor y laboratorio](doc/15-laboratorio.md)
 
