@@ -1,0 +1,15 @@
+{
+  "name": "pedottes",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/compilar.mjs",
+    "build:vercel": "npm test && node scripts/compilar.mjs --web",
+    "test": "node pruebas.cjs",
+    "format": "prettier --write src tests scripts plantilla.html pruebas.cjs api/records.js",
+    "check": "prettier --check src tests scripts plantilla.html pruebas.cjs api/records.js && npm test"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.7",
+    "prettier": "3.10.3"
+  }
+}

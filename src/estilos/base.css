@@ -1,0 +1,159 @@
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  background: #241d34;
+}
+canvas {
+  width: min(100vw, 156vh);
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+#salida button,
+#manual button {
+  border: 0;
+  border-radius: 1.5vmin;
+  padding: 1vmin;
+  cursor: pointer;
+  background: #b5f464;
+  color: #322442;
+  font-weight: 900;
+}
+#salida button {
+  width: 50%;
+}
+#manual a {
+  color: #ffdc82;
+}
+
+#juego {
+  position: relative;
+}
+#salir {
+  font:
+    900 16px 'Segoe UI',
+    sans-serif;
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  position: absolute;
+  right: 1.4%;
+  top: 1.65%;
+  width: 9%;
+  height: 5.3%;
+  margin: 0;
+  padding: 0;
+  background: #ff8491;
+  box-shadow: 0 0.4vmin #a83756;
+  color: #371831;
+  font-size: min(1.6vw, 2.5vh);
+}
+#salir:hover,
+#confirmarSalida:hover {
+  background: #ffabb1;
+}
+#salida {
+  background: #392749;
+  color: #fff9e6;
+  border: 0.55vmin solid #ffcd43;
+  border-radius: 3vmin;
+  padding: 3vmin;
+  width: min(62vmin, 540px);
+  text-align: center;
+  font:
+    700 2.3vmin 'Segoe UI',
+    sans-serif;
+}
+#salida::backdrop {
+  background: #160d29aa;
+}
+#salida h2 {
+  margin: 0;
+  color: #ffdc61;
+}
+#salida div {
+  display: flex;
+  gap: 2vmin;
+}
+#salida button {
+  margin: 1vmin 0;
+  font-size: 2.3vmin;
+}
+#confirmarSalida {
+  background: #ff8491;
+  box-shadow: 0 0.65vmin #a83756;
+}
+#manual {
+  width: min(860px, 85vw);
+  max-height: 81vh;
+  background: #392749;
+  border: 4px solid #ffcd43;
+  color: #fffaee;
+  border-radius: 24px;
+  font:
+    600 clamp(15px, 2vmin, 20px)/1.45 'Segoe UI',
+    sans-serif;
+  padding: 0 3vmin 3vmin;
+}
+#manual::backdrop {
+  background: #1f1238d9;
+}
+#manual header,
+.edicion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1vmin;
+}
+#manual header {
+  position: sticky;
+  top: 0;
+  background: #392749;
+  padding: 12px 0;
+  border-bottom: 2px solid #715080;
+}
+#manual h2,
+#manual h3,
+#manual b,
+.edicion {
+  color: #ffda43;
+  margin: 0;
+}
+#manual button {
+  width: auto;
+  font-size: inherit;
+  margin: 0;
+  padding: 0.55em 1em;
+  box-shadow: none;
+}
+.edicion {
+  margin: 1.4vmin 0;
+  font-size: 1.9vmin;
+}
+
+#manual p {
+  margin: 6px 0 18px;
+}
+#poderes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+#poderes div {
+  background: #543b68;
+  border-radius: 16px;
+  padding: 12px;
+}
+#poderes b {
+  display: block;
+}
+#manual kbd {
+  color: #a4f7ff;
+  font:
+    bold 1em 'Segoe UI',
+    sans-serif;
+}

@@ -6,7 +6,9 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.3.1
+## Versión 2.4.0
+
+En horizontal, toca el marcador de la esquina izquierda para ver la misión y los resultados de todos. El engranaje de la derecha abre los controles de sonido, música y pantalla completa. El tablero aprovecha la altura disponible y conserva sus proporciones.
 
 En Safari para iPhone, girar el dispositivo adapta el tablero al espacio disponible. Para ocultar las barras abre el menú Compartir, elige **Añadir a pantalla de inicio**, activa **Abrir como app web** si aparece y abre el icono de Pedottes antes de empezar. El botón ⛶ muestra las instrucciones si la pantalla completa no está disponible.
 
@@ -25,7 +27,6 @@ Pulsa **Cómo jugar** en el inicio para consultar las once salas y los controles
 - **Q** activa una onda legendaria tras cinco impactos y dos segundos de aviso. **E** permite protegerte y cargarla en el baño, salir o llamar a la puerta. A los cinco segundos sales resbalando. También sirve para abrir el cofre y ganar comida resolviendo una pregunta. Cada jugador elige entre cuentas, preguntas variadas fáciles o difíciles.
 - Las misiones valen 30 puntos. El resumen entrega distinciones y bonos. El navegador conserva el saldo de vestuario para desbloquear cinco disfraces adicionales. Cada 25 a 40 segundos puede ocurrir uno de seis eventos de siete segundos.
 - En **Fiesta**, el anfitrión añade pruebas de 20 segundos tras las salas 1, 3 y 5. El mejor resultado positivo gana una vida, incluidos los empates. En **Clásico** se pasa directamente a la sala siguiente.
-- Edita `aventura.js` para las misiones, los minijuegos y los eventos, y `lago.js` para el escenario, el agua y los cocodrilos.
 
 Usa las flechas del selector de disfraz para ver la ropa sobre los cinco personajes. Dinosaurio, Astronauta y Ninja están disponibles desde el principio. Pirata, Robot, Unicornio, Abuelo y Pollo gigante se desbloquean a los 50, 120, 220, 350 y 500 puntos en el mismo navegador. Los puntos no se gastan.
 
@@ -115,45 +116,37 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 
 Los récords locales conservan el apodo en el navegador. Solo se pronuncia con una voz española local. El navegador puede usar voces en línea para frases genéricas. El juego funciona también sin conexión.
 
-## Editar
+## Editar el juego
 
-Abre **Pedottes.csproj** en Visual Studio en Windows. El proyecto C# genera la página y sus gráficos. El navegador ejecuta la lógica JavaScript.
+Abre la carpeta del repositorio en tu editor. **index.html es un resultado generado**. Cualquier edición directa se pierde al volver a compilar. Para trabajar con JavaScript, HTML y CSS basta con Node.js (probado con 24). En la raíz ejecuta una vez `npm ci` y repítelo cuando cambie el archivo de dependencias.
 
-| Archivo | Contenido |
+| Tarea | Comando |
 | --- | --- |
-| Juego.cs | Velocidades, metas, posiciones y muebles |
-| Dibujo.cs | Fondos y personajes dibujados con System.Drawing |
-| Generar.cs | Generador que integra gráficos, configuración y scripts en el HTML |
-| plantilla.html | Estructura, controles y dibujo en canvas |
-| movil.js y movil.css | Joysticks táctiles, asistencia, teclado numérico y pantalla completa |
-| inicio.js e inicio.css | Portada, selección por tarjetas y récords |
-| reglas.js | Movimiento, colisiones, enemigos y mecánicas de cada sala |
-| fiesta.js | Audio, avisos, puntuación y progresión |
-| musica.js | Cinco piezas originales de 64 compases, instrumentos y ritmo |
-| comida.js | Comidas, recogida, proyectiles especiales y sus dibujos |
-| parque.js | Quinta sala, estadísticas, bonos y avisos de entrada |
-| partida.js | Perfiles, cárcel, retos, feria y ampliación del tablero |
-| red.js | Salas, mensajes, sincronización y controles de invitados |
-| audio/ | Grabaciones que el generador incluye en index.html |
-| pruebas.cjs | Pruebas de lógica y controles con audio simulado |
+| Regenerar el juego local y luego recargar el navegador | `npm run build` |
+| Ejecutar las pruebas de regresión | `npm test` |
+| Aplicar el formato del proyecto | `npm run format` |
+| Comprobar formato y comportamiento | `npm run check` |
+| Reproducir la compilación de Vercel | `npm run build:vercel` |
 
-## Regenerar y probar
+### Dónde empezar a leer
 
-Para regenerar se necesita Windows con el SDK de .NET 10 y las fuentes de Windows que usa el dibujo, entre ellas Arial Black. Desde la carpeta del proyecto ejecuta
+1. `plantilla.html` define los controles y el lienzo. `src/principal.js` coordina cada cuadro. El tiempo se mide en segundos. El anfitrión divide el avance de la física en pasos de hasta 10 ms y limita a 80 ms el tiempo que intenta recuperar tras una pausa.
+2. `src/entrada/` traduce teclado, ratón y gestos. `src/base/estado.js` agrupa el estado compartido. Los controles del invitado viajan al anfitrión, que decide los impactos, vidas y premios.
+3. `src/juego/simulacion.js` organiza el avance de la partida. Para cambiar una regla ve al módulo correspondiente, por ejemplo `vidas.js`, `proyectiles.js` o `minijuegos.js`. En `src/mundo/` están los obstáculos, la búsqueda de rutas, el clima y el lago.
+4. `src/red/` gestiona conexión, mensajes, latencia y diagnóstico. Si agregas un dato que debe ver el invitado, revisa tanto el envío como la restauración del estado y añade un caso en `tests/regresion.js`.
+5. `src/vista/` dibuja el tablero. `src/interfaz/` organiza la portada y el marcador móvil. Para ajustar el teléfono empieza por `marcador-movil.js`, `resolucion.js` y `src/estilos/movil.css`. La música y los efectos están en `src/audio/`, las grabaciones en `audio/`.
 
-```powershell
-dotnet run --project Pedottes.csproj
-```
+### Modificar gráficos y parámetros en C#
 
-El comando reemplaza **index.html**. Edita las fuentes, regenera el archivo y recarga el navegador. Incluye el HTML actualizado junto a los cambios de código.
+Abre `Pedottes.csproj` en Visual Studio para Windows con el SDK de .NET 10. Edita `Juego.cs` para los parámetros, `Planos.cs` para la distribución y `Arte/` para personajes, fondos y primitivas de dibujo. `GeneradorRecursos.cs` convierte estos datos en PNG y JSON portátiles.
 
-Para ejecutar las pruebas sobre el HTML generado usa Node.js 24. No se necesitan paquetes de npm.
+Ejecuta `dotnet run --project Pedottes.csproj` después de `npm ci` para regenerar los recursos y el juego local. Para generar únicamente los recursos usa `dotnet run --project Pedottes.csproj -- --solo-recursos`. Incluye en Git los cambios de `recursos/`, el icono si cambió y el `index.html` actualizado.
 
-```powershell
-node pruebas.cjs
-```
+### Publicar
 
-Vercel sigue la rama `main`. Incluye el HTML regenerado en cada cambio del juego. `vercel.json` copia solo el HTML, el manifiesto y el icono a la carpeta estática `publicacion`. La API de récords se mantiene en `api/`.
+Vercel sigue `main` y ejecuta `npm run build:vercel`. El script `scripts/compilar.mjs` usa las mismas fuentes y recursos que la versión local. En producción minifica JavaScript y CSS, compacta el HTML y separa imágenes y sonidos. Los nombres de los recursos llevan una huella de su contenido para que el navegador pueda reutilizarlos durante un año sin confundir versiones.
+
+Solo `publicacion/web/` se sirve como sitio estático. La API de récords sigue en `api/records.js`. La compilación de Vercel usa los recursos guardados en Git y no requiere Windows. Para jugar sin servidor usa el `index.html` de la raíz, que lleva los recursos integrados.
 
 ## Cómo se sincroniza la partida
 
