@@ -1,6 +1,6 @@
 namespace Pedottes;
 
-// Coordenadas en el tablero de 1000 x 1000. Cada rectángulo es un obstáculo.
+// Coordenadas en el tablero de 1560 x 1000. Cada rectángulo es un obstáculo.
 static class Juego
 {
     public const int Paso=245, Caida=335, Premio=10, Duracion=3, Viento=395;
@@ -36,9 +36,10 @@ static class Juego
     ];
     // Anclajes comprobados por sala. El tercer valor indica el sentido del aire.
     public static readonly int[][][] Sitios=[
-        [[411,334,1],[346,653,1],[680,688,1],[668,324,-1]],
-        [[262,375,1],[383,385,1],[610,460,-1],[565,339,1]],
-        [[393,414,1],[640,333,-1],[624,810,-1],[135,340,1]]
+        [[411,334,1],[346,653,1],[680,688,1],[668,324,-1],[1080,400,1]],
+        [[262,375,1],[383,385,1],[610,460,-1],[565,339,1],[1100,400,1]],
+        [[393,414,1],[640,333,-1],[624,810,-1],[135,340,1],[1100,400,1]],
+        [[320,390,1],[820,700,1],[1150,430,-1]]
     ];
-    public static readonly int[] Metas=[6,8,3];
+    public static readonly int[] Metas=[6,8,3,4];
 }

@@ -4,9 +4,9 @@
 <title>¡Pedottes!</title>
 <style>
 body{margin:0;display:grid;place-items:center;height:100vh;background:#241d34}
-canvas{width:min(100vw,100vh);display:block}
+canvas{width:min(100vw,156vh);display:block}
 #inicio{position:fixed;inset:0;display:grid;place-items:center;background:#231536a8;backdrop-filter:blur(3px);font:700 2.5vmin 'Segoe UI',sans-serif;color:#fff9e6}
-#inicio[hidden]{display:none}
+[hidden],#inicio[hidden]{display:none!important}
 form{background:#392749;border:.7vmin solid #ffcd43;border-radius:5vmin;box-shadow:0 1.3vmin #180e29;text-align:center;width:58vmin;padding:3vmin 4vmin}
 h1{font:900 7.6vmin 'Arial Black',sans-serif;color:#ffda43;text-shadow:0 .65vmin #c85444;margin:0;transform:rotate(-3deg)}
 #equipo{display:flex;align-items:end;justify-content:center;height:20vmin;gap:1vmin;margin:1vmin 0 2vmin}
@@ -18,17 +18,30 @@ button{background:#b5f464;box-shadow:0 .65vmin #5d9a4d;cursor:pointer;margin-top
 button:hover{background:#ccff93}
 small{display:block;color:#e2d9f6;font-size:1.9vmin;margin:2.4vmin 0 0}
 #aviso{color:#ffdc82;font-size:2vmin}
+form{width:80vmin;padding:2vmin 4vmin}h1{font-size:6vmin}
+#equipo{height:auto;gap:1.2vmin}
+#equipo button{margin:0;width:15vmin;padding:.7vmin;background:#624680;color:white;font-size:1.8vmin;box-shadow:none;border:.4vmin solid transparent}
+#equipo button[aria-pressed=true]{border-color:#ffda43;background:#815398}
+#equipo button img{height:11vmin;display:block;margin:auto}
+select{font:inherit;background:#fff9e6;color:#322442;padding:1vmin;border-radius:1vmin;margin:.6vmin}
+#codigo{width:40%;letter-spacing:.3em}small{margin-top:1.7vmin}
+a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relative}#equipo button:last-child:after{content:"★";position:absolute;top:6%;left:29%;width:42%;background:#204a98;color:#ffdf4b;border-radius:40% 40% 12% 12%;border-bottom:.6vmin solid #231536}
 </style>
-<canvas width="1000" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
+<canvas width="1560" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
 <div id="inicio">
  <form autocomplete="off" novalidate>
   <h1>PEDOTTES!</h1>
-  <div id="equipo" aria-hidden="true"><img alt=""><img alt=""><img alt=""></div>
+  <div id="equipo" aria-label="Personaje"></div>
+  <select id="tipo" aria-label="Modo"><option value="solo">Un jugador</option><option value="multi">Multijugador</option></select>
+  <select id="accion" hidden aria-label="Partida"><option value="crear">Crear una partida</option><option value="unir">Unirse a una partida</option></select>
+  <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
+  <small id="ayuda"></small>
   <label for="nombre">¿Cómo te llamas?</label>
   <input id="nombre" maxlength="16" required placeholder="Tu apodo" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="aviso">
   <div id="aviso" role="alert"></div>
   <button type="submit">¡A jugar! &nbsp; ↵</button>
   <small>Usa tu nombre o un apodo. Solo para esta partida.</small>
+ <small>Audio de <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Fart.ogg">El Charpi</a> (<a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) y <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Burp.ogg">ezwa</a> (dominio público).</small>
  </form>
 </div>
 <script>
@@ -41,39 +54,43 @@ const teclas=new Set(), nubes=[];
 let t=0,puntos=0,espera=0,mudo=false,audio;
 /*FIESTA*/
 function disparar(u=dx,v=dy){
- if(modo!=='juego'||heroe.d||espera>0)return;
+ if(modo!=='juego'||heroe.d||heroe.reto||heroe.perfil===4||espera>0)return;
+ if(invitado){enviar({tiro:[u,v]});espera=Recarga;sonido(false);return}
  nubes.push({x:heroe.x,y:heroe.y,u,v,viento:0,vida:2.5});espera=Recarga;sonido(false);
 }
 onkeydown=e=>{
+ if(e.code==='Escape'&&peer){salir();return}
  if(modo==='inicio'||e.isComposing)return;
- if(!['ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
+ if(heroe.reto&&modo==='juego'&&e.code!=='KeyM'){contestar(e);return}
+ if(!['Escape','ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
  e.preventDefault();
  if(e.repeat)return;
+ if(e.code==='Escape'&&codigo){salir();return}
  if(e.code==='KeyM'){silencio();return}
  activar();
  if(modo==='victoria'||modo==='reintento'){
   if(e.code==='Enter'||e.code==='NumpadEnter'){
-   if(modo==='victoria')pedirNombre();else iniciar(sala);
+   if(invitado){if(modo==='victoria')salir();return} if(modo==='victoria')salir();else iniciar(sala);
   }
   return;
  }
  teclas.add(e.code);
  if(e.code==='KeyF'&&puntero.dentro)puntero.usar=true;
  orientar();
- if(e.code==='KeyE')tocar(heroe);
+ if(e.code==='KeyE')invitado?enviar({tocar:true}):tocar(heroe);
  if(e.code==='Space')disparar();};
 onkeyup=e=>teclas.delete(e.code);
 onblur=()=>{teclas.clear();puntero.dentro=puntero.usar=false};
 function sobreSonido(e){
  const r=canvas.getBoundingClientRect();
- return Math.hypot((e.clientX-r.left)*1000/r.width-939,(e.clientY-r.top)*1000/r.height-46)<35;
+ return Math.hypot((e.clientX-r.left)*1560/r.width-939,(e.clientY-r.top)*1000/r.height-46)<35;
 }
 
 const puntero={x:0,y:0,dentro:false,usar:false};
 function actualizarPuntero(e){
  const r=canvas.getBoundingClientRect();
- const x=(e.clientX-r.left)*1000/r.width,y=(e.clientY-r.top)*1000/r.height;
- const dentro=x>=30&&x<=970&&y>=110&&y<=900;
+ const x=(e.clientX-r.left)*1560/r.width,y=(e.clientY-r.top)*1000/r.height;
+ const dentro=x>=30&&x<=1530&&y>=110&&y<=900;
  Object.assign(puntero,{x,y,dentro,usar:dentro});
  canvas.style.cursor=sobreSonido(e)?'pointer':dentro?'crosshair':'default';
  if(dentro)orientar();
@@ -92,6 +109,8 @@ canvas.onclick=e=>{
  else disparar();
 };
 canvas.onmouseleave=()=>{puntero.dentro=puntero.usar=false};
+/*PARTIDA*/
+/*RED*/
 /*REGLAS*/const tinta='#322442';
 function circulo(x,y,r,c,b=0){
  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill();
@@ -123,14 +142,14 @@ function personaje(tipo,X,Y,dir,d=0){
 }
 function ventilador(fan){ if(fan.activo){
  g.save();
- g.translate(fan.x,fan.y);g.scale(fan.dir,1);g.beginPath();g.rect(26,-33,fan.largo,66);g.clip();
- g.fillStyle='#eaffff66';g.fillRect(26,-33,fan.largo,66);
+ g.translate(fan.x,fan.y);g.scale(fan.dir,1);g.beginPath();g.rect(23,-33,fan.largo,66);g.clip();
+ g.fillStyle='#eaffff66';g.fillRect(23,-33,fan.largo,66);
  for(let i=0;i<9;i++){
   const x=12+(t*175+Math.floor(i/3)*135+i%3*36)%360,y=-19+i%3*19;
   texto('⟶',x,y,32,'#fff',3);
  }
  g.restore();
- } g.save();g.translate(fan.x,fan.y);g.scale(26/34,26/34);
+ } g.save();g.translate(fan.x,fan.y);g.scale(23.4/34,23.4/34);
  circulo(0,0,34,tinta);circulo(0,0,30,fan.activo?'#76f3ff':'#aaa5af');
  g.rotate(fan.angulo);
  for(let i=0;i<4;i++){
@@ -145,7 +164,7 @@ function etiqueta(s,x,y,w,color){
 function bocadillo(p,y){
  g.font='900 17px Arial Black, sans-serif';
  const ancho=Math.min(520,Math.ceil(g.measureText(p.frase).width)+30);
- const x=Math.max(ancho/2+18,Math.min(982-ancho/2,p.x));
+ const x=Math.max(ancho/2+18,Math.min(1542-ancho/2,p.x));
  etiqueta(p.frase,x,y,ancho,'#fff492');
 }
 function alertas(){
@@ -157,9 +176,9 @@ function alertas(){
     f.x,y,142,cercaNino?'#ffec5a':f.activo?'#81fff3':'#ffcd9b');
  }
  for(const p of vecinos){
-  if(p.caza||p.mordida>t){
+  if(!p.jefe&&(p.caza||p.mordida>t)){
    const mensaje=p.mordida>t?'¡ÑAM!':p.d?'¡GRRR!':p.alerta?'¡VOY A POR TI!':'¡CORRE!';
-   etiqueta(mensaje,Math.max(128,Math.min(872,p.x)),p.y<177?p.y+52:p.y-62,p.alerta&&!p.d?178:112,'#ff9da2');
+   etiqueta(mensaje,Math.max(128,Math.min(1432,p.x)),p.y<177?p.y+52:p.y-62,p.alerta&&!p.d?178:112,'#ff9da2');
    if(!p.d&&p.caza){
     g.strokeStyle='#ff475c';g.lineWidth=4;g.beginPath();
     g.arc(p.x,p.y,33+3*Math.sin(t*12),0,2*Math.PI);g.stroke();
@@ -174,7 +193,7 @@ function alertas(){
     if(i>19&&i%10===0)circulo(n.x,n.y,5,'#ff6095',2);
    }
    }
-   const x=Math.max(104,Math.min(896,p.x)),y=p.y<178?p.y+59:p.y-64;
+   const x=Math.max(104,Math.min(1456,p.x)),y=p.y<178?p.y+59:p.y-64;
    etiqueta('¡ESQUIVA!',x,y,134,'#ffbad1');
    if(p.hasta>t)bocadillo(p,p.y<178?y+34:y-34);
    if(sala===0){g.fillStyle='#ff4174';g.fillRect(x-57,y+12,114*p.aviso/datos.Aviso,5)}
@@ -184,7 +203,7 @@ function alertas(){
 function dibujarPeste(){
  const c=charco;
  if(!c)return;
- g.save();g.beginPath();g.rect(30,110,940,790);g.clip();
+ g.save();g.beginPath();g.rect(30,110,1500,790);g.clip();
  g.translate(c.x,c.y);
  const aviso=c.edad<avisoPeste;
  if(aviso)g.setLineDash([10,7]);
@@ -212,20 +231,20 @@ function salpicar(){
   }
  }
  if(c.edad<avisoPeste)
-  etiqueta(c.edad<.5?'¡BUAAAJ!':'¡PESTE!',Math.max(100,Math.min(900,c.x)),c.y<221?c.y+82:c.y-82,128,'#dcff52');
+  etiqueta(c.edad<.5?'¡BUAAAJ!':'¡PESTE!',Math.max(100,Math.min(1460,c.x)),c.y<221?c.y+82:c.y-82,128,'#dcff52');
 }
 function dibujarHipo(){
  if(!hipo)return;
  const {x,y}=hipo.p;
- g.save();g.beginPath();g.rect(30,110,940,790);g.clip();
+ g.save();g.beginPath();g.rect(30,110,1500,790);g.clip();
  g.strokeStyle=hipo.sono?'#e095ff':'#a03891';g.lineWidth=5;
  if(!hipo.sono)g.setLineDash([10,7]);
  g.beginPath();g.arc(x,y,alcanceHipo,0,Math.PI*2);
  g.fillStyle=hipo.sono?'#be45db60':'#b941ce28';g.fill();g.stroke();g.restore();
- etiqueta(hipo.sono?'¡BUUURP!':'¡ERUCTO!',Math.max(115,Math.min(885,x)),y<182?y+64:y-68,141,'#ffd6fa');
+ etiqueta(hipo.sono?'¡BUUURP!':'¡ERUCTO!',Math.max(115,Math.min(1445,x)),y<182?y+64:y-68,141,'#ffd6fa');
 }
 function pintar(){
- g.drawImage(fondos[sala],0,0);
+ paisaje();
  g.lineJoin='round';
  tablero();
  circulo(939,46,30,mudo?'#b13b5d':'#367595');
@@ -236,16 +255,17 @@ function pintar(){
   barra(c.x-5,c.y-5,6,3,'#fffbd7',1);
  }
  ventiladores.forEach(ventilador);dibujarPeste();dibujarHipo();
- for(const p of [...vecinos,heroe].sort((a,b)=>a.y-b.y)){
+ for(const p of [...vecinos,...equipo()].sort((a,b)=>a.y-b.y)){
   g.save();g.translate(p.x,p.y);
-  if(p===jefe){halo(p);calabu(p);g.restore();continue}
-  halo(p);if(p===heroe){if(p.escudo)circulo(0,-9,39,'#58eaffaa',3);circulo(0,0,24,'#ffeb5d',3)}
-  g.scale(.65,.65);
+  if(p.jefe){halo(p);dibujarJefe(p);g.restore();continue}
+  if(p.perfil!=null){avatar(p);g.restore();continue}
+  halo(p);
+  g.scale(.585,.585);
   personaje(p.tipo??-1,0,p.tipo>=3?21:31,p.dir,p.d);
   g.restore();
  }
  for(const n of nubes){
-  g.save();g.translate(n.x,n.y);g.scale(.65,.65);
+  g.save();g.translate(n.x,n.y);g.scale(.585,.585);
   for(let i=1;i<4;i++)circulo(-i*15*(n.u+n.viento/(n.rival?185:Caida)),-i*15*n.v,11-2*i,n.rival?'#ffa2c0':'#c2ff64',2);
   const partes=[[-20,2,15],[17,2,17],[0,-10,19],[0,9,17]];
   for(const b of [6,0])for(const [a,y,r] of partes)circulo(a,y,r,n.rival?'#ff5483':'#b6f441',b);
@@ -253,14 +273,14 @@ function pintar(){
   circulo(-7,-20,4,'white');g.restore();
  }
  if(patin)etiqueta("¡UY!",heroe.x,heroe.y<180?heroe.y+54:heroe.y-64,72,"#ffe512");
- salpicar();alertas(); if(heroe.d)return; g.save();g.translate(heroe.x,heroe.y);g.rotate(Math.atan2(dy,dx));if(dy<0)g.translate(28,0);
+ salpicar();alertas(); if(heroe.d||heroe.reto)return; g.save();g.translate(heroe.x,heroe.y);g.rotate(Math.atan2(dy,dx));if(dy<0)g.translate(28,0);
  g.beginPath();g.moveTo(51,0);g.lineTo(31,-13);g.lineTo(35,0);g.lineTo(31,13);g.closePath();
  g.fillStyle='#fff039';g.fill();g.lineWidth=3;g.strokeStyle=tinta;g.stroke();g.restore();
 }
 let jugador='';
 const portada=document.querySelector('#inicio'),campo=document.querySelector('#nombre');
 const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
-document.querySelectorAll('#equipo img').forEach((img,i)=>img.src=datos.figuras[[4,0,5][i]][1]);
+elegirPerfil();
 function pedirNombre(){
  modo='inicio';teclas.clear();pararMusica();voz?.cancel();
  jugador='';campo.value='';avisoNombre.textContent='';
@@ -273,17 +293,18 @@ formulario.onsubmit=e=>{
   avisoNombre.textContent='Escribe un nombre o apodo de hasta 16 letras.';
   campo.focus();return;
  }
+ if(peer||!validarModo())return;
  jugador=nombre;campo.value='';campo.blur();portada.hidden=true;
- activar();iniciar(0);
+ activar();comenzar();
 };
 campo.oninput=()=>avisoNombre.textContent='';
 pedirNombre();
 let anterior=performance.now();
 function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
- if(modo==='inicio'){g.drawImage(fondos[0],0,0);requestAnimationFrame(cuadro);return}
- while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
- musica();pintar();velo();final();requestAnimationFrame(cuadro);
+ if(modo==='inicio'){paisaje(0);requestAnimationFrame(cuadro);return}
+ if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
+ sincronizar();musica();pintar();velo();final();panel();requestAnimationFrame(cuadro);
 }
 Promise.all([...fondos,...figuras.flat()].map(i=>i.decode())).then(()=>requestAnimationFrame(cuadro));
 </script>

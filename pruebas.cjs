@@ -3,16 +3,16 @@ const fuente=fs.readFileSync('index.html','utf8').split('<script>')[1].split('le
 const canvas={getContext:()=>({})};
 const probar=new Function('assert','window','Image','document',fuente+`
 let semilla=77;Math.random=()=>((semilla=semilla*16807%2147483647)/2147483647);
-const enviar=nombre=>{campo.value=nombre;formulario.onsubmit({preventDefault(){}})};
+const introducir=nombre=>{campo.value=nombre;formulario.onsubmit({preventDefault(){}})};
 assert(modo==='inicio'&&!jugador);
 for(const code of ['KeyM','KeyF','Space','ArrowRight','KeyE','KeyS','Enter']){
  onkeydown({code,preventDefault(){assert.fail('Control capturado al escribir')}});
 }
 assert(!mudo&&!teclas.size&&!nubes.length);
 for(const entrada of ['','     ','<script>','123','abcdefghijklmnopqrstuvwxyz']){
- enviar(entrada);assert(!jugador&&modo==='inicio');
+ introducir(entrada);assert(!jugador&&modo==='inicio');
 }
-enviar(' Cometa ');assert.equal(jugador,'Cometa');assert(portada.hidden);
+introducir(' Cometa ');assert.equal(jugador,'Cometa');assert(portada.hidden);
 colocar([[411,362,1]]);const fan=ventiladores[0];
 const paso=n=>{for(let i=0;i<n;i++)avanzar(.01)};
 function pulsar(code,n){
@@ -34,7 +34,7 @@ Object.assign(p,{x:210,y:148,rumbo:0,cambio:3});
 Object.assign(heroe,{x:210,y:330});
 pulsar('Space',1);assert.equal(nubes.length,1);paso(25);
 assert.equal(nubes.length,0);assert.equal(puntos,0);
-pulsar('ArrowUp',40);assert(heroe.y>=295);
+pulsar('ArrowUp',40);assert(heroe.y>=290);
 Object.assign(heroe,{x:250,y:470});
 Object.assign(p,{x:250,y:375,rumbo:1,cambio:3});
 pulsar('Space',22);assert(p.d>2.8);assert.equal(puntos,10);
@@ -96,7 +96,7 @@ Object.assign(heroe,{x:940,y:720});paso(2);assert.equal(sala,0);
 for(let i=0;i<6;i++)acertar();
 assert.equal(modo,'puerta');assert.equal(puntos,60);
 pulsar('Space',5);assert.equal(nubes.length,0);
-Object.assign(heroe,{x:890,y:720});pulsar('ArrowRight',23);
+Object.assign(heroe,{x:1450,y:720});pulsar('ArrowRight',23);
 assert.equal(sala,1);assert.equal(impactos,0);assert.equal(caidas,0);
 assert(libre(heroe.x,heroe.y,18));
 for(const v of vecinos){assert(libre(v.x,v.y,18));assert(ruta(v).length)}
@@ -110,7 +110,7 @@ assert.equal(modo,'reintento');pulsar('Enter',1);
 assert.equal(sala,1);assert.equal(caidas,0);assert.equal(puntos,60);
 for(let i=0;i<8;i++)acertar();
 assert.equal(modo,'puerta');assert.equal(puntos,140);
-Object.assign(heroe,{x:893,y:722});pulsar('ArrowRight',24);
+Object.assign(heroe,{x:1453,y:722});pulsar('ArrowRight',24);
 assert.equal(sala,2);assert.equal(puntos,140);
 for(const v of [heroe,...vecinos])assert(libre(v.x,v.y,18));
 function blanco(tipo){
@@ -141,8 +141,18 @@ function espantar(){
 }
 espantar();assert.equal(impactos,1);paso(210);
 assert(jefe&&jefe!==primero);espantar();paso(210);espantar();
-assert.equal(modo,'victoria');assert.equal(impactos,3);assert(!pendientes&&!jefe);
-assert.equal(jugador,'Cometa');pulsar('Enter',1);assert.equal(modo,'inicio');assert(!jugador&&!campo.value);enviar('Rayo Azul');assert.equal(jugador,'Rayo Azul');assert.equal(sala,0);assert.equal(puntos,0);
+assert.equal(modo,'puerta');assert.equal(impactos,3);assert(!pendientes&&!jefe);
+Object.assign(heroe,{x:1500,y:721});paso(1);assert.equal(sala,3);
+for(let ronda=0;ronda<2;ronda++){
+ paso(190);assert.equal(jefes().length,2);assert(jefes().some(p=>p.lanza));
+ const lanzador=jefes().find(p=>p.lanza);
+ Object.assign(lanzador,{x:580,y:680,recarga:0});Object.assign(heroe,{x:580,y:803,d:0,escudo:0});
+ rival(lanzador,.01);assert(lanzador.objetivo);rival(lanzador,2);assert(nubes.at(-1).rival);
+ huir(lanzador);huir(jefe);
+}
+assert.equal(modo,'victoria');
+
+assert.equal(jugador,'Cometa');pulsar('Enter',1);assert.equal(modo,'inicio');assert(!jugador&&!campo.value);introducir('Rayo Azul');assert.equal(jugador,'Rayo Azul');assert.equal(sala,0);assert.equal(puntos,0);
 for(const tipo of [3,4,5]){
  iniciar(0);
  const mascota=vecinos[tipo];vecinos.splice(0,6,mascota);
@@ -164,7 +174,7 @@ for(const tipo of [3,4,5]){
  let rodeo=false;
  for(let i=0;i<850&&!heroe.d;i++){
   paso(1);assert(libre(mascota.x,mascota.y,18));
-  if(mascota.x<66||mascota.x>350)rodeo=true;
+  if(mascota.x<79||mascota.x>338)rodeo=true;
  }
  assert(rodeo&&heroe.d&&caidas===1&&!mascota.caza);
  paso(155);assert(heroe.escudo&&caidas===1);
@@ -235,7 +245,7 @@ for(const nivel of [0,1]){
  iniciar(nivel);
  colocar([datos.Sitios[nivel][2]]);const dormido=vecinos[3];vecinos.splice(0,6,dormido);
  Object.assign(heroe,{x:210,y:435});Object.assign(dormido,{x:210,y:370,d:3});
- pulsar('KeyW',44);assert(heroe.y>=418&&heroe.y<421);
+ pulsar('KeyW',44);assert(heroe.y>=413&&heroe.y<418);
  pulsar('KeyD',25);pulsar('KeyW',47);assert(heroe.y<320);
  Object.assign(heroe,{x:210,y:435,d:1});
  Object.assign(dormido,{d:0,rumbo:1,cambio:2});
@@ -251,7 +261,7 @@ for(const nivel of [0,1]){
 iniciar(0);
 iniciar(0);vecinos.length=0;
 canvas.style={};
-canvas.getBoundingClientRect=()=>({left:213,top:68,width:625,height:625});
+canvas.getBoundingClientRect=()=>({left:213,top:68,width:975,height:625});
 const apuntarRaton=(x,y)=>canvas.onmousemove({clientX:213+.625*x,clientY:68+.625*y});
 apuntarRaton(275,459);paso(10);
 assert.equal(heroe.x,245);assert.equal(heroe.y,499);
@@ -288,9 +298,9 @@ pulsar('KeyF',5);assert(!nubes.length);pulsar('Space',1);assert.equal(nubes.leng
 clic(360,480);assert.equal(nubes.length,1);
 canvas.onmouseleave();
 let combinaciones=0;
-for(let nivel=0;nivel<3;nivel++){
+for(let nivel=0;nivel<4;nivel++){
  const sitios=datos.Sitios[nivel];
- for(let i=0;i<4;i++)for(let j=i;j<4;j++){
+ for(let i=0;i<sitios.length;i++)for(let j=i;j<sitios.length;j++){
   const a=sitios[i],b=sitios[j];
   if(j!==i&&Math.hypot(a[0]-b[0],a[1]-b[1])<290)continue;
   iniciar(nivel);colocar(i===j?[a]:[a,b]);combinaciones++;
@@ -305,7 +315,7 @@ for(let nivel=0;nivel<3;nivel++){
    const n={x:f.x+f.dir*40,y:f.y,viento:0,u:0,v:0,vida:1};
    desplazar(n,.01);assert(n.viento*f.dir>0);
   }
-  const destino=nivel===2?{x:717,y:211}:{x:945,y:722};
+  const destino=nivel===2?{x:717,y:211}:{x:1505,y:722};
   assert(ruta(heroe,destino,23).length,'puerta '+[nivel,i,j]);
   const elegida=ventiladores.at(-1);
   Object.assign(heroe,ruta(heroe,elegida,65)[0]);pulsar('KeyE',1);
@@ -329,7 +339,7 @@ iniciar(1);paso(475);assert(rastro&&rastro.tiles.length>=5);
 iniciar(1);assert(!patin&&!rastro);
 vecinos.length=0;Object.assign(heroe,{x:500,y:791});
 rastro={tiles:[{x:500,y:750}],encima:false,fin:t+7};
-pulsar('KeyW',145);assert(heroe.y>=747&&!patin&&!caidas);
+pulsar('KeyW',145);assert(heroe.y>=740&&!patin&&!caidas);
 impactos=7;premiar();assert(!rastro&&!patin);
 for(const distanciaInicial of [70,120,55]){
  iniciar(2);vecinos.length=1;const v=vecinos[0];
@@ -359,7 +369,7 @@ eructo();aplausos();sonido(false);assert.equal(sonidos,62);
 pulsar('KeyM',1);sonido(true);assert.equal(sonidos,63);
 iniciar(2);pendientes=1;paso(205);
 assert(jefe);caidas=2;pendientes=2;
-Object.assign(jefe,{x:525,y:759,alerta:0});paso(1);
+Object.assign(jefe,{x:525,y:764,alerta:0});paso(1);
 assert.equal(modo,'reintento');pulsar('Enter',1);
 assert(sala===2&&puntos===140&&!jefe&&!anuncio&&!pendientes&&!caidas&&!personas);
 const sonidosAntes=sonidos;
@@ -378,7 +388,7 @@ voz.getVoices=()=>[{localService:true,lang:'en-US'}];habla='';
 const antesVoz=sonidos;reaccion(vecinos[1],1);assert(!habla&&sonidos===antesVoz+2);
 voz.getVoices=()=>[{localService:false,lang:'es-ES'}];window.navigator={onLine:true};paso(120);
 reaccion(vecinos[1],1);assert.equal(habla,'¡Ay, no!');
-pedirNombre();enviar('Cometa');
+pedirNombre();introducir('Cometa');
 const variantes=new Set(),usadas=new Set();
 voz.getVoices=()=>[{localService:false,lang:'es-ES'},{localService:false,lang:'es-US'}];
 voz.speak=f=>{assert(!f.text.includes('Cometa'));assert.equal(f.pitch,1);assert.equal(f.rate,1);usadas.add(f.lang)};
@@ -391,7 +401,29 @@ let oyoNombre=false;
 voz.speak=f=>{assert.equal(f.lang,'es-MX');if(f.text.includes('Cometa'))oyoNombre=true};
 for(let i=0;i<24;i++){t+=2;reaccion(vecinos[0],2)}
 assert(oyoNombre);
-console.log('OK clic izquierdo, cadencia, menús, nombres, privacidad, ratón escalado, F, teclado, Calabú, música, destellos, voces, controles, viento, rutas, cobertura, esquiva, puertas, tres salas, tres caídas, reintento, victoria, reinicio, guías y tiempos por sala, persecución, calma, mordida, salida segura, colisiones mutuas, charco fijo, radio, escudo, limpieza y audio simulado');
+const tipos=new Set();
+for(let i=0;i<2000;i++){
+ const {a,b,suma}=operacion();
+ assert(a>=10&&b>=10&&a<=999&&b<=999&&String(a).length===String(b).length);
+ assert(suma?a%10+b%10>=10:a>b&&a%10<b%10);
+ tipos.add(String(suma)+String(a).length);
+}
+assert.equal(tipos.size,4);
+perfil=0;iniciar(2);turno=1;pendientes=1;paso(210);assert(jefe.agente);
+Object.assign(jefe,{x:525,y:764,alerta:0});paso(1);
+assert(heroe.reto&&caidas===0&&!jefe);
+const reto=heroe.reto;
+assert(!resolver(heroe,-1));assert(heroe.reto);
+assert(resolver(heroe,reto.suma?reto.a+reto.b:reto.a-reto.b));
+assert(heroe.escudo>0&&!heroe.reto);
+iniciar(0);const poli={perfil:4,numero:2,x:289,y:499,d:0,escudo:0,espera:0};
+extras.push(poli);orden(poli,{tiro:[1,0]});assert(!nubes.length);
+paso(1);assert(heroe.reto&&heroe.x>1380);
+assert(!JSON.stringify(foto()).includes(jugador));
+extras.length=0;perfil=4;iniciar(0);disparar();assert(!nubes.length);
+Object.assign(vecinos[0],{x:289,y:499});paso(1);assert(impactos===1);
+perfil=0;iniciar(0);
+console.log('OK policía, cárcel, operaciones, clic izquierdo, cadencia, menús, nombres, privacidad, ratón escalado, F, teclado, Calabú, música, destellos, voces, controles, viento, rutas, cobertura, esquiva, puertas, cuatro salas, tres caídas, reintento, victoria, reinicio, guías y tiempos por sala, persecución, calma, mordida, salida segura, colisiones mutuas, charco fijo, radio, escudo, limpieza y audio simulado');
 `);
 global.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
 const controles={canvas,'#inicio':{},'#aviso':{},'#nombre':{focus(){},blur(){}},form:{}};

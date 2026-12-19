@@ -1,18 +1,18 @@
 const crearVecinos=lista=>lista.map(([x,y],tipo)=>({x,y,tipo,d:0,rumbo:tipo%4,cambio:1+Math.random(),dir:1,enojo:false,objetivo:null,toques:0,caza:false,alerta:0,recalcular:0,pasos:[],mordida:0}));
 const vecinos=crearVecinos(inicio);
-const heroe={x:245,y:499,dir:1,d:0,escudo:0};
+let heroe={x:245,y:499,dir:1,d:0,escudo:0};
 const rumbos=[[1,0],[0,1],[-1,0],[0,-1]];
 let dx=0,dy=-1;
 function libre(x,y,r){
- return x>=30+r&&x<=970-r&&y>=110+r&&y<=900-r&&
+ return x>=30+r&&x<=1530-r&&y>=110+r&&y<=900-r&&
  !muebles.some(([a,b,w,h])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+h+r);
 }
 // Todos conservan su espacio al caer. Solo la planificación de una persecución
 // puede apuntar al centro del niño, el desplazamiento real nunca lo invade.
-const separacion=48;
+const separacion=43.2;
 function bloqueador(p,x,y,objetivo){
- const invade=q=>q!==p&&q!==objetivo&&(x-q.x)**2+(y-q.y)**2<separacion**2;
- return invade(heroe)?heroe:vecinos.find(invade);
+ const invade=q=>!q.reto&&q!==p&&q!==objetivo&&(x-q.x)**2+(y-q.y)**2<separacion**2;
+ return equipo().find(invade)||vecinos.find(invade);
 }
 function transitable(p,x,y,objetivo){
  return libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
@@ -39,15 +39,17 @@ function mover(p,u,v){
 const distancia=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let ventiladores=[];
 function colocar(sitios){
- muebles=[datos.muebles,datos.Arcade,datos.Taller][sala].slice();
+ muebles=sala===3?feria.slice():[datos.muebles,datos.Arcade,datos.Taller][sala].map(([x,y,w,h],i)=>
+  sala===2&&i===0?[x,y,w,h]:[x+w*.05,y+h*.05,w*.9,h*.9]).concat(ala);
+ muebles.push([1380,110,150,120]);
  ventiladores=sitios.map(([x,y,dir])=>{
-  muebles.push([x-26,y-26,52,52]);
+  muebles.push([x-23.4,y-23.4,46.8,46.8]);
   return {x,y,dir,activo:true,angulo:0,visitante:null,largo:322};
  });
  // La corriente se corta al llegar al primer mueble o pared.
  for(const f of ventiladores){
-  for(let d=27;d<=348;d+=3){
-   if(!libre(f.x+f.dir*d,f.y,0)){f.largo=d-26;break}
+  for(let d=24;d<=348;d+=3){
+   if(!libre(f.x+f.dir*d,f.y,0)){f.largo=d-23.4;break}
   }
  }
 }
@@ -64,7 +66,7 @@ function cercano(p){
 }
 const cerca=(p,f= cercano(p))=>distancia(p,f)<=78;
 function tocar(p,fan=cercano(p)){
- if(p.d||!cerca(p,fan))return;
+ if(p.reto||p.d||!cerca(p,fan))return;
  fan.activo=!fan.activo;
  fan.visitante=null;
  eructo();
@@ -80,7 +82,7 @@ function ruta(p,destino=cercano(p),radio=62){
    return camino;
   }
   for(const [u,v] of rumbos){
-   const x=a.x+u*16,y=a.y+v*16,k=Math.round(x)+1000*Math.round(y);
+   const x=a.x+u*16,y=a.y+v*16,k=Math.round(x)+1600*Math.round(y);
    if(!vistos.has(k)&&transitable(p,x,y,destino)&&transitable(p,x-u*8,y-v*8,destino)){
     vistos.add(k);cola.push({x,y,padre:a});
    }
@@ -130,7 +132,7 @@ function caminar(p,dt){
 function desplazar(n,dt){
  let fuerza=0;
  for(const f of ventiladores){
-  const x=(n.x-f.x)*f.dir-26,y=n.y-f.y;
+  const x=(n.x-f.x)*f.dir-23.4,y=n.y-f.y;
   if(f.activo&&x>0&&x<f.largo&&Math.abs(y)<33)
    fuerza+=f.dir*Math.cos(Math.PI*y/66);
  }
@@ -174,16 +176,19 @@ function peste(dt){
  if(!c.radio)tono([150,350,80],'triangle',.19,.42);
  const anterior=c.radio;
  c.radio=radioPeste*Math.min(1,(c.edad-avisoPeste)/expansion);
- const d=distancia(c,heroe);
- if(!c.tocado&&d>=anterior&&d<=c.radio){
-  c.tocado=true;tumbar(2);
+ c.afectados??=[];
+ for(const q of equipo()){
+  const d=distancia(c,q);
+  if(!c.afectados.includes(q.numero)&&d>=anterior&&d<=c.radio){
+   c.afectados.push(q.numero);conJugador(q,()=>tumbar(2));
+  }
  }
  if(c.radio>=radioPeste){
   charco=null;proximoCharco=t+10+Math.random()*6;
  }
 }
 function tumbar(duracion=datos.CaidaNino){
- if(heroe.d||heroe.escudo||modo!=='juego')return;
+ if(heroe.reto||heroe.d||heroe.escudo||modo!=='juego')return;
  patin=null;heroe.d=heroe.duracion=duracion;sonido(false);
  if(++caidas>=3)modo='reintento';
 }
@@ -203,12 +208,12 @@ function entrada(dt){
  const y=[211,157,265].find(y=>transitable(null,717,y));
  if(!y)return;
  pendientes--;anuncio=0;destellar();
- jefe={x:717,y,tipo:6,dir:-1,d:0,pasos:[],recalcular:0,entrada:.4,alerta:.55,brillo:t};
+ jefe={jefe:true,agente:++turno%2===0&&!policia(heroe),x:717,y,tipo:6,dir:-1,d:0,pasos:[],recalcular:0,entrada:.4,alerta:.55,brillo:t};
  vecinos.push(jefe);
 }
-function huir(){
- vecinos.splice(vecinos.indexOf(jefe),1);
- pararMusica();premiar(jefe);jefe=null;
+function huir(p=jefe){
+ vecinos.splice(vecinos.indexOf(p),1);
+ premiar(p);jefe=jefes()[0]||null;if(!jefe)pararMusica();
  if(modo==='victoria')pendientes=0;
  tono([600,900,1300],'sine',.15,.27);
 }
@@ -218,9 +223,10 @@ function perseguir(p,dt){
 
   return;
  }
- if(heroe.d||heroe.escudo)return;
+ if(heroe.d||heroe.escudo||heroe.reto)return;
  if(distancia(p,heroe)<=separacion+2){
-  if(p===jefe){p.pasos=[];p.recalcular=0}
+  if(p.agente){encerrar(heroe);huir(p);return}
+  if(p.jefe){p.pasos=[];p.recalcular=0}
   else {calmar(p);p.mordida=t+.85}
   tumbar();return;
  }
@@ -231,7 +237,7 @@ function perseguir(p,dt){
  }
  const a=p.pasos.at(-1);
  if(!a)return;
- const l=distancia(a,p),s=(p===jefe?182:153)*dt,k=Math.min(1,s/l);
+ const l=distancia(a,p),s=(p.jefe?182:153)*dt,k=Math.min(1,s/l);
  if(!mover(p,(a.x-p.x)*k,(a.y-p.y)*k)){p.pasos=[];return}
  if(l<=s)p.pasos.pop();
 }
@@ -262,14 +268,15 @@ function resbalar(x,y){
  if(!rastro)return;
  const pisa=rastro.tiles.some(c=>Math.abs(c.x-heroe.x)<=15&&Math.abs(c.y-heroe.y)<=15);
  const u=heroe.x-x,v=heroe.y-y,l=Math.hypot(u,v);
- if(pisa&&!rastro.encima&&!patin&&l>.0001){
+ rastro.pisadas??={};
+ if(pisa&&!rastro.pisadas[heroe.numero]&&!patin&&l>.0001){
   patin={u:u/l,v:v/l,fin:t+1};
   tono([420,740,185],'sine',.1,.31);
  }
- rastro.encima=pisa;
+ rastro.pisadas[heroe.numero]=pisa;
 }
 function orientar(){
- if(heroe.d||patin)return 0;
+ if(heroe.d||heroe.reto||patin)return 0;
  const pulsa=(a,b)=>teclas.has(a)||teclas.has(b);
  const u=pulsa('ArrowRight','KeyD')-pulsa('ArrowLeft','KeyA');
  const v=pulsa('ArrowDown','KeyS')-pulsa('ArrowUp','KeyW');
@@ -298,7 +305,7 @@ function eructosTaller(){
   if(t>=hipo.fin){
    if(!hipo.sono){
     hipo.sono=true;eructo();
-    if(distancia(hipo.p,heroe)<=alcanceHipo)tumbar();
+    for(const q of equipo())if(distancia(hipo.p,q)<=alcanceHipo)conJugador(q,()=>tumbar());
    }
    if(t>hipo.fin+.32){hipo=null;proximoHipo=t+10+Math.random()*6}
   }
@@ -316,10 +323,15 @@ function avanzar(dt){
  t+=dt;
  if(modo==='victoria'||modo==='reintento')return;
  for(const fan of ventiladores)if(fan.activo)fan.angulo+=dt*6;
+ if(modo==='juego'&&impactos>=meta()){
+  if(!equipo().some(p=>p.reto))completar();
+  return;
+ }
+ if(heroe.reto&&equipo().length===1)return;
  if(heroe.d){
   heroe.d=Math.max(0,heroe.d-dt);
   if(!heroe.d)heroe.escudo=2;
- }else{
+ }else if(!heroe.reto){
   heroe.escudo=Math.max(0,heroe.escudo-dt);
   const x=heroe.x,y=heroe.y;
   if(patin&&t>=patin.fin)patin=null;
@@ -334,14 +346,21 @@ function avanzar(dt){
   espera-=dt;
   if(teclas.has('Space'))disparar();
  }
- if(modo==='puerta'&&heroe.x>=938&&Math.abs(heroe.y-722)<58){iniciar(sala+1);return}
+ moverInvitados(dt);
+ for(const p of equipo())agenteHumano(p);
+ if(modo==='puerta'&&equipo().some(p=>!p.reto&&p.x>=1498&&Math.abs(p.y-722)<58)){iniciar(sala+1);return}
+ doble(dt);
  entrada(dt);
- for(const p of vecinos){
-  if(p===jefe){
-   if(p.entrada>0)p.entrada=Math.max(0,p.entrada-dt);
-   else perseguir(p,dt);
-   if(modo==='reintento')return;
-   continue;
+ for(const p of [...vecinos]){
+  if(modo==='juego'&&(p.jefe||p.caza||p.enojo)){
+   const objetivo=masCercano(p);
+   if(!objetivo)continue;
+   conJugador(objetivo,()=>{
+    if(p.jefe){if(p.entrada>0)p.entrada=Math.max(0,p.entrada-dt);else rival(p,dt)}
+    else if(!p.d&&p.caza)perseguir(p,dt);
+    else if(!p.d&&p.enojo&&!vecinos.some(q=>q.objetivo)&&!nubes.some(n=>n.rival))apuntar(p);
+   });
+   if(p.jefe||(!p.d&&p.caza)||modo==='reintento')continue;
   }
   if(p.d>0){
    p.d=Math.max(0,p.d-dt);
@@ -350,8 +369,7 @@ function avanzar(dt){
   }
   if(hipo?.p===p)continue;
   if(charco?.p===p&&charco.edad<.42)continue;
-  if(p.caza){perseguir(p,dt);if(modo=== 'reintento')return;continue}
-  if(p.enojo&&!vecinos.some(q=>q.objetivo)&&!nubes.some(n=>n.rival))apuntar(p);
+  if(p.caza)continue;
   if(p.objetivo){
    p.aviso-=dt;
    if(p.aviso<=0){nubes.push(p.objetivo);p.objetivo=null;sonido(false)}
@@ -361,16 +379,17 @@ function avanzar(dt){
   const n=nubes[i];
   if(!desplazar(n,dt)){nubes.splice(i,1);continue}
   if(n.rival){
-   if(distancia(heroe,n)<28){
-    tumbar();if(modo==='reintento')return;
+   const victima=equipo().find(q=>!q.reto&&distancia(q,n)<28);
+   if(victima){
+    conJugador(victima,()=>tumbar());if(modo==='reintento')return;
     nubes.splice(i,1);
    }
    continue;
   }
   const p=vecinos.find(p=>!p.d&&!p.entrada&&distancia(p,n)<33);
   if(p){
-   if(p===jefe){
-    nubes.splice(i,1);huir();
+   if(p.jefe){
+    nubes.splice(i,1);huir(p);
     if(modo==='victoria')return;
     continue;
    }

@@ -86,6 +86,9 @@ class Dibujo
         for(int i=0;i<Juego.Muebles.Length;i++){
             var m=Juego.Muebles[i];
             int x=m[0],y=m[1],w=m[2],h=m[3];
+            var estado=g.Save();
+            g.TranslateTransform((x+w/2f)*.1f,(y+h/2f)*.1f);
+            g.ScaleTransform(.9f,.9f);
             Caja(x,y+6,w,h,0x92555a,8,3);
             if(i<6){
                 Caja(x,y,w,h,0xf18d68,5,3);
@@ -124,6 +127,7 @@ class Dibujo
                 for(int j=0;j<6;j++)Ovalo(x+27+18*MathF.Cos(j*1.047f),y+27+18*MathF.Sin(j*1.047f),13,14,Verde,2);
                 Ovalo(x+27,y+27,14,14,0xaadb65,2);
             }
+            g.Restore(estado);
         }
     }
     void Juegos()
@@ -148,6 +152,9 @@ class Dibujo
         for(int i=0;i<Juego.Arcade.Length;i++){
             var m=Juego.Arcade[i];
             int x=m[0],y=m[1],w=m[2],h=m[3],c=colores[i%4];
+            var estado=g.Save();
+            g.TranslateTransform((x+w/2f)*.1f,(y+h/2f)*.1f);
+            g.ScaleTransform(.9f,.9f);
             Caja(x,y+9,w,h,Tinta,13);
             if(i<3){
                 Caja(x,y,w,h,c,12,4);
@@ -170,6 +177,7 @@ class Dibujo
                 for(int j=1;j<=3;j++)
                     Estrella(x+(w>h?w*j/4:w/2),y+(w>h?h/2:h*j/4),16);
             }
+            g.Restore(estado);
         }
     }
     void Taller()
@@ -199,6 +207,9 @@ class Dibujo
         for(int i=1;i<Juego.Taller.Length;i++){
             var m=Juego.Taller[i];
             int x=m[0],y=m[1],w=m[2],h=m[3];
+            var estado=g.Save();
+            g.TranslateTransform((x+w/2f)*.1f,(y+h/2f)*.1f);
+            g.ScaleTransform(.9f,.9f);
             Caja(x,y+8,w,h,0x714566,11,4);
             if(i==5||i==7){
                 Caja(x,y,w,h,tonos[i%4],10,4);
@@ -206,7 +217,7 @@ class Dibujo
                 Caja(x,y+h/2-11,w,22,Sol,0,2);
                 foreach(int a in new[]{-1,1})Ovalo(x+w/2+15*a,y+h/2,17,12,Sol,3);
                 Ovalo(x+w/2,y+h/2,9,9,0xfe8e42,2);
-                continue;
+                g.Restore(estado);continue;
             }
             int n=Math.Max(w,h)>180?3:2;
             for(int j=0;j<n;j++){
@@ -216,6 +227,7 @@ class Dibujo
                 Caja(a+7,b+7,l-14,k-14,Blanco,7,2);
                 Texto("ABC"[(i+j)%3].ToString(),a+l/2,b+k/2,32,tonos[(i+j)%4]);
             }
+            g.Restore(estado);
         }
     }
     void Personaje(int tipo,int paso,bool dormido)

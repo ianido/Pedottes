@@ -29,13 +29,30 @@ const pedos=[
  [139,81,120,63,98,55,89,45,58,38],[80,53,88,69,110,91,156,127,211],
  [184,170,105,137,89,100,59],[68,68,112,70,110,66,107,44,51,36]
 ];
+const clips=[];
+function grabacion(i){
+ if(!audio?.decodeAudioData||mudo||!bus)return false;
+ if(!clips[i]){
+  clips[i]=audio.decodeAudioData(Uint8Array.from(atob(datos.sonidos[i]),c=>c.charCodeAt(0)).buffer).catch(()=>null);
+ }
+ const salida=bus;
+ clips[i].then(b=>{
+  if(!b||mudo||bus!==salida)return;
+  const fuente=audio.createBufferSource(),v=audio.createGain();
+  fuente.buffer=b;fuente.playbackRate.value=.9+Math.random()*.35;
+  v.gain.value=.45;fuente.connect(v).connect(salida);fuente.start();
+ });
+ return true;
+}
 function sonido(acierto){
+ if(!acierto&&grabacion(0))return;
  if(acierto)return tono([550,720,930,1100],'sine',.15,.29);
  ultimoPedo=(ultimoPedo+1+Math.floor(Math.random()*3))%4;
  tono(pedos[ultimoPedo],ultimoPedo%2?'triangle':'sawtooth',ultimoPedo%2?.17:.075,.25+.048*ultimoPedo);
 }
 let variante=0;
 function eructo(){
+ if(grabacion(1))return;
  variante=(variante+1)%4;
  if(variante===1){
   tono([110,132,196,131,87,66,80,51],'sawtooth',.075,.46);
@@ -127,7 +144,7 @@ function velo(){
  const edad=t-ultimoDestello;
  if(reducido?.matches||edad>=.32||modo!=='juego')return;
  g.save();g.globalAlpha=.14*Math.sin(Math.PI*edad/.32);
- g.fillStyle='#ff8657';g.fillRect(30,110,940,790);g.restore();
+ g.fillStyle='#ff8657';g.fillRect(30,110,1500,790);g.restore();
 }
 function avisar(p){
  p.brillo=t;destellar();
@@ -155,10 +172,10 @@ function puertaJefe(){
  barra(731,128,36,166,tinta);
  barra(737,134,24,154,abierto?'#ffba46':'#aa6e44');
  if(anuncio)etiqueta('¡VIENE CALABÚ!',812,332,211,'#ffe66c');
- if(jefe)etiqueta('¡Lánzale una nube!',832,332,222,'#caff6c');
+ if(jefe)etiqueta(jefe.agente?'¡Cuidado, policía!':'¡Lánzale una nube!',832,332,222,'#caff6c');
  if(modo==='juego'&&(jefe||anuncio)&&!reducido?.matches){
   g.save();g.globalAlpha=.12+.42*Math.max(0,Math.cos(t*1.65))**2;
-  g.lineWidth=14;g.strokeStyle='#ff9b32';g.strokeRect(22,101,956,806);g.restore();
+  g.lineWidth=14;g.strokeStyle='#ff9b32';g.strokeRect(22,101,1516,806);g.restore();
  }
 }
 function calabu(p){
@@ -196,18 +213,23 @@ function iniciar(n){
  Object.assign(heroe,{x:n?525:245,y:n?808:499,d:0,escudo:0,dir:1});
 
  distribuir();
- vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos][n]));
+ vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos,finalistas][n]));
+ prepararEquipo();
  voz?.cancel();ultimaVoz=-5;
 }
 function premiar(p){
- if(sala===2&&p!==jefe){
+ if(impactos>=meta())return;
+ if(sala>=2&&!p?.jefe){
   puntos+=Premio;
-  if(p.tipo<3&&++personas%2===0)pendientes++;
+  if(sala===2&&p.tipo<3&&++personas%2===0)pendientes++;
   sonido(true);return;
  }
  impactos++;puntos+=Premio;
  if(impactos<meta()){sonido(true);return}
- limpiarRastro();hipo=null;charco=null;modo=sala===2?'victoria':'puerta';fiesta=t;aplausos();
+ if(!equipo().some(q=>q.reto))completar();
+}
+function completar(){
+ limpiarRastro();hipo=null;charco=null;modo=sala===3?'victoria':'puerta';fiesta=t;aplausos();
  nubes.length=0;
  for(const p of vecinos){p.objetivo=null;p.enojo=false;calmar(p);p.mordida=0}
 }
@@ -216,15 +238,15 @@ function barra(x,y,w,h,color,r=9){
 }
 function tablero(){
  texto('PEDOTTES!',120,31,33,'#ffda43');
- texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER'][sala],120,68,19);
+ texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER','4 • LA FERIA'][sala],120,68,19);
  const abierta=modo==='puerta';
- if(sala===2){
-  texto('Espanta a Calabú   '+impactos+' / 3',430,23,21,'#ffe372');
-  texto('Personas  '+(personas%2)+' / 2   •   En espera  '+pendientes,430,49,16);
+ if(sala>=2){
+  texto((sala===2?'Supera 3 encuentros   ':'Espanta a los jefes   ')+impactos+' / '+meta(),430,23,21,'#ffe372');
+  texto(sala===3?'¡Cuidado con las nubes rosas!':'Personas  '+(personas%2)+' / 2   •   En espera  '+pendientes,430,49,16);
  }else texto(abierta?'¡Cruza la puerta verde!':('Travesuras  '+impactos+' / '+meta()+' impactos'),430,28,21,abierta?'#99ffae':'white');
  for(let i=0;i<meta();i++){
   const a=344/meta();
-  barra(258+a*i,sala===2?67:51,a-5,sala===2?11:22,i<impactos?'#b2f553':'#69577c',6);
+  barra(258+a*i,sala>=2?67:51,a-5,sala>=2?11:22,i<impactos?'#b2f553':'#69577c',6);
  }
  texto('VIDAS',681,24,17,'#ffd868');
  for(let i=0;i<3;i++)texto('♥',650+31*i,58,30,i<3-caidas?'#ff6886':'#665475');
@@ -233,7 +255,8 @@ function tablero(){
   texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,18);
  }
  if(sala===2)puertaJefe();
- else{
+ if(sala<3){
+  g.save();g.translate(560,0);
   barra(912,656,76,132,tinta);
   barra(919,663,69,118,abierta?'#6df994':'#b88164');
   if(abierta){
@@ -243,22 +266,23 @@ function tablero(){
    barra(936,699,29,34,tinta,14);barra(941,705,19,22,'#b88164');
    barra(931,716,39,28,'#ffdc4c',5);circulo(950,728,4,tinta);
   }
+  g.restore();
  }
 }
 function final(){
  if(modo==='victoria'||modo==='reintento'){
   const victoria=modo==='victoria';
-  g.fillStyle='#1a102a99';g.fillRect(0,0,1000,1000);
-  barra(150,319,700,360,'#ffcd47',42);barra(158,327,684,344,tinta,36);
+  g.fillStyle='#1a102a99';g.fillRect(0,0,1560,1000);
+  g.save();g.translate(280,0);barra(150,319,700,360,'#ffcd47',42);barra(158,327,684,344,tinta,36);
   texto(victoria?'¡Lo lograste!':'¡Buen intento!',500,405,55,'#ffdc59');
-  texto(victoria?'Tres salas completas • '+puntos+' puntos':'¡Otra oportunidad en la sala '+(sala+1)+'!',500,490,29);
+  texto(victoria?'Cuatro salas completas • '+puntos+' puntos':'¡Otra oportunidad en la sala '+(sala+1)+'!',500,490,29);
   barra(255,552,490,68,'#b7fa79',24);
-  texto(victoria?'ENTER   Volver a jugar':'ENTER   Reintentar sala',500,587,27,tinta);
+  texto(invitado&&!victoria?'Espera al anfitrión':victoria?'ENTER   Volver a jugar':'ENTER   Reintentar sala',500,587,27,tinta);g.restore();
  }
  const edad=t-fiesta;
  if(edad<3)for(let i=0;i<155;i++){
   const y=edad*(405+i%8*26)-i%17*37;
-  g.save();g.translate((i*151)%1000+22*Math.sin(i+edad*5),y);g.rotate(edad*6+i);
+  g.save();g.translate((i*151)%1560+22*Math.sin(i+edad*5),y);g.rotate(edad*6+i);
   g.fillStyle=['#fc6d97','#ffda30','#62f8cd','#afa0ff'][i%4];g.fillRect(-5,-9,10,18);g.restore();
  }
 }
