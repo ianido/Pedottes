@@ -196,7 +196,7 @@ function controles(dt){
  if(modo!=='juego'&&modo!=='puerta'&&modo!=='mini')return;
  if(heroe.wc||heroe.d||heroe.reto||heroe.patin||competitivo&&!extras.length)return;
  const l=Math.min(1500,orientar());
- if(teclas.has('Space'))disparar();
+ procesarDisparo();
  const ahora=performance.now(),anterior=movimientos.at(-1);
  if(!!l!==andando||l&&(!anterior||ahora-ultimoEnvio>=32||Math.abs(dx-anterior.u)+Math.abs(dy-anterior.v)>.25)){
   andando=!!l;ultimoEnvio=ahora;

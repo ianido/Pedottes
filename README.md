@@ -1,12 +1,20 @@
 # Pedottes
 
-Juego de navegador en español para computadora. [Jugar en línea](https://pedottes.vercel.app/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
+Juego de navegador en español para computadora y teléfono. [Jugar en línea](https://pedottes.vercel.app/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
 
 Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.2.4
+## Versión 2.3.0
+
+En teléfono, gira a horizontal y pulsa **¡A jugar!**. Si el navegador lo permite, se abrirá a pantalla completa. El botón ⛶ permite volver a solicitarla. Para jugar con alguien en computadora, creen una partida y usen el mismo código de cinco cifras. Mantengan el juego en primer plano, especialmente en el dispositivo anfitrión.
+
+- Arrastra el mando izquierdo para moverte y el derecho para disparar en otra dirección. Suelta cada uno para detener su acción.
+- En **Auto**, toca o mantén el centro del mando derecho. Prioriza rivales visibles en competitivo, luego vecinos y jefes. En **Manual** el centro dispara hacia donde miras. Arrastrar siempre permite apuntar a mano. La elección se guarda en el dispositivo.
+- Acércate a un ventilador, al baño o al cofre para usar el botón contextual. Con cinco cargas pulsa **★ Súper**. Responde con el teclado numérico y confirma con ✓.
+- Al terminar la sala, toca el botón verde cuando se habilite. En multijugador avanza el anfitrión.
+
 
 Pulsa **Cómo jugar** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
 
@@ -113,6 +121,7 @@ Abre **Pedottes.csproj** en Visual Studio en Windows. El proyecto C# genera la p
 | Dibujo.cs | Fondos y personajes dibujados con System.Drawing |
 | Generar.cs | Generador que integra gráficos, configuración y scripts en el HTML |
 | plantilla.html | Estructura, controles y dibujo en canvas |
+| movil.js y movil.css | Joysticks táctiles, asistencia, teclado numérico y pantalla completa |
 | inicio.js e inicio.css | Portada, selección por tarjetas y récords |
 | reglas.js | Movimiento, colisiones, enemigos y mecánicas de cada sala |
 | fiesta.js | Audio, avisos, puntuación y progresión |

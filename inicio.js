@@ -50,7 +50,7 @@ function montarInicio(){
  ajustar();window.addEventListener('resize',ajustar);
  elemento('casa').innerHTML=park()+'<div class="bHome"><h1>PEDOTTES!</h1><div class="group">'+img(5,119)+img(2,220)+img(0,254)+img(1,213)+img(4,126)+'</div><button class="ribbon" id="marcaPortada">'+icon('cup',38)+'<span></span></button><div class="sign"><h2>¿Cómo quieres jugar?</h2>'+
  keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div>'+
- '<footer id="version">Hecho por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.2.4</span></footer></div>';
+ '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.3.0</span></footer></div>';
  for(const id of ['solo','multi'])elemento(id).onclick=()=>{
   elemento('tipo').value=id;etapaMenu=0;opciones();abrirMenu(false);mostrarPaso();
  };
@@ -86,7 +86,8 @@ function mostrarPaso(){
   b.innerHTML=art(dibujo,114)+'<b>'+etiqueta+'</b><small>'+info+'</small>';
   b.onclick=()=>{elemento(id).value=valor;mostrarPaso()};grupo.append(b);
  }
- if(id==='codigo')elemento('codigo').focus();
+ if(tactil){campo.blur();elemento('codigo').blur()}
+ else if(id==='codigo')elemento('codigo').focus();
  else if(id==='personajes')campo.focus();
  else grupo.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }

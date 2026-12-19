@@ -336,6 +336,11 @@ function resbalar(x,y){
 }
 function orientar(){
  if(heroe.wc||heroe.d||heroe.reto||patin)return 0;
+ if(marcha.u||marcha.v){
+  dx=marcha.u;dy=marcha.v;
+  if(Math.abs(dx)>.02)heroe.dir=Math.sign(dx);
+  return Infinity;
+ }
  const pulsa=(a,b)=>teclas.has(a)||teclas.has(b);
  const u=pulsa('ArrowRight','KeyD')-pulsa('ArrowLeft','KeyA');
  const v=pulsa('ArrowDown','KeyS')-pulsa('ArrowUp','KeyW');
@@ -469,7 +474,7 @@ function avanzar(dt){
   }
   resbalar(x,y);
   espera-=dt;
-  if(teclas.has('Space'))disparar();
+  procesarDisparo();
  }
  moverInvitados(dt);
  if(activo(2))deslizar();

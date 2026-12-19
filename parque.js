@@ -81,7 +81,7 @@ function dibujarResumen(){
   return;
  }
  barra(389,735,782,62,'#acf473',22);
- texto(!fin?'Ir a la sala '+(sala+2)+'   •   Clic o Enter':modo==='reintento'?'ENTER   Reintentar sala':'ENTER   Volver al inicio',780,767,26,tinta);
+ texto(tactil?(!fin?'Ir a la sala '+(sala+2):modo==='reintento'?'Reintentar sala':'Volver al inicio'):!fin?'Ir a la sala '+(sala+2)+'   •   Clic o Enter':modo==='reintento'?'ENTER   Reintentar sala':'ENTER   Volver al inicio',780,767,26,tinta);
 }
 const entradas=[];
 function avisarEntrada(p){

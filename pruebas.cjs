@@ -923,6 +923,33 @@ console.log('OK tres jugadores, llegada a un ventilador bloqueado, ruta agotada 
  assert.equal(fondoFeria,null);assert.equal(escala,1);
  console.log('OK feria con tres jugadores, dos rutas independientes, fondo reutilizado, puntero y resolución al cambiar de sala');
 }
+{
+ perfil=0;iniciar(0);vecinos.length=0;colocar([]);
+ const simular=m=>{
+  m.el={firstElementChild:{style:{}},classList:{add(){},remove(){}},
+   getBoundingClientRect:()=>({left:0,top:0,width:100,height:100}),setPointerCapture(){}};
+  montarPalanca(m);
+  return m.el;
+ };
+ const izq=simular(marcha),der=simular(miraMovil);
+ const dedo=(pointerId,clientX,clientY)=>({pointerId,clientX,clientY,button:0,preventDefault(){}});
+ Object.assign(heroe,{x:245,y:330,escudo:0});
+ extras.splice(0,extras.length,{numero:2,x:120,y:330});
+ vecinos.push({x:245,y:404});
+ izq.onpointerdown(dedo(1,80,50));der.onpointerdown(dedo(2,50,20));
+ assert.equal(orientar(),Infinity);assert.equal(dx,1);
+ procesarDisparo();assert.equal(nubes.at(-1).v,-1);
+ der.onpointercancel(dedo(2));assert.equal(miraMovil.dedo,null);
+ assert.equal(marcha.dedo,1);izq.onpointerup(dedo(1));assert.equal(orientar(),0);
+ der.onpointerdown(dedo(3,50,50));assert.equal(tiroTactil().u,-1);
+ competitivo=false;assert.equal(tiroTactil().v,1);
+ competitivo=true;extras[0].escudo=1;assert.equal(tiroTactil().v,1);
+ extras[0].escudo=0;muebles.push([185,300,14,60]);assert.equal(tiroTactil().v,1);
+ asistencia=false;assert.equal(tiroTactil().u,1);
+ espera=0;der.onpointerup(dedo(3));assert.equal(nubes.at(-1).u,1);
+ assert.equal(miraMovil.dedo,null);
+ console.log('OK dos dedos, disparo independiente, cancelación, asistencia, manual, aliados, escudos y cobertura');
+}
 console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');

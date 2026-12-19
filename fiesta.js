@@ -444,7 +444,7 @@ function tablero(){
  texto('♥ × '+heroe.vidas,681,58,28,'#ff7997');
  texto(puntos,822,33,32);texto('PUNTOS',822,68,15,'#ffdf78');
  }
- for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Usar'],[869,'M','Sonido'],[993,'R','Reiniciar audio']]){
+ if(!tactil)for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Usar'],[869,'M','Sonido'],[993,'R','Reiniciar audio']]){
   texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,x===993?15:18);
  }
  if(sala===2)puertaJefe();

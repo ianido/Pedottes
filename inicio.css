@@ -30,7 +30,7 @@ svg{display:block}
 .group{position:absolute;left:58px;bottom:173px;display:flex;align-items:end;filter:drop-shadow(0 10px 0 #23432f36)}
 .group img+img{margin-left:-33px}
 .group img:nth-child(3){z-index:2}
-.sign{position:absolute;top:96px;right:82px;width:467px;padding:30px;background:#fff8df;border-radius:40px;border:5px solid #293353;box-shadow:0 10px #293353, inset 0 -10px #f2d399}
+.sign{position:absolute;top:62px;right:82px;width:467px;padding:30px;background:#fff8df;border-radius:40px;border:5px solid #293353;box-shadow:0 10px #293353, inset 0 -10px #f2d399}
 .sign h2{font-size:33px;margin:6px 0 25px}
 .road{display:flex;text-align:left;gap:19px;align-items:center;width:100%;height:104px;border-radius:22px;background:var(--c);border:3px solid #243653;box-shadow:0 5px #243653,inset 0 5px #ffffff78;margin-bottom:19px;padding:10px 15px}
 .road b{font-size:24px}
@@ -109,10 +109,10 @@ input{padding:12px 18px;background:#fff;color:#241839;width:100%;border-radius:1
 .tabs button{padding:9px 11px;font-size:17px;border-radius:12px;background:#eedfb9}
 .tabs button[aria-pressed=true]{color:white;background:#283856}
 #publicar{width:19px;height:19px;vertical-align:middle}
-#version{position:absolute;bottom:17px;left:127px;width:505px;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:22px;background:#263a59;color:white;font-size:17px}
-#version a{padding:10px 2px;color:#ffe270;text-underline-offset:3px}
-#version a:hover,#version a:focus-visible{color:white}
-#version span{border-left:2px solid #ffffff55;padding-left:16px;color:#ccf3ff;font-size:16px}
+#version{position:absolute;bottom:12px;right:44px;display:flex;align-items:center;gap:14px;color:#243653;font-size:17px}
+#version a{padding:8px 2px;color:inherit;text-underline-offset:3px}
+#version a:hover,#version a:focus-visible{color:#591557}
+#version span{font-size:17px}
 #retroceso{min-width:150px}
 #esperaRed{padding:60px}
 }

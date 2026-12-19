@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>¡Pedottes!</title>
 <style>
 body{margin:0;display:grid;place-items:center;height:100vh;background:#241d34}
@@ -32,10 +33,24 @@ canvas{width:min(100vw,156vh);display:block}
 #poderes div{background:#543b68;border-radius:16px;padding:12px}
 #poderes b{display:block}
 #manual kbd{color:#a4f7ff;font:bold 1em 'Segoe UI',sans-serif}
+/*MOVIL_CSS*/
 </style>
 <div id="juego">
 <canvas width="1560" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
 <button id="salir" type="button" hidden title="Salir de la partida (Esc)">Salir ↗</button>
+</div>
+<div id="girar" hidden><b>↻</b>¡Gira el teléfono para jugar!<small>Usa los dos pulgares en horizontal</small></div>
+<div id="mandos" hidden>
+ <div id="andar" class="palanca" aria-label="Mover"><b>✥</b><span>Mover</span></div>
+ <div id="lanzador" class="palanca" aria-label="Apuntar y disparar"><b>◎</b><span>Disparar</span></div>
+ <button id="usar" hidden>Usar</button><button id="superTiro" hidden>★ Súper</button>
+ <div id="ajustesTactiles">
+  <button id="asistencia" aria-pressed="true">◎ Auto</button>
+  <button id="musicaTactil" aria-label="Música">♫</button>
+  <button id="audioTactil" aria-label="Sonido">🔊</button>
+  <button id="ampliar" aria-label="Pantalla completa">⛶</button>
+ </div>
+ <div id="numeros" hidden></div>
 </div>
 <dialog id="salida" aria-labelledby="preguntaSalida" aria-describedby="detalleSalida">
  <h2 id="preguntaSalida">¿Salir de la partida?</h2>
@@ -46,6 +61,7 @@ canvas{width:min(100vw,156vh);display:block}
 <header><h2 id="tituloManual">Reglas del juego</h2><button type="button" id="cerrarManual" autofocus>Volver ×</button></header>
 <h3>¿Cómo se juega?</h3>
 <p>Elige un personaje y un apodo. Muévete con <kbd>WASD</kbd> o <kbd>← ↑ ↓ →</kbd>. Apunta con el ratón y mantén <kbd>F</kbd> para seguirlo. Dispara con <kbd>clic izquierdo</kbd> o <kbd>Espacio</kbd>. ¡El sofá bloquea los tiros! Usa <kbd>E</kbd> junto al ventilador para curvar las nubes.</p>
+<p><b>En teléfono</b> · Gira el teléfono. Mueve el mando izquierdo y arrastra el derecho para apuntar y disparar. Con <b>Auto</b>, toca o mantén el centro para disparar al rival visible más cercano. En Manual disparas hacia donde miras. Usa los botones de acción al acercarte al baño, cofre o ventilador. ★ Súper activa el legendario. Puedes jugar con amigos en computadora usando el mismo código.</p>
 <h3>Once salas de travesuras</h3>
 <p><b>Casa y Arcade</b> · Consigue 6 y 8 impactos. Esquiva las respuestas y las mordidas. Las líneas amarillas resbalan y los charcos verdes explotan.<br>
 <b>Taller</b> · Cada dos personas derribadas llega un jefe. Supera 3 encuentros. Si te encierran, escribe la respuesta o el número de la opción y pulsa <kbd>Enter</kbd>.<br>
@@ -92,9 +108,9 @@ canvas{width:min(100vw,156vh);display:block}
    <div id="pasos" class="steps"></div>
    <h2 id="tituloPaso"></h2><small id="explica"></small>
    <div id="tarjetas" class="picks"></div>
-   <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
+   <input id="codigo" enterkeyhint="next" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
    <div id="personajes" hidden>
-    <input id="nombre" maxlength="16" required placeholder="Tu apodo" aria-label="Apodo" spellcheck="false" aria-describedby="aviso">
+    <input id="nombre" enterkeyhint="next" maxlength="16" required placeholder="Tu apodo" aria-label="Apodo" spellcheck="false" aria-describedby="aviso">
     <div id="equipo" class="picks avatars" aria-label="Personaje"></div>
     <div class="costume">
      <button type="button" id="anteriorTraje" aria-label="Disfraz anterior">‹</button>
@@ -131,7 +147,7 @@ function disparar(u=dx,v=dy){
 const botonSalir=document.querySelector('#salir'),dialogoSalida=document.querySelector('#salida');
 function solicitarSalida(){
  if(modo==='inicio'||dialogoSalida.open)return;
- teclas.clear();puntero.dentro=puntero.usar=false;
+ soltarMandos();teclas.clear();puntero.dentro=puntero.usar=false;
  if(invitado)enviar({mov:[0,0,0]});
  elemento('detalleSalida').textContent=!codigo?'Volverás al menú y perderás el progreso de esta partida.':
   invitado?'La partida continúa mientras decides. Si sales, los demás podrán seguir jugando.':
@@ -179,7 +195,7 @@ onkeydown=e=>{
  if(e.code==='KeyQ')invitado?enviar({especial:true}):legendario(heroe);
  if(e.code==='Space')disparar();};
 onkeyup=e=>teclas.delete(e.code);
-onblur=()=>{teclas.clear();puntero.dentro=puntero.usar=false};
+onblur=()=>{soltarMandos();teclas.clear();puntero.dentro=puntero.usar=false};
 function sobreSonido(e){
  const r=canvas.getBoundingClientRect();
  return Math.hypot((e.clientX-r.left)*1560/r.width-939,(e.clientY-r.top)*1000/r.height-46)<35;
@@ -199,12 +215,17 @@ canvas.onmousemove=actualizarPuntero;
 canvas.onclick=e=>{
  if(e.button!==0||modo==='inicio')return;
  if(sobreSonido(e)){silencio();return}
+ if(['victoria','derrota','reintento'].includes(modo)){
+  actualizarPuntero(e);
+  if(sobreAvance(puntero.x,puntero.y)){if(modo==='reintento')iniciar(sala);else salir()}
+  return;
+ }
  if(modo==='resumen'){
   actualizarPuntero(e);
   if(puedeAvanzar()&&sobreAvance(puntero.x,puntero.y))siguiente();
   return;
  }
- if(modo!=='juego'||heroe.d)return;
+ if(modo!=='juego'||heroe.d||heroe.reto||e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents)return;
  actualizarPuntero(e);
  if(!puntero.dentro)return;
  activar();
@@ -282,7 +303,7 @@ function alertas(){
   const cercaNino=f===cercano(heroe)&&cerca(heroe)&&!heroe.d;
   const abajo=heroe.y>f.y+22&&Math.abs(heroe.x-f.x)<100;
   const y=abajo?f.y-62:f.y+58;
-  etiqueta(activo(1)?'A TOPE':cercaNino?(f.activo?'E   APAGAR':'E   ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
+  etiqueta(activo(1)?'A TOPE':cercaNino?(tactil?'':'E   ')+(f.activo?'APAGAR':'ENCENDER'):(f.activo?'ENCENDIDO':'APAGADO'),
     f.x,y,142,cercaNino?'#ffec5a':f.activo?'#81fff3':'#ffcd9b');
  }
  for(const p of vecinos){
@@ -405,7 +426,7 @@ function pintar(){
   circulo(-7,-20,4,'white');g.restore();
  }
  if(patin)etiqueta("¡UY!",heroe.x,heroe.y<180?heroe.y+54:heroe.y-64,72,"#ffe512");
- salpicar();alertas(); if(heroe.d||heroe.reto)return; g.save();g.translate(heroe.x,heroe.y);g.rotate(Math.atan2(dy,dx));if(dy<0)g.translate(28,0);
+ salpicar();alertas(); if(heroe.d||heroe.reto)return; g.save();g.translate(heroe.x,heroe.y);const mira=tiroTactil();g.rotate(Math.atan2(mira.v,mira.u));if(mira.v<0)g.translate(28,0);
  g.beginPath();g.moveTo(51,0);g.lineTo(31,-13);g.lineTo(35,0);g.lineTo(31,13);g.closePath();
  g.fillStyle='#fff039';g.fill();g.lineWidth=3;g.strokeStyle=tinta;g.stroke();g.restore();
 }
@@ -414,6 +435,7 @@ let jugador='';
 const portada=document.querySelector('#inicio'),campo=document.querySelector('#nombre');
 const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
 const manual=elemento('manual');
+/*MOVIL*/
 /*INICIO_JS*/
 if(elemento('pantalla'))montarInicio();
 if(manual){
@@ -422,6 +444,7 @@ if(manual){
 }
 elegirPerfil();
 function pedirNombre(){
+ soltarMandos();if(tactil)mandos.hidden=true;
  tienda();
  if(dialogoSalida?.open)dialogoSalida.close();
  if(botonSalir)botonSalir.hidden=true;
@@ -439,7 +462,7 @@ formulario.onsubmit=e=>{
  }
  if(peer||!validarModo())return;
  iniciarMarca();jugador=nombre;campo.value='';campo.blur();portada.hidden=true;
- activar();comenzar();
+ if(tactil)ampliarPantalla();activar();comenzar();
 };
 campo.oninput=()=>avisoNombre.textContent='';
 pedirNombre();
@@ -478,6 +501,7 @@ function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
  if(modo==='inicio'){ajustarLienzo();probarVestuario();requestAnimationFrame(cuadro);return}
  botonSalir.hidden=false;
+ if(tactil)actualizarMandos();
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';

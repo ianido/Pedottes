@@ -259,15 +259,15 @@ function panel(){
    texto(respuesta||'?',780,567,31,'#ffda43');
   }else texto(q.a+(q.suma?' + ':' − ')+q.b+' = '+(respuesta||'?'),780,514,62,'#b2fa78');
   texto(errorReto,780,608,25,'#ffb994');
-  texto(q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,655,24);
+  texto(tactil?'Toca tu respuesta y pulsa ✓':q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,655,24);
   texto(q.cofre?'Al llegar a cero, el cofre se cierra sin premio.':'Al llegar a cero, sales sin perder vidas.',780,697,18,'#ffdc84');
  }
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1183,33,29,'#ffda43');
  texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+(extras.length?' jugadores':' jugador'):perfiles[perfil],1183,69,18);
- texto('B  ♫  '+(conMusica&&!mudo?'ON':'OFF'),1480,955,17,'#ffda43');
+ if(!tactil)texto('B  ♫  '+(conMusica&&!mudo?'ON':'OFF'),1480,955,17,'#ffda43');
  if(mundo?.aire&&modo==='juego'){if(poderDe(heroe))etiqueta(comidas[heroe.poder.tipo].nombre+' '+Math.ceil(heroe.poder.fin-t)+' s',1195,139,185,'#ffe564')}
  else if(poderDe(heroe)&&modo==='juego')indicadorPoder();
- else texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':sala===5?'Nada menos de 3 s': 'E • Baño, cofre o ventilador',1240,954,15);
+ else if(!tactil)texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':sala===5?'Nada menos de 3 s': 'E • Baño, cofre o ventilador',1240,954,15);
  if(mundo?.agua&&modo==='juego')avisoLago();
  if(sala===3&&anuncio)etiqueta('¡Llegan dos jefes!',780,200,230,'#ffdc62');
 }

@@ -265,8 +265,9 @@ function avisosExtra(){
   etiqueta(s,780,132,410,'#ffcf5e');
  }else anunciado='';
  const dentro=equipo().find(q=>q.wc);
- if(dentro||distancia(heroe,wc)<75)etiqueta(aventura.golpe>t?'¡Toc, toc!':heroe.wc?'E • Salir '+Math.ceil(heroe.wc-t)+' s':dentro?'E • Llamar':'E • Baño',wc.x,wc.y-58,147,'#99faff');
- if(!heroe.cofreListo&&distancia(heroe,cofre)<75)etiqueta('E • Pregunta',cofre.x,cofre.y-50,148,'#ffdd60');
+ const uso=tactil?'':'E • ';
+ if(dentro||distancia(heroe,wc)<75)etiqueta(aventura.golpe>t?'¡Toc, toc!':heroe.wc?uso+'Salir '+Math.ceil(heroe.wc-t)+' s':dentro?uso+'Llamar':uso+'Baño',wc.x,wc.y-58,147,'#99faff');
+ if(!heroe.cofreListo&&distancia(heroe,cofre)<75)etiqueta(uso+'Pregunta',cofre.x,cofre.y-50,148,'#ffdd60');
  for(const p of equipo())if(p.superFin){
   const radio=42+Math.max(0,2-p.superFin+t)*14;
   g.beginPath();g.arc(p.x,p.y,radio,0,Math.PI*2);g.strokeStyle='#ffd230';g.lineWidth=6;g.stroke();
@@ -274,7 +275,7 @@ function avisosExtra(){
  }
  const y=heroe.y<230&&heroe.x<450?876:137;
  etiqueta((heroe.hecha?'✓ +30  ':'Misión   ')+tareas[heroe.mision],190,y,293,heroe.hecha?'#c4ff87':'#fff7cf');
- if(!policia(heroe))etiqueta(heroe.carga>=5?'Q   ¡Legendario!':'Q   '+Math.floor(heroe.carga)+' / 5',190,y===137?178:835,184,heroe.carga>=5?'#bfff6b':'#ffdc59');
+ if(!policia(heroe))etiqueta((tactil?'★   ':'Q   ')+(heroe.carga>=5?'¡Legendario!':Math.floor(heroe.carga)+' / 5'),190,y===137?178:835,184,heroe.carga>=5?'#bfff6b':'#ffdc59');
 }
 // Intermedios de fiesta. Los jugadores conservan vidas, puntos y poderes de su sala.
 const juegosCortos=['¡Atrapa al pollo!','¡El suelo es lava!','¡Pasa la patata!'];
