@@ -369,7 +369,7 @@ function cuadro(ahora){
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();vigilarAudio();actualizarSirena();musica();pintar();velo();panel();final();bienvenida();diagnostico();
+ sincronizar();vigilarAudio();actualizarSirena();musica();pintar();velo();dibujarExplosiones();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);
 }

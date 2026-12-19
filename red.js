@@ -83,7 +83,7 @@ function aceptar(c){
 const omitir=new Set(['padre','pasos','visitante','historia','frase','hasta','mov','rumbo','cambio','recalcular','toques','orden','ultimoToque','espera','pisadas']);
 function foto(){
  const filtrar=(k,v)=>omitir.has(k)?undefined:typeof v==='number'?Math.round(v*1000)/1000:v;
- return JSON.parse(JSON.stringify({inicioResumen,corazones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
+ return JSON.parse(JSON.stringify({inicioResumen,corazones,explosiones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
   vecinos,nubes,ventiladores,charco,hipo,rastro,jugadores:equipo()},filtrar));
 }
 const bases=new WeakMap(),listas=['jugadores','vecinos','nubes','ventiladores'];
@@ -173,10 +173,12 @@ function recibir(o){
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
- if(ultimoEstado&&s.puntos>puntos)sonido(true);
+ const nuevos=(s.explosiones||[]).filter(e=>s.t-e.inicio<.5&&!explosiones.some(prev=>prev.id===e.id));
+ if(ultimoEstado)for(const e of nuevos)victoriaJefe(e);
+ if(ultimoEstado&&!nuevos.length&&s.puntos>puntos)sonido(true);
  if(s.jugadores.some(p=>p.donacion?.deltaVida===1&&s.t-p.donacion.inicio<.4&&
   equipo().find(q=>q.numero===p.numero)?.donacion?.inicio!==p.donacion.inicio))avisoRescate();
- ({inicioResumen,corazones,estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
+ ({inicioResumen,corazones,explosiones=[],estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));
  vecinos.splice(0,vecinos.length,...s.vecinos);nubes.splice(0,nubes.length,...s.nubes);

@@ -650,6 +650,21 @@ for(const rol of ['solo','host','guest']){
  elemento('confirmarSalida').onclick();
  assert(!dialogoSalida.open&&botonSalir.hidden&&modo==='inicio'&&!codigo&&!invitado);
 }
+iniciar(3);activar();doble(2);
+const [calabaza,rosa]=jefes();
+const antesJefes=foto();
+huir(calabaza,1);huir(rosa,1);huir(rosa,1);
+assert.equal(explosiones.length,2);assert(explosiones[1].rosa&&!explosiones[0].rosa);
+const doblePum=foto();paso(110);assert(!explosiones.length);invitado=true;
+recibir({estado:antesJefes,numero:1});
+const tonosJefe=sonidos;
+recibir({...paquete(antesJefes,doblePum),numero:1});
+assert.equal(sonidos-tonosJefe,12);
+recibir({estado:doblePum,numero:1});assert.equal(sonidos-tonosJefe,12);
+assert.equal(explosiones.length,2);invitado=false;
+iniciar(2);turno=1;pendientes=1;paso(210);assert(jefe.agente);
+huir(jefe);assert(!explosiones.length);
+console.log('OK explosiones simultáneas, sonido único por jefe, limpieza y retirada sin victoria');
 iniciar(0);activar();invitado=true;codigo='23456';
 const escena=foto();escena.vecinos[0].brillo=escena.t+.02;
 const inicioRed=escena.t,sonidosIniciales=sonidos;

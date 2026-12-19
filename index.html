@@ -469,6 +469,65 @@ function anotar(p,duelo){
  if(duelo){p.aciertos++;impactos++}
  sonido(true);
 }
+// Una señal por jefe. Cada navegador construye las partículas localmente.
+let explosiones=[],secuenciaJefe=0;
+const duracionPum=1.05;
+function victoriaJefe(e){
+ const tonoBase=e.rosa?587:e.agente?494:523;
+ tono([200,95,57,39],'sine',.31,.31);
+ tono([360,183,73],'triangle',.11,.18);
+ [1,1.25,1.5,2].forEach((k,i)=>{
+  const f=tonoBase*k;
+  tono([f*.96,f,f],'triangle',.135,.29,.075+i*.075);
+ });
+}
+function explotarJefe(p){
+ const e={id:++secuenciaJefe,x:p.x,y:p.y-18,inicio:t,rosa:!!p.lanza,agente:!!p.agente};
+ explosiones.push(e);victoriaJefe(e);
+}
+function dibujarExplosiones(){
+ if(!explosiones.length)return;
+ g.save();g.beginPath();g.rect(30,110,1500,790);g.clip();
+ for(const e of explosiones){
+  const edad=Math.max(0,t-e.inicio),k=edad/duracionPum;
+  if(k>=1)continue;
+  const acento=e.rosa?'#ff559b':e.agente?'#6feaff':'#ff8b38';
+  const colores=[acento,'#fff07b','#72ffe1','#ff84cb','#fff6cf'];
+  const quieto=reducido?.matches;
+  const radio=quieto?60:18+72*(1-(1-Math.min(1,edad/.29))**3);
+  g.save();g.translate(e.x,e.y);
+  if(edad<.5){
+   g.globalAlpha=1-edad*2;
+   g.beginPath();g.arc(0,0,radio*1.29,0,Math.PI*2);
+   g.strokeStyle='#fff4bc';g.lineWidth=8;g.stroke();
+   g.beginPath();
+   for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,r=radio*(i%2 ? .64 : 1);
+    g.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+   }
+   g.closePath();g.lineWidth=5;g.strokeStyle=tinta;g.stroke();g.fillStyle=acento;g.fill();
+  }
+  if(!quieto){
+   g.globalAlpha=Math.min(1,(1-k)*2);
+   for(let i=0;i<28;i++){
+    const a=i*2.4+e.id,r=(98+i%6*18)*(1-(1-k)**3);
+    g.save();g.translate(Math.cos(a)*r,Math.sin(a)*r-88*k+182*k*k);
+    g.rotate(a+6*k);
+    if(i%4===0)texto('★',0,0,25,colores[i%5],3);
+    else {g.fillStyle=colores[i%5];g.fillRect(-4,-8,8,16)}
+    g.restore();
+   }
+  }
+  g.restore();
+  g.save();g.globalAlpha=Math.min(1,(1-k)*4);
+  g.translate(Math.max(122,Math.min(1438,e.x)),Math.max(159,e.y-(quieto?0:70*k)));
+  if(!quieto)g.rotate(-.12);
+  const tam=quieto?41:42+14*Math.sin(Math.PI*Math.min(1,edad/.3));
+  texto('¡PUM!',0,4,tam,acento,10);texto('¡PUM!',0,0,tam,'#fff39a',5);
+  g.restore();
+ }
+ g.restore();
+}
 let corazones=[],estallidos=[],ultimoPop=-1;
 function sumar(valor){
  const antes=Math.floor(puntos/datos.PuntosCorazon);
@@ -1225,7 +1284,7 @@ function aceptar(c){
 const omitir=new Set(['padre','pasos','visitante','historia','frase','hasta','mov','rumbo','cambio','recalcular','toques','orden','ultimoToque','espera','pisadas']);
 function foto(){
  const filtrar=(k,v)=>omitir.has(k)?undefined:typeof v==='number'?Math.round(v*1000)/1000:v;
- return JSON.parse(JSON.stringify({inicioResumen,corazones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
+ return JSON.parse(JSON.stringify({inicioResumen,corazones,explosiones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
   vecinos,nubes,ventiladores,charco,hipo,rastro,jugadores:equipo()},filtrar));
 }
 const bases=new WeakMap(),listas=['jugadores','vecinos','nubes','ventiladores'];
@@ -1315,10 +1374,12 @@ function recibir(o){
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
- if(ultimoEstado&&s.puntos>puntos)sonido(true);
+ const nuevos=(s.explosiones||[]).filter(e=>s.t-e.inicio<.5&&!explosiones.some(prev=>prev.id===e.id));
+ if(ultimoEstado)for(const e of nuevos)victoriaJefe(e);
+ if(ultimoEstado&&!nuevos.length&&s.puntos>puntos)sonido(true);
  if(s.jugadores.some(p=>p.donacion?.deltaVida===1&&s.t-p.donacion.inicio<.4&&
   equipo().find(q=>q.numero===p.numero)?.donacion?.inicio!==p.donacion.inicio))avisoRescate();
- ({inicioResumen,corazones,estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
+ ({inicioResumen,corazones,explosiones=[],estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));
  vecinos.splice(0,vecinos.length,...s.vecinos);nubes.splice(0,nubes.length,...s.nubes);
@@ -1685,6 +1746,7 @@ function esperarRescate(p){
 }
 let jefe=null,personas=0,pendientes=0,anuncio=0;
 function reiniciarJefe(){
+ explosiones=[];
  jefe=null;personas=pendientes=anuncio=0;
 }
 function entrada(dt){
@@ -1703,11 +1765,14 @@ function entrada(dt){
  vecinos.push(jefe);
 }
 function huir(p=jefe,autor){
- vecinos.splice(vecinos.indexOf(p),1);
+ const indice=vecinos.indexOf(p);
+ if(indice<0)return;
+ vecinos.splice(indice,1);
+ if(autor!=null)explotarJefe(p);
  if(sala!==4||autor!=null)premiar(p,autor);
  jefe=jefes()[0]||null;if(!jefe)pararMusica();
  if(modo!=='juego')pendientes=0;
- tono([600,900,1300],'sine',.15,.27);
+ if(autor==null)tono([600,900,1300],'sine',.15,.27);
 }
 function perseguir(p,dt){
  if(p.alerta>0){
@@ -1859,6 +1924,7 @@ function recogerYReanimar(){
 }
 function avanzar(dt){
  t+=dt;
+ while(explosiones.length&&t-explosiones[0].inicio>=duracionPum)explosiones.shift();
  if(modo!=='juego'&&modo!=='puerta')return;
  caducarCorazones();
  for(const fan of ventiladores)if(fan.activo)fan.angulo+=dt*6;
@@ -2192,7 +2258,7 @@ function cuadro(ahora){
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();vigilarAudio();actualizarSirena();musica();pintar();velo();panel();final();bienvenida();diagnostico();
+ sincronizar();vigilarAudio();actualizarSirena();musica();pintar();velo();dibujarExplosiones();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);
 }

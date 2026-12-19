@@ -204,6 +204,7 @@ function esperarRescate(p){
 }
 let jefe=null,personas=0,pendientes=0,anuncio=0;
 function reiniciarJefe(){
+ explosiones=[];
  jefe=null;personas=pendientes=anuncio=0;
 }
 function entrada(dt){
@@ -222,11 +223,14 @@ function entrada(dt){
  vecinos.push(jefe);
 }
 function huir(p=jefe,autor){
- vecinos.splice(vecinos.indexOf(p),1);
+ const indice=vecinos.indexOf(p);
+ if(indice<0)return;
+ vecinos.splice(indice,1);
+ if(autor!=null)explotarJefe(p);
  if(sala!==4||autor!=null)premiar(p,autor);
  jefe=jefes()[0]||null;if(!jefe)pararMusica();
  if(modo!=='juego')pendientes=0;
- tono([600,900,1300],'sine',.15,.27);
+ if(autor==null)tono([600,900,1300],'sine',.15,.27);
 }
 function perseguir(p,dt){
  if(p.alerta>0){
@@ -378,6 +382,7 @@ function recogerYReanimar(){
 }
 function avanzar(dt){
  t+=dt;
+ while(explosiones.length&&t-explosiones[0].inicio>=duracionPum)explosiones.shift();
  if(modo!=='juego'&&modo!=='puerta')return;
  caducarCorazones();
  for(const fan of ventiladores)if(fan.activo)fan.angulo+=dt*6;
