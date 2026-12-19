@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>miniPeddo · Patio WebRTC</title>
+    <link rel="stylesheet" href="./estilo.css" />
+    <link rel="icon" href="data:," />
+    <script defer src="./vendor/peerjs.min.js"></script>
+    <script type="module" src="./src/app.mjs"></script>
+  </head>
+  <body>
+    <main id="inicio">
+      <header>
+        <span class="marca"
+          ><svg
+            width="25"
+            height="24"
+            viewBox="0 0 26 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+          >
+            <path d="M5 18 13 5l8 13Z" />
+            <g fill="#fff">
+              <circle cx="13" cy="5" r="3.5" />
+              <circle cx="5" cy="18" r="3.5" />
+              <circle cx="21" cy="18" r="3.5" />
+            </g>
+          </svg>
+          WebRTC</span
+        >
+        <a href="docs/" target="_blank" rel="noopener">Cómo funciona ↗</a>
+      </header>
+      <canvas id="amigos" aria-hidden="true"></canvas>
+      <section class="centro">
+        <h1><span>mini</span>Peddo</h1>
+        <div class="tarjeta">
+          <button id="crear" class="amarillo">
+            <span aria-hidden="true">▶</span> Crear partida
+          </button>
+          <form id="entrar">
+            <label for="codigo">o únete con un código</label>
+            <div class="fila">
+              <input
+                id="codigo"
+                placeholder="00000"
+                inputmode="numeric"
+                pattern="[0-9]{5}"
+                maxlength="5"
+                autocomplete="off"
+                required
+                aria-label="Código de cinco cifras"
+              />
+              <button id="unir">Unirme</button>
+            </div>
+          </form>
+          <div id="espera" hidden>
+            <p role="status"></p>
+            <button id="cancelar">Cancelar</button>
+          </div>
+          <div id="aviso" role="alert"></div>
+        </div>
+      </section>
+      <footer>
+        <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Mover</span
+        ><span><kbd>Espacio</kbd> Tirar un pedo</span>
+      </footer>
+    </main>
+    <main id="juego" hidden>
+      <div class="consola">
+        <header>
+          <button id="copiar" title="Copiar código de sala">
+            Sala <b></b> <span aria-hidden="true">⧉</span>
+          </button>
+          <div id="tantos"></div>
+          <button id="salir">Salir</button>
+        </header>
+        <section class="campo">
+          <canvas
+            id="tablero"
+            width="1000"
+            height="560"
+            aria-label="Patio abierto. Usa las flechas para moverte y espacio para disparar."
+          ></canvas>
+          <pre id="panel" hidden></pre>
+        </section>
+        <footer>
+          <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Mover</span
+          ><span><kbd>Espacio</kbd> Disparar</span>
+          <button id="diagnostico" aria-pressed="false"><kbd>F3</kbd> Red</button>
+          <a href="docs/" target="_blank" rel="noopener">Guía ↗</a>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>

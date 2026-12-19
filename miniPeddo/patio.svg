@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="cielo" x2="0" y2="1"><stop stop-color="#79d9ff"/><stop offset=".68" stop-color="#e6fbfc"/></linearGradient>
+ <linearGradient id="pasto" x2="0" y2="1"><stop stop-color="#b3ed77"/><stop offset="1" stop-color="#75d776"/></linearGradient>
+ <g id="nube" fill="#fff"><path d="M0 64Q-3 38 34 37Q49 -23 110 22Q140 13 158 44Q204 43 202 67Q202 80 178 80H24Q0 80 0 64"/></g>
+ <g id="arbusto" fill="#5abf83"><path d="M0 112Q-6 55 58 63Q49 12 104 9Q153 -3 165 62Q211 28 223 78Q282 73 273 118Z"/><path d="M78 44Q83 24 104 24M122 26l8 4" stroke="#8ae29a" stroke-width="12" stroke-linecap="round" fill="none"/></g>
+ <g id="flor"><path d="M0 0v24m0-7q-12 0-15-9" fill="none" stroke="#439a53" stroke-width="6" stroke-linecap="round"/><path fill="white" d="M-6-6a7 7 0 1 1 12 0A7 7 0 1 1 6 6A7 7 0 1 1-6 6A7 7 0 1 1-6-6"/><circle r="6" fill="#ffbe31"/></g>
+ <pattern id="hierba" width="213" height="117" patternUnits="userSpaceOnUse"><path d="M20 34l6 7 4-10m5 9 6-4m95 59 8 4 5-9" fill="none" stroke-linecap="round" stroke-width="5" stroke="#5abd6a"/><ellipse cx="170" cy="26" rx="6" ry="3" fill="#d5ff99"/><ellipse cx="90" cy="81" rx="4" ry="2" fill="#edff9f"/></pattern>
+</defs>
+<rect width="1600" height="960" fill="url(#cielo)"/>
+<circle cx="1342" cy="223" r="108" fill="#fff8bf" opacity=".45"/><circle cx="1342" cy="223" r="80" fill="#fff6a2"/>
+<use href="#nube" transform="translate(87 167) scale(1.35)"/><use href="#nube" transform="translate(337 328) scale(.69)"/><use href="#nube" transform="translate(1274 228) scale(1.2)"/><use href="#nube" transform="translate(1090 120) scale(.57)"/>
+<path fill="#70cebe" d="M0 534Q230 290 550 580Q780 346 1000 540Q1300 230 1600 494V761H0"/>
+<path fill="#88dc92" d="M0 400Q200 416 450 634Q700 310 1170 609Q1420 432 1600 418V760H0"/>
+<use href="#arbusto" transform="translate(-67 452) scale(1.5)"/><use href="#arbusto" x="242" y="506"/><use href="#arbusto" transform="translate(1392 439) scale(1.9)"/><use href="#arbusto" x="1144" y="526"/>
+<path id="suelo" fill="url(#pasto)" d="M0 600Q318 555 772 609Q1100 649 1600 590V960H0Z"/>
+<path fill="url(#hierba)" d="M0 600Q318 555 772 609Q1100 649 1600 590V960H0Z"/>
+<use href="#flor" x="233" y="777"/><use href="#flor" x="280" y="765"/><use href="#flor" x="1447" y="803"/><use href="#flor" x="1309" y="854"/><use href="#flor" x="1042" y="707"/><use href="#flor" x="482" y="855"/>
+</svg>

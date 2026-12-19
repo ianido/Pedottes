@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>¿Cómo funciona miniPeddo? · Guía de WebRTC</title>
+    <link rel="stylesheet" href="./guia.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <nav><b>miniPeddo · Guía</b><a href="../">Ir al juego →</a></nav>
+    </header>
+    <main>
+      <h1>Dos navegadores, un solo patio</h1>
+      <p>
+        Si pulsas una flecha en Edge, ¿cómo sabe Chrome hacia dónde te moviste? Sigue una orden
+        desde la tecla hasta el dibujo y prueba qué sucede cuando un mensaje tarda en llegar.
+      </p>
+      <aside>
+        <strong>Primer experimento · 2 minutos</strong>
+        <ol>
+          <li>
+            Abre el juego en Chrome y pulsa <b>Crear partida</b>. J1 es el anfitrión. El muñeco
+            amarillo es el bot.
+          </li>
+          <li>
+            En Edge abre la misma dirección. Escribe las cinco cifras de Chrome y pulsa
+            <b>Unirme</b>. Coloca las dos ventanas lado a lado.
+          </li>
+          <li>
+            Mueve J2 con las flechas. Usa dos a la vez para ir en diagonal. Suelta las teclas y
+            pulsa <b>Espacio</b>. La flecha amarilla marca la dirección del disparo.
+          </li>
+          <li>
+            Pulsa <b>F3</b> en las dos ventanas. Observa los contadores de fotos y deltas mientras
+            camina el bot. El anfitrión decide cada impacto. Ganarás un punto y el blanco dormirá
+            algo más de un segundo.
+          </li>
+        </ol>
+      </aside>
+      <h2>1. ¿Quién maneja la partida?</h2>
+      <p>
+        Imagina que una persona tiene el único tablero de un juego de mesa. Los demás le piden mover
+        sus fichas y reciben una copia actualizada. En miniPeddo, el navegador que crea la sala es
+        esa persona. Puede recibir hasta tres invitados. Solo él elige al azar el rumbo del bot.
+      </p>
+      <img
+        src="conexiones.svg"
+        alt="El servidor presenta los navegadores. J2 y J3 se comunican cada uno con J1 mediante un canal propio."
+        width="900"
+        height="380"
+      />
+      <p>Al abrir la web intervienen tres piezas distintas.</p>
+      <ul>
+        <li>
+          <b>Servidor web.</b> Vercel entrega HTML, imágenes y código. Si arrancas la demo en tu
+          computadora, el servidor local se encarga de esa tarea.
+          Después de cargar la página, las teclas y los disparos viajan por otro camino.
+        </li>
+        <li>
+          <b>PeerJS y PeerServer.</b> PeerJS es la biblioteca incluida en la demo. Usa el servicio
+          público de señalización para registrar un identificador como
+          <code>minipeddo-v1-48291</code> y negociar cómo conectar cada par de navegadores. Por eso
+          hace falta Internet incluso al probar en la misma PC.
+        </li>
+        <li>
+          <b>WebRTC.</b> Cada invitado abre un canal de datos fiable y ordenado con J1. Por ese
+          canal intercambian mensajes de texto estructurados en JSON. WebRTC intenta conectar los
+          extremos directamente y puede usar un retransmisor si está disponible. Algunas redes
+          bloquean la conexión. No se usan cámara ni micrófono.
+        </li>
+      </ul>
+      <p>
+        Al entrar, el invitado envía <code>{"tipo":"entrar"}</code>. J1 reserva una plaza y vincula
+        su identidad al canal. El color de una plaza puede reutilizarse, pero quien vuelve recibe
+        una identidad nueva. El prefijo del código separa la demo de las salas de Pedottes.
+      </p>
+      <h2>2. El viaje de una flecha</h2>
+      <p>
+        La orden de J2 expresa una intención. En el vector <code>[1,0]</code>, el primer número
+        indica derecha y el segundo indica que no hay movimiento vertical. Una orden con
+        <code>[0,0]</code> indica detenerse. La secuencia <code>42</code> permite saber qué orden
+        llegó.
+      </p>
+      <pre>{"tipo":"mover","dir":[1,0],"seq":42}</pre>
+      <img
+        src="recorrido.svg"
+        width="900"
+        height="435"
+        alt="J2 mueve su copia, J1 calcula y confirma el movimiento, J2 vuelve a aplicar la parte pendiente."
+      />
+      <p>
+        <b>Predicción.</b> J2 se ve avanzar en cuanto pulsa. Tanto J1 como J2 usan la misma función
+        <code>mover</code>. La velocidad es de 235 unidades por segundo. Las diagonales se
+        normalizan para recorrer la misma distancia.
+      </p>
+      <p>
+        <b>Reconciliación.</b> Supón que J2 ya caminó 50 ms y J1 confirma haber aplicado 30 ms de la
+        orden 42. J2 toma la posición recibida, añade solo los 20 ms pendientes (4,7 unidades) y
+        repite las órdenes posteriores. Repetir los 50 ms completos contaría una parte dos veces.
+      </p>
+      <p>
+        Los cambios de dirección y la parada salen al instante. Mientras caminas se intenta renovar
+        la orden cada 32 ms. Se guardan como máximo diez órdenes. Después de 300 ms sin renovación
+        el anfitrión deja de mover la ficha. Al cambiar de ventana se envía una parada.
+      </p>
+      <h2>3. ¿Se manda todo cada vez?</h2>
+      <p>
+        La primera <b>foto</b> describe quién está, dónde está, quién duerme, cuántos puntos tiene y
+        qué nubes siguen volando. Es una lista de datos, no una captura de pantalla. El dibujo se
+        genera en cada navegador.
+      </p>
+      <p>
+        J1 intenta actualizar cada canal cada 50 ms como máximo, unas 20 veces por segundo. Al
+        cruzar cada segundo de la simulación vuelve a mandar una foto completa. Entre ambas manda un
+        <b>delta</b>, es decir, los cambios. Por ejemplo, si solo cambiaron el reloj y la posición
+        horizontal de J2, la respuesta podría ser esta.
+      </p>
+      <pre>{"delta":{"t":860,"actores":{"2":{"x":617.05,"seq":42}}},"yo":2,"aplicado":30}</pre>
+      <p>
+        El invitado mezcla el delta con la última foto exacta y guarda esa base separada de su copia
+        visual. El anfitrión conserva una base por invitado. Si un canal ya tiene más de 8192 bytes
+        en espera, se salta ese envío y conserva su base. La siguiente diferencia incluirá también
+        los cambios que faltaban.
+      </p>
+      <p>
+        Este diseño cuenta con recibir mensajes en orden. Si se cambiara a un canal que pierde
+        mensajes, habría que identificar la base y pedir una foto nueva al detectar huecos. Con una
+        conexión rota, se sale y se vuelve a entrar.
+      </p>
+      <h2>4. Suavizar a los demás</h2>
+      <p>
+        Un monitor puede dibujar 60 veces por segundo y recibir solo 20 actualizaciones. Si J1 pasa
+        de x = 100 a x = 111, J2 dibuja el trayecto entre esas posiciones durante 55 ms. A mitad del
+        recorrido lo verá en 105,5. Eso se llama <b>interpolación</b>.
+      </p>
+      <p>
+        Cuando llega una nueva foto se continúa desde el punto que se estaba viendo. Los saltos
+        mayores de 60 unidades y los cambios de sueño se muestran directamente. Los impactos se
+        calculan en J1 con las posiciones del motor. La posición suavizada solo sirve para dibujar.
+      </p>
+      <h2>5. ¿Qué pasa si mi disparo llega tarde?</h2>
+      <p>
+        Cada segundo se envía un <b>ping</b> que vuelve como <b>pong</b>. El viaje completo tarda un
+        tiempo llamado RTT. Se mezcla un 75 % de la medición anterior con un 25 % de la nueva para
+        que un pico aislado tenga menos peso.
+      </p>
+      <p>
+        Un RTT de 180 ms sugiere unos 90 ms de ida. Es una estimación, porque las dos direcciones
+        pueden tardar distinto. Al recibir <code>{"tipo":"tiro","dir":[1,0]}</code>, J1 crea la nube
+        en la posición validada del tirador y le permite recuperar parte del vuelo.
+      </p>
+      <aside>
+        <label for="rtt"><strong>Prueba otro RTT</strong> · <output id="valor"></output></label>
+        <input type="range" min="0" max="500" step="10" value="180" id="rtt" />
+        <div class="pista" aria-hidden="true"><b></b><i></i></div>
+        <div id="resultado" aria-live="polite"></div>
+        <small
+          >El tramo azul representa el tiempo recuperado. El rosa muestra el exceso sobre el límite.
+          Este ejemplo es interactivo y no modifica la red de tu partida.</small
+        >
+      </aside>
+      <p>
+        El motor guarda 220 ms de posiciones. Simula el vuelo atrasado de esa única nube en pasos de
+        hasta 10 ms, comparándola con las posiciones históricas de posibles blancos. Al primer
+        contacto válido se detiene. El resto de la partida sigue en el presente. La compensación se
+        limita a 150 ms.
+      </p>
+      <h2>6. Leer el panel de red</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Dato en F3</th>
+            <th>Qué puedes comprobar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>FPS</td>
+            <td>Cuántas veces dibuja tu navegador cada segundo. No mide el ping.</td>
+          </tr>
+          <tr>
+            <td>JSON ↑ ↓</td>
+            <td>
+              Kilobytes enviados y recibidos cada segundo, sin las cabeceras del transporte. En J1
+              suma todos los canales.
+            </td>
+          </tr>
+          <tr>
+            <td>Fotos y deltas</td>
+            <td>
+              Totales desde que entraste. En J1 cuentan envíos y en cada invitado, recepciones.
+            </td>
+          </tr>
+          <tr>
+            <td>Historial</td>
+            <td>Muestras que J1 conserva para evaluar disparos atrasados.</td>
+          </tr>
+          <tr>
+            <td>Órdenes</td>
+            <td>
+              Movimientos locales que aún pueden necesitar reconciliación, incluida la última orden
+              confirmada.
+            </td>
+          </tr>
+          <tr>
+            <td>RTT y adelanto</td>
+            <td>
+              Ida y vuelta suavizada y compensación estimada. Se mide por canal y J1 usa su propia
+              medición.
+            </td>
+          </tr>
+          <tr>
+            <td>Cola en B</td>
+            <td>
+              Bytes esperando en el canal de salida. Si se acumulan, J1 puede omitir una foto.
+            </td>
+          </tr>
+          <tr>
+            <td>Impacto</td>
+            <td>
+              Último acierto numerado. El marcador viaja con la foto, así que recibir dos veces el
+              mismo acierto no suma dos puntos.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>7. Sigue el código</h2>
+      <p>
+        Abre la carpeta <code>miniPeddo/src</code> en tu editor. Para seguir una flecha desde el
+        teclado, lee en este orden.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Módulo</th>
+            <th>Pregunta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="../src/app.mjs">app.mjs</a></td>
+            <td>¿Cómo se convierte una tecla en una dirección? Busca <code>pulsar</code>.</td>
+          </tr>
+          <tr>
+            <td><a href="../src/sala.mjs">sala.mjs</a></td>
+            <td>
+              ¿Quién simula y quién envía? Sigue <code>abrir</code>, <code>mover</code> y
+              <code>actualizar</code>.
+            </td>
+          </tr>
+          <tr>
+            <td><a href="../src/canal.mjs">canal.mjs</a></td>
+            <td>¿Cómo se envía y se mide la latencia de un canal?</td>
+          </tr>
+          <tr>
+            <td><a href="../src/motor.mjs">motor.mjs</a></td>
+            <td>¿Quién valida las órdenes, mueve al bot y decide si la nube acertó?</td>
+          </tr>
+          <tr>
+            <td><a href="../src/fotos.mjs">fotos.mjs</a></td>
+            <td>¿Qué cambia entre una foto y la siguiente?</td>
+          </tr>
+          <tr>
+            <td><a href="../src/replica.mjs">replica.mjs</a></td>
+            <td>¿Cómo se corrige el movimiento y se suaviza el de los demás?</td>
+          </tr>
+          <tr>
+            <td><a href="../src/dibujo.mjs">dibujo.mjs</a></td>
+            <td>¿Cómo se dibujan los datos sin tocar la simulación?</td>
+          </tr>
+          <tr>
+            <td><a href="../src/ajustes.mjs">ajustes.mjs</a></td>
+            <td>¿Dónde se cambian tiempos, velocidades y límites?</td>
+          </tr>
+        </tbody>
+      </table>
+      <aside>
+        <strong>Un último experimento</strong>
+        <p>
+          Sal del invitado y vuelve con el mismo código. Fíjate en la primera foto completa. Después
+          cierra al anfitrión. La sala acaba porque ese navegador tenía el mundo en memoria.
+          Puedes volver a la portada para crear una sala nueva.
+        </p>
+        <a href="../">Volver a miniPeddo →</a>
+      </aside>
+    </main>
+    <script type="module">
+      import { red, mundo } from '../src/ajustes.mjs';
+      const barra = document.querySelector('#rtt');
+      function mostrar() {
+        const ida = Number(barra.value) / 2;
+        const vuelo = Math.min(red.compensar, ida);
+        document.querySelector('#valor').value = barra.value + ' ms';
+        document.querySelector('.pista b').style.width = vuelo / 2.5 + '%';
+        document.querySelector('.pista i').style.width = (ida - vuelo) / 2.5 + '%';
+        document.querySelector('#resultado').textContent =
+          'Ida estimada de ' +
+          ida +
+          ' ms. La nube recupera ' +
+          vuelo +
+          ' ms y avanza hasta ' +
+          ((mundo.velocidadNube * vuelo) / 1000).toLocaleString('es', {
+            maximumFractionDigits: 2,
+          }) +
+          ' unidades si no encuentra un blanco.';
+      }
+      barra.oninput = mostrar;
+      mostrar();
+    </script>
+  </body>
+</html>

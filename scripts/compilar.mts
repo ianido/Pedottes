@@ -43,6 +43,7 @@ if (web) {
   await mkdir(join(destino, 'assets'), { recursive: true });
   for (const nombre of ['manifest.webmanifest', 'pedottes.png'])
     await copyFile(nombre, join(destino, nombre));
+  await publicarMiniPeddo(join(destino, 'miniPeddo'));
   // El texto dentro de los elementos conserva sus espacios.
   pagina = pagina.replace(/^\s+/gm, '').replace(/>\n</g, '><');
 }
@@ -66,3 +67,35 @@ if (!pagina.includes('<script') || !pagina.includes(web ? 'rel="stylesheet"' : '
   throw Error('Faltan las entradas de la plantilla');
 await writeFile(join(destino, 'index.html'), pagina);
 console.log('HTML, bytes:', Buffer.byteLength(pagina), 'Recursos compilados:', bytes);
+
+/** Solo la demo y su guía. El servidor local y las pruebas quedan fuera del sitio. */
+async function publicarMiniPeddo(carpeta: string) {
+  for (const dir of ['docs', 'src', 'vendor']) {
+    await mkdir(join(carpeta, dir), { recursive: true });
+  }
+  for (const archivo of [
+    'estilo.css',
+    'patio.svg',
+    'docs/guia.css',
+    'docs/conexiones.svg',
+    'docs/recorrido.svg',
+    'vendor/peerjs.min.js',
+    'vendor/LICENSE.txt',
+    'src/ajustes.mjs',
+    'src/app.mjs',
+    'src/canal.mjs',
+    'src/dibujo.mjs',
+    'src/fotos.mjs',
+    'src/motor.mjs',
+    'src/replica.mjs',
+    'src/sala.mjs',
+  ]) {
+    await copyFile(join('miniPeddo', archivo), join(carpeta, archivo));
+  }
+  // También funcionan las URL sin barra final. La copia local conserva rutas relativas.
+  for (const dir of ['', 'docs/']) {
+    const html = await readFile(join('miniPeddo', dir, 'index.html'), 'utf8');
+    const base = '<base href="/miniPeddo/' + dir + '" />';
+    await writeFile(join(carpeta, dir, 'index.html'), html.replace('<head>', '<head>' + base));
+  }
+}

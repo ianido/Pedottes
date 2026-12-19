@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "publicacion/web",
+  "rewrites": [
+    { "source": "/miniPeddo", "destination": "/miniPeddo/index.html" },
+    { "source": "/miniPeddo/docs", "destination": "/miniPeddo/docs/index.html" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
