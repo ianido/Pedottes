@@ -11,4 +11,4 @@ var datos=new {
     Juego.Viento, Juego.Aviso, Juego.CaidaNino, muebles=Juego.Muebles, inicio=Juego.Vecinos
 };
 var json=JsonSerializer.Serialize(datos,new JsonSerializerOptions{IncludeFields=true});
-File.WriteAllText("index.html",File.ReadAllText("plantilla.html").Replace("/*DATOS*/",json).Replace("/*PARTIDA*/",File.ReadAllText("partida.js")).Replace("/*RED*/",File.ReadAllText("red.js")).Replace("/*REGLAS*/",File.ReadAllText("reglas.js")).Replace("/*FIESTA*/",File.ReadAllText("fiesta.js")));
+File.WriteAllText("index.html",File.ReadAllText("plantilla.html").Replace("/*DATOS*/",json).Replace("/*PARTIDA*/",File.ReadAllText("partida.js")).Replace("/*PARQUE*/",File.ReadAllText("parque.js")).Replace("/*RED*/",File.ReadAllText("red.js")).Replace("/*REGLAS*/",File.ReadAllText("reglas.js")).Replace("/*FIESTA*/",File.ReadAllText("fiesta.js")));

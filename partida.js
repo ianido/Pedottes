@@ -34,6 +34,7 @@ function prepararEquipo(){
   if(!sala){p.tantos=0;p.aciertos=0}
   p.aparicion=null;p.mov=null;p.patin=null;
  }
+ if(sala===4)Object.assign(heroe,{x:780,y:810});
  if(sala===3)Object.assign(heroe,{x:758,y:790});
  for(const p of extras){posicion(p);Object.assign(p,{d:0,reto:null,escudo:2,espera:0})}
 }
@@ -72,13 +73,13 @@ function contestar(e){
 function agenteHumano(p){
  if(!policia(p)||p.d||modo!=='juego')return;
  if(competitivo)for(const q of equipo())if(q!==p&&!q.reto&&!q.d&&!q.escudo&&distancia(p,q)<=separacion+3){
-  encerrar(q);if(competitivo)anotar(p,true);
+  encerrar(q);p.ficha.capturas++;anotar(p,true);
  }
  // En solitario o en equipo la misión del policía es atrapar a los vecinos.
  if(!competitivo){
   const q=vecinos.find(v=>v.tipo<3&&!v.d&&distancia(p,v)<=separacion+3);
-  if(q){q.d=Duracion;q.objetivo=null;q.enojo=false;premiar(q)}
-  for(const v of jefes())if(!v.entrada&&distancia(p,v)<=separacion+3)huir(v);
+  if(q){q.d=Duracion;q.objetivo=null;q.enojo=false;p.ficha.capturas++;premiar(q,p.numero)}
+  for(const v of jefes())if(!v.entrada&&distancia(p,v)<=separacion+3){p.ficha.capturas++;huir(v,p.numero)}
  }
 }
 function doble(dt){
@@ -107,10 +108,11 @@ function rival(p,dt){
 function paisaje(n=sala){
  g.fillStyle='#382947';g.fillRect(0,0,1560,1000);
  if(n<3)g.drawImage(fondos[n],0,0);
- const x=n===3?30:970;
- barra(x,91,1548-x,827,['#b56254','#6445ac','#328b88','#b74a77'][n]);
- barra(x,110,1530-x,790,['#f9d5a4','#454e82','#a7e5cc','#ffdf94'][n],0);
+ const x=n>=3?30:970;
+ barra(x,91,1548-x,827,['#b56254','#6445ac','#328b88','#b74a77','#354990'][n]);
+ barra(x,110,1530-x,790,['#f9d5a4','#454e82','#a7e5cc','#ffdf94','#8ee2ed'][n],0);
  for(let i=x+35;i<1520;i+=67)for(let j=143;j<900;j+=65)circulo(i,j,4,'#ffffff45');
+ if(n===4)pistaPatines();
  if(n===3){
   for(let i=0;i<18;i++)barra(34+i*83,111,82,43,i%2?'#fff1d6':'#ef6078',13);
   circulo(750,519,174,'#f47a90',5);circulo(750,519,154,'#fff2c4',4);texto('★',750,523,145,'#ffb32a',6);
@@ -121,8 +123,8 @@ function paisaje(n=sala){
   circulo(centro,438,113,'#fff1c7');circulo(centro,438,103,['#ffae88','#8379db','#6fc7b6'][n]);
   texto(['☀','★','♫'][n],centro,438,86,'#fff5cc',4);
  }
- for(const [a,b,w,h] of n===3?feria:ala){
-  barra(a,b+6,w,h,tinta,16);barra(a+3,b+3,w-6,h-6,['#e7775a','#7856bd','#46ada1','#609ce2'][n],13);
+ for(const [a,b,w,h] of n===4?parque:n===3?feria:ala){
+  barra(a,b+6,w,h,tinta,16);barra(a+3,b+3,w-6,h-6,['#e7775a','#7856bd','#46ada1','#609ce2','#e16494'][n],13);
   for(let i=1;i<=3;i++)texto('★',a+w*i/4,b+h/2,25,'#ffdc62',3);
  }
  barra(1380,110,150,120,tinta);barra(1390,119,130,100,'#6c7493');
@@ -135,7 +137,7 @@ function gorra(){
 }
 function dibujarJefe(p){
  g.scale(.9,.9);
- if(p.agente){g.scale(.65,.65);personaje(0,0,30,p.dir);g.scale(1/.65,1/.65);gorra()}
+ if(p.agente){g.scale(.65,.65);personaje(0,0,30,p.dir);g.scale(1/.65,1/.65);gorra();baliza(p)}
  else {if(p.lanza)g.filter='hue-rotate(294deg)';calabu(p)}
 }
 function avatar(p){
@@ -182,7 +184,7 @@ function panel(){
   const y=heroe.y<450?760:214;
   barra(464,y-48,632,98,'#30213ef5',22);
   texto('Espera '+segundos+(segundos===1?' segundo':' segundos')+' para recuperarte',780,y-12,28,'#ffdf68');
-  texto(competitivo?'Volverás con una vida': 'Un compañero puede darte una vida al tocarte',780,y+21,19);
+  texto(competitivo?'Volverás con 3 vidas y 2 s de escudo': 'Volverás con 3 vidas o pueden donarte una ahora',780,y+21,19);
  }
  if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
  if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando la respuesta de la cárcel',780,180,390,'#ffdb68');
@@ -198,6 +200,7 @@ function panel(){
  }
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1230,33,30,'#ffda43');
  texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+' jugadores':perfiles[perfil],1230,69,19);
- texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10   •   Esc salir'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':'Resuelve la cuenta para salir de la cárcel',1250,954,19);
+ texto('B  ♫  '+(conMusica&&!mudo?'ON':'OFF'),1480,955,17,'#ffda43');
+ texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10   •   Esc salir'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':'Resuelve la cuenta para salir de la cárcel',1200,954,16);
  if(sala===3&&anuncio)etiqueta('¡Llegan dos jefes!',780,200,230,'#ffdc62');
 }

@@ -2,7 +2,7 @@
 
 Juego de navegador en español para computadora. [Jugar en línea](https://pedottes.vercel.app/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
 
-Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas.
+Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
 
 El policía no dispara. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
 
@@ -10,14 +10,27 @@ El policía no dispara. En solitario atrapa vecinos y jefes por contacto. En com
 
 Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
-- **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El policía ayuda atrapando vecinos y jefes.
-- **Competitivo**. Con dos o más jugadores el reloj corre durante 60 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. A cero se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. Gana quien suma más puntos en cuatro salas.
+- **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El patinódromo pide 36 impactos. El policía ayuda atrapando vecinos y jefes.
+- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras cuatro salas se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la quinta sala. Gana quien suma más puntos.
 
 Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Los corazones pendientes cambian de sitio al pasar de sala.
 
-En multijugador, a cero vidas esperas 10 segundos y regresas con una vida. En colaborativo, un compañero con dos o más vidas puede tocarte para donar una y levantarte de inmediato. En individual se reintenta la sala. Los parámetros son `PuntosCorazon` y `Recuperacion` en Juego.cs.
+En multijugador, a cero vidas esperas 15 segundos y reapareces lejos del grupo con tres vidas y dos segundos de escudo. Si todos se quedan sin vidas a la vez, la partida termina de inmediato. En colaborativo, un compañero con dos o más vidas puede tocarte para donar una y levantarte de inmediato. En individual se reintenta la sala. Los parámetros son `PuntosCorazon` y `Recuperacion` en Juego.cs.
 
 Tras una caída, el jugador reaparece lejos del grupo con dos segundos de protección. Cuatro luces marcan la posición, o un círculo si está activada la reducción de movimiento.
+
+Al cruzar la puerta, el resumen destaca la puntuación más alta de la sala, incluido el bono. El anfitrión pulsa Enter para avanzar. La precisión divide los disparos que dieron en un blanco por los disparos realizados. Las capturas por contacto se muestran aparte. Sin disparos no hay bono.
+
+| Precisión | Bono en puntos |
+| --- | --- |
+| Hasta 50 % | 0 |
+| Más de 50 % y menos de 70 % | 10 |
+| Desde 70 % | 20 |
+| Desde 80 % | 30 |
+| Desde 90 % | 40 |
+| 100 % | 80 |
+
+Cuando llega alguien, los participantes ven su personaje y el nombre elegido. La policía de la computadora elige al azar a quién seguir y avisa con sirena y luces. Solo el jugador encerrado ve el acertijo.
 
 El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. No hay almacenamiento permanente ni migración de anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
 
@@ -31,7 +44,8 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 | Clic izquierdo o Espacio | Lanzar una nube |
 | E | Encender o apagar el ventilador más cercano |
 | F3 | Mostrar u ocultar diagnóstico de red y FPS |
-| M | Silenciar o activar el audio |
+| B | Activar o apagar solo la música de fondo |
+| M | Silenciar o activar todo el audio |
 | Enter | Empezar, reintentar o volver a jugar |
 
 El apodo se conserva en memoria durante la partida. Solo se pronuncia con una voz española local. El navegador puede usar voces en línea para frases genéricas. El juego funciona también sin conexión.
@@ -48,6 +62,7 @@ Abre **Pedottes.csproj** en Visual Studio en Windows. El proyecto C# genera la p
 | plantilla.html | Pantalla de inicio, controles y dibujo en canvas |
 | reglas.js | Movimiento, colisiones, enemigos y mecánicas de cada sala |
 | fiesta.js | Audio, avisos, puntuación y progresión |
+| parque.js | Quinta sala, música por nivel, estadísticas, bonos y avisos de entrada |
 | partida.js | Perfiles, cárcel, retos, feria y ampliación del tablero |
 | red.js | Salas, mensajes, sincronización y controles de invitados |
 | audio/ | Grabaciones que el generador incluye en index.html |
