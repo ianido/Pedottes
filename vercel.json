@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "mkdir -p publicacion && cp index.html manifest.webmanifest pedottes.png publicacion/",
+  "outputDirectory": "publicacion"
+}

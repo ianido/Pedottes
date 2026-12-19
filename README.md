@@ -153,7 +153,7 @@ Para ejecutar las pruebas sobre el HTML generado usa Node.js 24. No se necesitan
 node pruebas.cjs
 ```
 
-Vercel sigue la rama `main`. Incluye el HTML regenerado en cada cambio del juego.
+Vercel sigue la rama `main`. Incluye el HTML regenerado en cada cambio del juego. `vercel.json` copia solo el HTML, el manifiesto y el icono a la carpeta estática `publicacion`. La API de récords se mantiene en `api/`.
 
 ## Cómo se sincroniza la partida
 
