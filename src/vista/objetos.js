@@ -1,16 +1,16 @@
 /** Representación de comidas, efectos y elementos interactivos. */
+
 import { g } from '../base/pantalla.js';
 import { circulo, tinta, barra, texto, etiqueta } from './lienzo.js';
 import { comidas, poderDe } from '../juego/botines.js';
-import { partida, premios, interfazLocal } from '../base/estado.js';
+import { sesion, partida, premios, interfazLocal } from '../interfaz/sesion.js';
 import { reducido, reaccion } from '../audio/efectos.js';
 import { equipo, policia } from '../juego/equipo.js';
 import { visual } from '../red/latencia.js';
 import { datos } from '../base/recursos.js';
 import { activo, eventos, tareas } from '../juego/eventos.js';
-import { tactil } from '../entrada/tactil.js';
+import { tactil } from '../base/pantalla.js';
 import { distancia } from '../mundo/colisiones.js';
-
 function insignia(tipo, x, y, escala) {
   g.save();
   g.translate(x, y);
@@ -97,8 +97,8 @@ export function dibujarComidas() {
       '#fff398',
     );
   }
-  for (const p of equipo()) {
-    const tipo = poderDe(p);
+  for (const p of equipo(sesion)) {
+    const tipo = poderDe(sesion, p);
     if (!tipo) {
       continue;
     }
@@ -195,7 +195,7 @@ export function avisosExtra() {
   if (partida.modo !== 'juego' || !partida.aventura.wc) {
     return;
   }
-  if (activo(0)) {
+  if (activo(sesion, 0)) {
     g.save();
     g.fillStyle = '#120e32b5';
     g.beginPath();
@@ -206,7 +206,7 @@ export function avisosExtra() {
     g.restore();
   }
   const { wc, cofre, evento } = partida.aventura;
-  if ((evento != null && activo(evento)) || partida.aventura.aviso > partida.tiempo) {
+  if ((evento != null && activo(sesion, evento)) || partida.aventura.aviso > partida.tiempo) {
     const s =
       partida.aventura.aviso > partida.tiempo
         ? '¡La abuela se quitó la chancleta!'
@@ -225,7 +225,7 @@ export function avisosExtra() {
   } else {
     interfazLocal.anunciado = '';
   }
-  const dentro = equipo().find((q) => q.wc);
+  const dentro = equipo(sesion).find((q) => q.wc);
   const uso = tactil ? '' : 'E • ';
   if (dentro || distancia(partida.heroe, wc) < 75) {
     etiqueta(
@@ -245,7 +245,7 @@ export function avisosExtra() {
   if (!partida.heroe.cofreListo && distancia(partida.heroe, cofre) < 75) {
     etiqueta(uso + 'Pregunta', cofre.x, cofre.y - 50, 148, '#ffdd60');
   }
-  for (const p of equipo()) {
+  for (const p of equipo(sesion)) {
     if (p.superFin) {
       const radio = 42 + Math.max(0, 2 - p.superFin + partida.tiempo) * 14;
       g.beginPath();

@@ -1,6 +1,8 @@
 # Atlas de Pedottes
 
-**Versión 2.4.0** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](https://github.com/ianido/Pedottes/tree/c6a740fcb0ddeaa19674b80f9c4174a2bb818906)
+**Versión 2.5.0** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
+
+**[Plan de refactorización](../plans/desacoplamiento-del-motor.md)** · [Partida con cuatro bots en Node](11-motor.md)
 
 Si solo tienes cinco minutos, empieza por [el mapa de componentes](01-arquitectura.md) y sigue [un disparo desde el clic](03-simulacion.md#seguir-una-nube-desde-el-clic). Si quieres cambiar una regla, salta directamente a la tabla.
 
@@ -26,8 +28,9 @@ flowchart TD
 | ¿Cómo añado una sala o un poder? | [08 · Recetas](08-cambios.md) | Pasos y criterios de aceptación |
 | ¿Cómo pruebo y publico en Vercel? | [09 · Despliegue](09-despliegue.md) | Compilaciones, automatización y recuperación |
 | ¿Qué se rompería si crecemos? | [10 · Escalabilidad](10-escalabilidad.md) | Límites actuales, medición y evolución propuesta |
+| ¿Cómo ejecuto la campaña sin navegador? | [11 · Motor](11-motor.md) | Sesiones, eventos y pruebas de aislamiento |
 
-**Lectura de los dibujos.** GitHub muestra los bloques Mermaid en la vista de Markdown. Las flechas de los mapas indican flujo de información o ejecución según el título. Los diagramas de estados usan nombres del código. Los enlaces a archivos siguen la rama que estás leyendo. El enlace de versión de arriba conserva la referencia original.
+**Lectura de los dibujos.** GitHub muestra los bloques Mermaid en la vista de Markdown. Las flechas de los mapas indican flujo de información o ejecución según el título. Los diagramas de estados usan nombres del código. Los enlaces a archivos siguen la rama que estás leyendo. El plan enlaza con la revisión anterior al cambio.
 
 **Convenciones.** Sala 1 en pantalla equivale a `partida.sala === 0`. Los tiempos de simulación se expresan en segundos. El renderizado y la red también usan milisegundos. «Anfitrión» es el navegador que crea la partida. «Servidor» se reserva para los servicios externos.
 

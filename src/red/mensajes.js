@@ -1,6 +1,6 @@
 /** Instantáneas y diferencias sobre un canal fiable y ordenado. No transmite objetos gráficos. */
-import { terreno, partida, premios, riesgos, nubes } from '../base/estado.js';
-import { vecinos, equipo } from '../juego/equipo.js';
+
+import { equipo } from '../juego/equipo.js';
 // Cada canal fiable y ordenado conserva su propia última foto enviada.
 // Se redondea únicamente la copia de red, nunca las coordenadas de la simulación.
 const omitir = new Set([
@@ -21,7 +21,8 @@ const omitir = new Set([
   'pisadas',
 ]);
 
-export function foto() {
+export function foto(sesion) {
+  const { terreno, partida, premios, riesgos, nubes, vecinos } = sesion;
   const filtrar = (k, v) =>
     omitir.has(k) ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
   return JSON.parse(
@@ -55,7 +56,7 @@ export function foto() {
         charco: riesgos.charco,
         hipo: riesgos.hipo,
         rastro: riesgos.rastro,
-        jugadores: equipo(),
+        jugadores: equipo(sesion),
       },
       filtrar,
     ),

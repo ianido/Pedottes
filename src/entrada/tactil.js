@@ -1,7 +1,18 @@
+import { marcha, miraMovil, soltar, soltarMandos } from './palancas.js';
 /** Captura independiente por dedo. La asistencia solo afecta al tiro, nunca a la marcha. */
-import { elemento, dialogoSalida } from '../base/pantalla.js';
-import { controlesLocales, partida, sonidoLocal, enlace, teclas } from '../base/estado.js';
-import { extras, vecinos, policia } from '../juego/equipo.js';
+
+import { elemento, dialogoSalida, tactil, mandos } from '../base/pantalla.js';
+import {
+  sesion,
+  controlesLocales,
+  partida,
+  sonidoLocal,
+  enlace,
+  teclas,
+  extras,
+  vecinos,
+} from '../interfaz/sesion.js';
+import { policia } from '../juego/equipo.js';
 import { Caida } from '../base/recursos.js';
 import { distancia, visible } from '../mundo/colisiones.js';
 import { disparar, puntero } from './escritorio.js';
@@ -9,41 +20,12 @@ import { activar, estadoAudio, reiniciarAudio, silencio, tono } from '../audio/e
 import { cerca, cercano } from '../mundo/ventiladores.js';
 import { activo, ocupar, legendario } from '../juego/eventos.js';
 import { poderDe } from '../juego/botines.js';
-import { enviar } from '../red/conexion.js';
+import { enviar } from '../red/canal.js';
 import { pararMusica } from '../audio/musica.js';
-import { contestar } from '../juego/retos.js';
-
-// La marcha usa el mismo vector que el teclado. El disparo conserva su propio rumbo.
-const mandos = elemento('mandos');
-const tactil =
-  !!mandos &&
-  (window.navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches);
-const palanca = (id) => ({
-  el: elemento(id),
-  dedo: null,
-  u: 0,
-  v: 0,
-});
-const marcha = palanca('andar');
-const miraMovil = palanca('lanzador');
+import { contestar } from './respuestas.js';
 let ultimoModo = '';
 let inicioToque = 0;
 let tiroEnToque = false;
-
-function soltar(m) {
-  if (m.dedo === null) {
-    return;
-  }
-  m.dedo = null;
-  m.u = m.v = 0;
-  m.el.firstElementChild.style.transform = '';
-  m.el.classList.remove('pulsada');
-}
-
-export function soltarMandos() {
-  soltar(marcha);
-  soltar(miraMovil);
-}
 
 export function tiroTactil() {
   if (miraMovil.dedo !== null) {
@@ -61,7 +43,7 @@ export function tiroTactil() {
             continue;
           }
           const d = distancia(q, partida.heroe);
-          if (d > 0 && d < mejor && visible(partida.heroe, q)) {
+          if (d > 0 && d < mejor && visible(sesion, partida.heroe, q)) {
             objetivo = q;
             mejor = d;
           }
@@ -184,10 +166,10 @@ function accionCercana() {
   if (partida.heroe.wc) {
     return 'Salir WC';
   }
-  if (cerca(partida.heroe)) {
-    return activo(1) ? '' : cercano(partida.heroe).activo ? 'Apagar' : 'Encender';
+  if (cerca(sesion, partida.heroe)) {
+    return activo(sesion, 1) ? '' : cercano(sesion, partida.heroe).activo ? 'Apagar' : 'Encender';
   }
-  const cercaDe = (q) => q && distancia(partida.heroe, q) < 75 && visible(partida.heroe, q);
+  const cercaDe = (q) => q && distancia(partida.heroe, q) < 75 && visible(sesion, partida.heroe, q);
   if (cercaDe(partida.aventura.wc)) {
     return 'Baño';
   }
@@ -205,7 +187,9 @@ export function actualizarMandos() {
   const jugar = partida.modo === 'juego' || partida.modo === 'puerta' || partida.modo === 'mini';
   const libre = jugar && !reto && !partida.heroe.d && !partida.heroe.wc && !dialogoSalida.open;
   const lanzar =
-    libre && partida.modo === 'juego' && (!policia(partida.heroe) || poderDe(partida.heroe));
+    libre &&
+    partida.modo === 'juego' &&
+    (!policia(partida.heroe) || poderDe(sesion, partida.heroe));
   if (!libre || ultimoModo !== partida.modo) {
     soltarMandos();
   }
@@ -308,13 +292,13 @@ if (tactil) {
       ? enviar({
           tocar: true,
         })
-      : ocupar(partida.heroe);
+      : ocupar(sesion, partida.heroe);
   elemento('superTiro').onclick = () =>
     enlace.invitado
       ? enviar({
           especial: true,
         })
-      : legendario(partida.heroe);
+      : legendario(sesion, partida.heroe);
   elemento('musicaTactil').onclick = () => {
     sonidoLocal.conMusica = !sonidoLocal.conMusica;
     pararMusica();

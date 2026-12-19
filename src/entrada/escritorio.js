@@ -1,41 +1,40 @@
 /** Traduce teclado y ratón a intenciones. El puntero se mide en coordenadas lógicas. */
-import { controlesLocales, partida, enlace, sonidoLocal, riesgos, teclas } from '../base/estado.js';
-import { policia } from '../juego/equipo.js';
-import { poderDe, recargaDe } from '../juego/botines.js';
-import { enviar, salir } from '../red/conexion.js';
+
+import {
+  sesion,
+  controlesLocales,
+  partida,
+  enlace,
+  sonidoLocal,
+  riesgos,
+  teclas,
+} from '../interfaz/sesion.js';
+
+import { prepararDisparo } from '../juego/ordenes.js';
+import { enviar, salir } from '../red/canal.js';
 import { sonidoDisparo, lanzar } from '../juego/proyectiles.js';
 import { dialogoSalida, elemento, botonSalir, manual, canvas } from '../base/pantalla.js';
-import { soltarMandos, marcha } from './tactil.js';
+import { soltarMandos, marcha } from './palancas.js';
 import { inicioMenu } from '../interfaz/menu.js';
 import { reiniciarAudio, activar, silencio } from '../audio/efectos.js';
 import { pararMusica } from '../audio/musica.js';
-import { contestar } from '../juego/retos.js';
-import { puedeAvanzar, sobreAvance } from '../juego/resumen.js';
+import { contestar } from './respuestas.js';
+import { sobreAvance } from './zonas.js';
+import { puedeAvanzar } from '../juego/resumen.js';
 import { siguiente } from '../juego/minijuegos.js';
 import { iniciar } from '../juego/salas.js';
 import { ocupar, legendario } from '../juego/eventos.js';
 import { distancia } from '../mundo/colisiones.js';
-
 export function disparar(u = controlesLocales.direccionX, v = controlesLocales.direccionY) {
-  if (
-    partida.modo !== 'juego' ||
-    partida.heroe.d ||
-    partida.heroe.reto ||
-    partida.heroe.wc ||
-    (policia(partida.heroe) && !poderDe(partida.heroe)) ||
-    partida.recarga > 0
-  ) {
-    return;
-  }
-  partida.recarga = recargaDe(partida.heroe);
+  if (!prepararDisparo(sesion)) return;
   if (enlace.invitado) {
     enviar({
       tiro: [u, v],
     });
-    sonidoDisparo(partida.heroe);
+    sonidoDisparo(sesion, partida.heroe);
     return;
   }
-  lanzar(partida.heroe, u, v);
+  lanzar(sesion, partida.heroe, u, v);
 }
 
 function solicitarSalida() {
@@ -153,14 +152,14 @@ window.onkeydown = (e) => {
     partida.modo === 'reintento'
   ) {
     if (partida.modo === 'resumen') {
-      if (puedeAvanzar() && (e.code === 'Enter' || e.code === 'NumpadEnter')) {
-        siguiente();
+      if (puedeAvanzar(sesion) && (e.code === 'Enter' || e.code === 'NumpadEnter')) {
+        siguiente(sesion);
       }
       return;
     }
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       if (partida.modo === 'reintento') {
-        iniciar(partida.sala);
+        iniciar(sesion, partida.sala);
       } else {
         salir();
       }
@@ -177,14 +176,14 @@ window.onkeydown = (e) => {
       ? enviar({
           tocar: true,
         })
-      : ocupar(partida.heroe);
+      : ocupar(sesion, partida.heroe);
   }
   if (e.code === 'KeyQ') {
     enlace.invitado
       ? enviar({
           especial: true,
         })
-      : legendario(partida.heroe);
+      : legendario(sesion, partida.heroe);
   }
   if (e.code === 'Space') {
     disparar();
@@ -245,7 +244,7 @@ canvas.onclick = (e) => {
     actualizarPuntero(e);
     if (sobreAvance(puntero.x, puntero.y)) {
       if (partida.modo === 'reintento') {
-        iniciar(partida.sala);
+        iniciar(sesion, partida.sala);
       } else {
         salir();
       }
@@ -254,8 +253,8 @@ canvas.onclick = (e) => {
   }
   if (partida.modo === 'resumen') {
     actualizarPuntero(e);
-    if (puedeAvanzar() && sobreAvance(puntero.x, puntero.y)) {
-      siguiente();
+    if (puedeAvanzar(sesion) && sobreAvance(puntero.x, puntero.y)) {
+      siguiente(sesion);
     }
     return;
   }

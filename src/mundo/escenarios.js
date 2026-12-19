@@ -1,9 +1,8 @@
 /** Genera el plano de cada escenario a partir de una semilla compartida. */
-import { datos } from '../base/recursos.js';
-import { arboles } from './lago.js';
-import { terreno } from '../base/estado.js';
-import { girarViento } from './clima.js';
 
+import { datos } from '../base/parametros.js';
+import { arboles } from './lago.js';
+import { girarViento } from './clima.js';
 // El anfitrión baraja los destinos. La semilla basta para reconstruir el plano en cada navegador.
 const destinos = {
   parque: {
@@ -106,39 +105,40 @@ export function generarMundo({ tema, semilla }) {
   };
 }
 
-export function montarPlano(p) {
-  terreno.plano = p;
-  terreno.mundo = p ? generarMundo(p) : null;
-  terreno.decorado = terreno.fondoLago = null;
+export function montarPlano(sesion, p) {
+  sesion.terreno.plano = p;
+  sesion.terreno.mundo = p ? generarMundo(p) : null;
+  sesion.terreno.decorado = sesion.terreno.fondoLago = null;
 }
 
-export function prepararMundo(n, reintento) {
+export function prepararMundo(sesion, n, reintento) {
   if (!n) {
-    terreno.itinerario = [];
+    sesion.terreno.itinerario = [];
   }
-  if (!terreno.itinerario.length && n >= 6) {
-    terreno.itinerario = Object.keys(destinos).filter((k) => k !== 'parque');
-    for (let i = terreno.itinerario.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [terreno.itinerario[i], terreno.itinerario[j]] = [
-        terreno.itinerario[j],
-        terreno.itinerario[i],
+  if (!sesion.terreno.itinerario.length && n >= 6) {
+    sesion.terreno.itinerario = Object.keys(destinos).filter((k) => k !== 'parque');
+    for (let i = sesion.terreno.itinerario.length - 1; i > 0; i--) {
+      const j = Math.floor(sesion.azar() * (i + 1));
+      [sesion.terreno.itinerario[i], sesion.terreno.itinerario[j]] = [
+        sesion.terreno.itinerario[j],
+        sesion.terreno.itinerario[i],
       ];
     }
   }
-  if (!reintento || !terreno.plano) {
+  if (!reintento || !sesion.terreno.plano) {
     montarPlano(
+      sesion,
       n < 5
         ? null
         : {
-            tema: n === 5 ? 'parque' : terreno.itinerario[n - 6],
-            semilla: Math.floor(Math.random() * 4294967296),
+            tema: n === 5 ? 'parque' : sesion.terreno.itinerario[n - 6],
+            semilla: Math.floor(sesion.azar() * 4294967296),
           },
     );
   } else {
-    montarPlano(terreno.plano);
+    montarPlano(sesion, sesion.terreno.plano);
   }
-  terreno.clima = terreno.mundo
+  sesion.terreno.clima = sesion.terreno.mundo
     ? {
         reloj: 0,
         proximo: 7,
@@ -149,8 +149,8 @@ export function prepararMundo(n, reintento) {
         crecida: 0,
       }
     : null;
-  if (terreno.mundo?.aire) {
-    girarViento();
+  if (sesion.terreno.mundo?.aire) {
+    girarViento(sesion);
   }
 }
 export { ultimaSala, destinos, campistas };

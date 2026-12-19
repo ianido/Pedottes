@@ -1,16 +1,16 @@
 /** Dibujo de jugadores, vecinos y jefes. Las posiciones interpoladas solo se usan aquí. */
-import { partida, enlace } from '../base/estado.js';
+
+import { sesion, partida, enlace } from '../interfaz/sesion.js';
 import { g, figuras } from '../base/pantalla.js';
 import { circulo, texto, barra, tinta, etiqueta } from './lienzo.js';
 import { Duracion, Premio } from '../base/recursos.js';
 import { dibujarAbuela } from './objetos.js';
-import { baliza } from '../mundo/patinodromo.js';
-import { vestir } from '../juego/vestuario.js';
+import { baliza } from './pista.js';
+import { vestir } from './disfraces.js';
 import { policia, equipo } from '../juego/equipo.js';
 import { reducido } from '../audio/efectos.js';
 import { visual } from '../red/latencia.js';
 import { puedeDonar } from '../juego/vidas.js';
-
 export function personaje(tipo, X, Y, dir, d = 0, avatarDuracion = 0) {
   const animal = tipo >= 3;
   const paso = Math.sin(partida.tiempo * 13 + tipo);
@@ -83,7 +83,7 @@ export function avatar(p) {
 }
 
 export function mostrarJugadores() {
-  for (const p of equipo()) {
+  for (const p of equipo(sesion)) {
     const color = p === partida.heroe ? '#ffe35b' : '#94faff';
     if (p.aparicion) {
       const { x, y, inicio } = p.aparicion;

@@ -1,7 +1,7 @@
 /** Resolución física adaptativa de la feria. No modifica las coordenadas de colisión. */
-import { partida, terreno } from '../base/estado.js';
-import { canvas, g } from '../base/pantalla.js';
 
+import { partida, terreno } from './sesion.js';
+import { canvas, g } from '../base/pantalla.js';
 // Solo cambia el detalle local. Dos segundos lentos para bajar la resolución,
 // ocho fluidos por escalón para recuperarla sin saltos continuos.
 let limiteFeria = 10;

@@ -14,7 +14,7 @@ const BLOQUEADA = -2;
  * La memoria de trabajo dura toda la sesión. Solo el resultado contiene objetos
  * de posición, de modo que dos perseguidores pueden guardar rutas independientes.
  */
-class BuscadorRutas {
+export class BuscadorRutas {
   #cola = new Uint16Array(COLUMNAS * FILAS);
   #padres = new Int16Array(COLUMNAS * FILAS);
   #origenX;
@@ -27,7 +27,7 @@ class BuscadorRutas {
     return this.#origenY + Math.floor(celda / COLUMNAS) * PASO;
   }
 
-  buscar(personaje, destino, radio) {
+  buscar(sesion, personaje, destino, radio) {
     const columna = Math.floor(personaje.x / PASO);
     const fila = Math.floor(personaje.y / PASO);
     const inicio = fila * COLUMNAS + columna;
@@ -51,12 +51,12 @@ class BuscadorRutas {
         if (this.#padres[vecina] !== SIN_VISITAR) continue;
         const dx = rumbos[rumbo][0] * PASO;
         const dy = rumbos[rumbo][1] * PASO;
-        if (!transitable(personaje, x + dx, y + dy, destino)) {
+        if (!transitable(sesion, personaje, x + dx, y + dy, destino)) {
           this.#padres[vecina] = BLOQUEADA;
           continue;
         }
         // Si solo falla el punto medio, la casilla sigue siendo accesible desde otro lado.
-        if (!transitable(personaje, x + dx / 2, y + dy / 2, destino)) continue;
+        if (!transitable(sesion, personaje, x + dx / 2, y + dy / 2, destino)) continue;
         this.#padres[vecina] = actual;
         this.#cola[fin++] = vecina;
       }
@@ -74,9 +74,7 @@ class BuscadorRutas {
   }
 }
 
-const buscador = new BuscadorRutas();
-
 /** Devuelve una pila de pasos. El siguiente se consulta con at(-1) y se retira con pop(). */
-export function ruta(personaje, destino = cercano(personaje), radio = 62) {
-  return destino ? buscador.buscar(personaje, destino, radio) : [];
+export function ruta(sesion, personaje, destino = cercano(sesion, personaje), radio = 62) {
+  return destino ? sesion.buscador.buscar(sesion, personaje, destino, radio) : [];
 }

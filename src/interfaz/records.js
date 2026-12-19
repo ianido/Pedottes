@@ -1,7 +1,7 @@
 /** Récords locales y publicación opcional de apodos con consentimiento. */
 import { nombreValido, elemento } from '../base/pantalla.js';
 import { order, img } from './ilustraciones.js';
-import { interfazLocal, partida, enlace } from '../base/estado.js';
+import { interfazLocal, partida, enlace } from './sesion.js';
 const modalidades = ['Individual', 'Colaborativo', 'Competitivo'];
 let publicarMarca = false;
 let marcaAnterior = '';

@@ -1,9 +1,7 @@
-/** Interpolación visual y compensación de proyectiles sobre el historial del anfitrión. */
-import { distancia } from '../mundo/colisiones.js';
-import { equipo, vecinos } from '../juego/equipo.js';
-import { partida } from '../base/estado.js';
-import { medidas } from './diagnostico.js';
+/** Interpolación visual y compensación calculada a partir del tiempo de ida y vuelta. */
 
+import { distancia } from '../mundo/colisiones.js';
+import { medidas } from './medidas.js';
 // Interpolar solo el dibujo. Las colisiones usan siempre el estado de la simulación.
 const transiciones = new WeakMap();
 const intervaloVisual = 55;
@@ -40,30 +38,10 @@ export function interpolar(personaje, anterior, ms) {
     ms,
   });
 }
-const historial = [];
 
-export function registrarPosiciones() {
-  const cuerpos = new Map();
-  for (const q of [...equipo(), ...vecinos]) {
-    if (!q.d && !q.reto && !q.escudo && !q.entrada) {
-      cuerpos.set(q, {
-        x: q.x,
-        y: q.y,
-      });
-    }
-  }
-  historial.push({
-    t: partida.tiempo,
-    cuerpos,
-  });
-  while (historial.length && historial[0].t < partida.tiempo - 0.22) {
-    historial.shift();
-  }
-}
-// La nube nace en la posición validada del tirador. Recupera como máximo
-// 150 ms de vuelo, en pasos cortos contra las posiciones de ese instante.
+// El adelanto de la nube se limita a 150 ms. El motor conserva el historial.
 
 export function compensacion(c) {
   return Math.min(150, (medidas.get(c)?.rtt || 0) / 2);
 }
-export { intervaloVisual, historial };
+export { intervaloVisual };

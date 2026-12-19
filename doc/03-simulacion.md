@@ -22,7 +22,7 @@ flowchart TD
     K --> A
 ```
 
-[`cuadro`](../src/principal.js) convierte milisegundos a segundos y limita el intervalo a 0,08 s. A 60 FPS, 16,7 ms se reparten en 10 y 6,7 ms. Si un cuadro tarda 300 ms, se simulan como máximo 80 ms. Esto limita el trabajo pendiente y puede ralentizar el reloj del juego. La pregunta, en cambio, también comprueba `performance.now()` en [`revisarReto`](../src/juego/retos.js).
+[`cuadro`](../src/principal.js) convierte milisegundos a segundos y limita el intervalo a 0,08 s. [El reloj del motor](../src/motor/reloj.ts) subdivide el intervalo. A 60 FPS, 16,7 ms se reparten en 10 y 6,7 ms. Si un cuadro tarda 300 ms, se simulan como máximo 80 ms. Esto limita el trabajo pendiente y puede ralentizar el reloj del juego. La pregunta, en cambio, también comprueba `sesion.ahora()`, que por defecto usa `performance.now()`, en [`revisarReto`](../src/juego/retos.js).
 
 ## Orden de un paso
 
@@ -110,7 +110,7 @@ flowchart TD
 
 En interiores [ventiladores](../src/mundo/ventiladores.js) elige uno y puede añadir otro separado al menos 290 unidades. La corriente termina en el primer sólido. Al aire libre se usa viento global y cambia cada 10 s. [Clima](../src/mundo/clima.js) evita iniciar un desastre durante un evento de aventura activo. Con agua, la lluvia o el ciclón elevan la crecida en 6 s y esta retrocede en 8 s.
 
-[Lago](../src/mundo/lago.js) usa una elipse que se amplía con la crecida. Tras 3 s consecutivos de nado aparece un cocodrilo por objetivo. Salir del agua cancela la persecución. `tierra` añade 42 unidades de margen al comprobar una reaparición.
+[La geometría de agua](../src/mundo/agua.js) usa una elipse que se amplía con la crecida. En [la actividad del lago](../src/mundo/lago.js), tras 3 s consecutivos de nado aparece un cocodrilo por objetivo. Salir del agua cancela la persecución. `tierra` añade 42 unidades de margen al comprobar una reaparición.
 
 ---
 

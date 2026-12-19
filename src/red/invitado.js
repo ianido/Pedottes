@@ -1,6 +1,8 @@
 /** Predicción de movimiento, reconciliación de órdenes y aplicación de instantáneas. */
+
 import { velocidad } from '../mundo/lago.js';
 import {
+  sesion,
   partida,
   enlace,
   premios,
@@ -9,31 +11,31 @@ import {
   riesgos,
   teclas,
   nubes,
-} from '../base/estado.js';
+  vecinos,
+  extras,
+} from '../interfaz/sesion.js';
 import { Paso } from '../base/recursos.js';
 import { mover } from '../mundo/colisiones.js';
 import { avisarEntrada } from '../vista/marcador.js';
-import { salir, enviar } from './conexion.js';
+import { salir, enviar } from './canal.js';
 import { reconstruir } from './mensajes.js';
 import { ultimaSala, destinos, montarPlano } from '../mundo/escenarios.js';
 import { sonido, aplausos, sonarPelea, grunido, reaccion } from '../audio/efectos.js';
-import { vecinos, extras, equipo, jefes } from '../juego/equipo.js';
+import { equipo, jefes } from '../juego/equipo.js';
 import { reproducirAviso } from '../vista/avisos.js';
 import { interpolar } from './latencia.js';
 import { reiniciarMusica } from '../audio/musica.js';
 import { colocar } from '../mundo/ventiladores.js';
 import { portada, campo, avisoNombre } from '../base/pantalla.js';
-import { sonidoComida, victoriaJefe } from '../juego/botines.js';
-import { avisoRescate } from '../juego/vidas.js';
+import { sonidoComida, victoriaJefe, avisoRescate } from '../audio/premios.js';
 import { actualizarSolidos } from '../mundo/clima.js';
 import { orientar } from '../entrada/escritorio.js';
 import { procesarDisparo } from '../entrada/tactil.js';
-
 function predecir(movimiento, dt) {
-  let pasos = Math.min(movimiento.resto, velocidad(partida.heroe) * dt);
+  let pasos = Math.min(movimiento.resto, velocidad(sesion, partida.heroe) * dt);
   while (pasos > 0) {
     const paso = Math.min(pasos, Paso * 0.01);
-    mover(partida.heroe, movimiento.u * paso, movimiento.v * paso);
+    mover(sesion, partida.heroe, movimiento.u * paso, movimiento.v * paso);
     pasos -= paso;
   }
 }
@@ -86,7 +88,7 @@ export function recibir(mensaje) {
   if (!reinicio) {
     reconciliar(jugadorLocal.seq || 0, mensaje.aplicado || 0);
   }
-  riesgos.jefe = jefes()[0] || null;
+  riesgos.jefe = jefes(sesion)[0] || null;
   enlace.ultimoEstado = performance.now();
 }
 
@@ -144,7 +146,7 @@ function reproducirCambios(estado, jugadorLocal) {
       (p) =>
         p.poder &&
         p.poder.fin > estado.t &&
-        equipo().find((q) => q.numero === p.numero)?.poder?.id !== p.poder.id,
+        equipo(sesion).find((q) => q.numero === p.numero)?.poder?.id !== p.poder.id,
     )
   ) {
     sonidoComida();
@@ -165,7 +167,7 @@ function reproducirCambios(estado, jugadorLocal) {
       (p) =>
         p.donacion?.deltaVida === 1 &&
         estado.t - p.donacion.inicio < 0.4 &&
-        equipo().find((q) => q.numero === p.numero)?.donacion?.inicio !== p.donacion.inicio,
+        equipo(sesion).find((q) => q.numero === p.numero)?.donacion?.inicio !== p.donacion.inicio,
     )
   ) {
     avisoRescate();
@@ -210,8 +212,11 @@ function prepararTransicion(estado, jugadorLocal) {
       premios.contado = 0;
     }
     partida.sala = estado.sala;
-    montarPlano(estado.plano);
-    colocar(estado.ventiladores.map((f) => [f.x, f.y, f.dir]));
+    montarPlano(sesion, estado.plano);
+    colocar(
+      sesion,
+      estado.ventiladores.map((f) => [f.x, f.y, f.dir]),
+    );
     if (estado.modo === 'mini') {
       terreno.muebles = [];
     }
@@ -243,7 +248,7 @@ function aplicarInstantanea(estado, jugadorLocal) {
       !enlace.ultimoEstado)
   ) {
     terreno.clima = estado.clima;
-    actualizarSolidos();
+    actualizarSolidos(sesion);
   }
   terreno.clima = estado.clima;
   ({
@@ -333,7 +338,7 @@ export function controles(dt) {
   }
   if (l) {
     const m = enlace.movimientos.at(-1);
-    const resto = Math.max(0, m.resto - velocidad(partida.heroe) * m.dt);
+    const resto = Math.max(0, m.resto - velocidad(sesion, partida.heroe) * m.dt);
     predecir(
       {
         ...m,

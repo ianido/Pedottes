@@ -7,7 +7,7 @@
 | Objetivo | Requisitos | Resultado |
 |---|---|---|
 | Jugar individualmente | Navegador y [index.html](../index.html) | Archivo autónomo |
-| Editar JS, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
+| Editar JS, TypeScript, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
 | Editar parámetros C# o arte | Lo anterior más Windows y SDK .NET 10 | Recursos portátiles regenerados |
 | Publicar | Repositorio vinculado a Vercel y cambio en `main` | Sitio estático y función de récords |
 
@@ -62,9 +62,12 @@ flowchart TD
 ## Qué cubre cada comprobación
 
 - `npm run format` reescribe las rutas indicadas en [package.json](../package.json) con Prettier. Revisa el diff antes de confirmar.
-- `npm test` inicia [pruebas.cjs](../pruebas.cjs), compila [regresion.js](../tests/regresion.js) con esbuild y usa DOM, audio y almacenamiento remoto simulados. Incluye salas, impactos, transiciones, rutas, sincronización y contrato de récords.
+- `npm test` comprueba los contratos TypeScript, analiza los ciclos y la frontera del motor, ejecuta las regresiones y termina con [la campaña sin pantalla](11-motor.md).
+- `node pruebas.cjs` inicia [pruebas.cjs](../pruebas.cjs), compila [regresion.js](../tests/regresion.js) con esbuild y usa DOM, audio y almacenamiento remoto simulados. Incluye salas, impactos, transiciones, rutas, sincronización y contrato de récords.
 - `npm run check` verifica formato y ejecuta las pruebas. La compilación de Vercel corre `npm test` antes del empaquetado, sin el paso de formato.
 - Una prueba de navegador comprueba otras fronteras. Una partida local correcta no garantiza que el CDN encuentre un WAV ni que dos navegadores puedan negociar WebRTC.
+
+El archivo [tsconfig.json](../tsconfig.json) habilita TypeScript estricto para los archivos TS. esbuild empaqueta tanto JS como TS. El código JavaScript existente se migra por etapas.
 
 ## Lista de publicación
 

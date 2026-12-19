@@ -38,6 +38,8 @@ sequenceDiagram
 
 [`conectar`](../src/red/conexion.js) usa PeerJS 1.5.5. El primer intento de registro puede tener hasta cuatro reintentos si el identificador ya está ocupado. El límite de conexión es 18 s. Se aceptan altas en `juego` y `puerta`. Una vez recibida la primera foto, pasar más de 30 s sin estado provoca la salida del invitado. El anfitrión elimina al desconectado y sus nubes. No hay migración del anfitrión ni recuperación persistente de una sala.
 
+[Conexión](../src/red/conexion.js) valida el mensaje de alta y [participantes](../src/juego/participantes.js) asigna el cupo y la posición. [Canal](../src/red/canal.js) centraliza envío y cierre. El motor valida las órdenes en [ordenes.js](../src/juego/ordenes.js). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
+
 ## Qué viaja realmente
 
 **Se usan órdenes en un sentido y posiciones en el otro.** El invitado no decide dónde terminó su movimiento. El anfitrión comunica el resultado de los jugadores y de la computadora. El contenido de un mensaje ordinario depende de los cambios desde el último envío de ese canal.
@@ -89,7 +91,7 @@ Cada canal mantiene su propia base. [`sincronizar`](../src/red/anfitrion.js) int
 
 El invitado intenta renovar movimiento a los 32 ms, también al empezar, parar o cambiar de dirección de forma apreciable. Guarda hasta diez órdenes. El anfitrión deja de aplicar movimiento ordinario sin renovar tras 0,3 s. Los cambios de fase, captura o reaparición invalidan la predicción pendiente.
 
-[Diagnóstico](../src/red/diagnostico.js) toma muestras de ping aproximadamente cada segundo y suaviza el RTT. La compensación es el menor entre medio RTT y 150 ms. Se conservan unos 220 ms de posiciones válidas. F3 muestra caudal de JSON, sin cabeceras ni coste del transporte. [Cómo interpretar una caída de FPS](10-escalabilidad.md).
+[Diagnóstico](../src/red/diagnostico.js) usa [medidas](../src/red/medidas.js) y toma muestras de ping aproximadamente cada segundo y suaviza el RTT. La compensación es el menor entre medio RTT y 150 ms. Se conservan unos 220 ms de posiciones válidas. F3 muestra caudal de JSON, sin cabeceras ni coste del transporte. [Cómo interpretar una caída de FPS](10-escalabilidad.md).
 
 **Si añades un campo**, sigue [la receta de sincronización](08-cambios.md). Ten en cuenta que ocultar un reto en la interfaz del compañero no impide que sus datos formen parte de la foto compartida.
 

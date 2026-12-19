@@ -1,6 +1,6 @@
 /** Ilustraciones SVG y sprites de la portada. */
-import { datos } from '../base/recursos.js';
 
+import { datos } from '../base/recursos.js';
 // Ilustraciones de la portada y de las tarjetas.
 const sprites = datos.figuras.map((f) => f[0]);
 const img = (i, h) => '<img height="' + h + '" src="' + sprites[i] + '" alt="">';

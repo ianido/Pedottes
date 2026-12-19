@@ -1,86 +1,34 @@
+import { salir, enviar, enlaces } from './canal.js';
 /** Crea la sala PeerJS, admite invitados y libera canales al salir. */
-import { partida, enlace, nubes } from '../base/estado.js';
-import { registrarMarca } from '../interfaz/records.js';
-import { entradas, avisarEntrada } from '../vista/marcador.js';
-import { extras, equipo, policia, posicion } from '../juego/equipo.js';
-import { pedirNombre } from '../interfaz/portada.js';
+import { sesion, partida, enlace, nubes, extras } from '../interfaz/sesion.js';
+
+import { avisarEntrada } from '../vista/marcador.js';
+import { admitir } from '../juego/participantes.js';
+import { equipo } from '../juego/equipo.js';
+
 import { avisoNombre, nombreValido, elemento, portada } from '../base/pantalla.js';
-import { transmitir, medir } from './diagnostico.js';
-import { orden } from './anfitrion.js';
+import { transmitir, medir } from './medidas.js';
+import { orden } from '../juego/ordenes.js';
 import { compensacion } from './latencia.js';
-import { nuevaFicha } from '../juego/resumen.js';
-import { prepararMision } from '../juego/eventos.js';
-import { reaparecer } from '../juego/vidas.js';
 import { iniciar } from '../juego/salas.js';
-import { preferencias } from '../juego/vestuario.js';
+import { preferencias } from '../interfaz/vestuario.js';
 import { recibir } from './invitado.js';
-const enlaces = new Map();
-
-export function salir(mensaje = '') {
-  if (partida.modo !== 'inicio') {
-    registrarMarca(true);
-  }
-  const previo = enlace.peer;
-  enlace.peer = null;
-  previo?.destroy();
-  enlace.canal = null;
-  enlaces.clear();
-  entradas.length = 0;
-  partida.competitivo = false;
-  enlace.codigo = '';
-  enlace.invitado = false;
-  extras.length = 0;
-  pedirNombre();
-  avisoNombre.textContent = mensaje;
-}
-
-export function enviar(datos) {
-  if (enlace.canal?.open) {
-    transmitir(enlace.canal, datos);
-  }
-}
-
 function aceptar(c) {
   let p = null;
   c.on('data', (o) => {
     if (p) {
       if (!medir(c, o)) {
-        orden(p, o, compensacion(c));
+        orden(sesion, p, o, compensacion(c));
       }
       return;
     }
     if (!nombreValido(o?.nombre) || !Number.isInteger(o?.perfil) || o.perfil < 0 || o.perfil > 4) {
       return;
     }
-    if (
-      !['juego', 'puerta'].includes(partida.modo) ||
-      extras.length >= 3 ||
-      equipo().some((q) => policia(q) && o.perfil === 4)
-    ) {
-      c.send({
-        error: 'La partida está llena o ya tiene policía.',
-      });
+    p = admitir(sesion, o);
+    if (!p) {
+      c.send({ error: 'La partida está llena o ya tiene policía.' });
       return;
-    }
-    p = {
-      ficha: nuevaFicha(),
-      vidas: 3,
-      recuperando: false,
-      nombre: o.nombre,
-      tantos: 0,
-      aciertos: 0,
-      perfil: o.perfil,
-      numero: [2, 3, 4].find((i) => !extras.some((q) => q.numero === i)),
-      d: 0,
-      escudo: 2,
-      dir: 1,
-      espera: 0,
-    };
-    prepararMision(p, o);
-    posicion(p);
-    extras.push(p);
-    if (partida.competitivo) {
-      reaparecer(p);
     }
     enlaces.set(c, p);
     avisarEntrada(p);
@@ -97,7 +45,7 @@ function aceptar(c) {
   });
   function quitar() {
     if (enlaces.delete(c)) {
-      for (const q of equipo()) {
+      for (const q of equipo(sesion)) {
         if (q.causante === p.numero) {
           q.causante = null;
         }
@@ -159,7 +107,7 @@ function conectar(intentos = 0) {
       clearTimeout(limite);
       portada.hidden = true;
       avisoNombre.textContent = '';
-      iniciar(0);
+      iniciar(sesion, 0);
       return;
     }
     enlace.invitado = true;
@@ -194,7 +142,7 @@ function conectar(intentos = 0) {
 
 export function comenzar() {
   if (elemento('tipo')?.value !== 'multi') {
-    iniciar(0);
+    iniciar(sesion, 0);
     return;
   }
   portada.hidden = false;
@@ -219,4 +167,3 @@ export function comenzar() {
   s.onerror = () => salir('Multijugador sin conexión. Puedes jugar en modo individual.');
   document.head.append(s);
 }
-export { enlaces };

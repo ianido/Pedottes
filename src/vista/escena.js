@@ -1,23 +1,32 @@
 /** Orden de capas del tablero y orientación del jugador local. */
+
 import { g, fondos, canvas } from '../base/pantalla.js';
-import { partida, sonidoLocal, riesgos, terreno, nubes } from '../base/estado.js';
+import {
+  sesion,
+  partida,
+  sonidoLocal,
+  riesgos,
+  terreno,
+  nubes,
+  vecinos,
+} from '../interfaz/sesion.js';
 import { texto, circulo, tinta, barra, etiqueta } from './lienzo.js';
 import { tablero } from './marcador.js';
 import { dibujarPeste, dibujarHipo, halo, salpicar, alertas } from './avisos.js';
-import { dibujarCorazones } from '../juego/vidas.js';
+import { dibujarCorazones } from './corazones.js';
 import { decorarExtra, dibujarOnda } from './objetos.js';
 import { dibujarCocodrilos, flotarOvni, ondasNado, sueloNuevo, dibujarParque } from './entorno.js';
-import { vecinos, equipo, feria, ala } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.js';
 import { visual } from '../red/latencia.js';
 import { dibujarJefe, avatar, personaje } from './actores.js';
-import { enLago } from '../mundo/lago.js';
+import { enLago } from '../mundo/agua.js';
 import { Duracion, Caida } from '../base/recursos.js';
 import { escalaNube } from '../juego/proyectiles.js';
 import { comidas } from '../juego/botines.js';
 import { tintes } from '../juego/vestuario.js';
 import { tactil, tiroTactil } from '../entrada/tactil.js';
-import { pistaPatines, parque } from '../mundo/patinodromo.js';
-
+import { pistaPatines } from './pista.js';
+import { parque, feria, ala } from '../mundo/planos.js';
 function ventilador(fan) {
   if (fan.activo) {
     g.save();
@@ -89,7 +98,7 @@ export function pintar() {
 }
 
 function pintarPersonajes() {
-  for (const p of [...vecinos, ...equipo()].sort((a, b) => a.y - b.y)) {
+  for (const p of [...vecinos, ...equipo(sesion)].sort((a, b) => a.y - b.y)) {
     const pos = visual(p);
     g.save();
     g.translate(pos.x, pos.y);
@@ -106,7 +115,7 @@ function pintarPersonajes() {
     if (p.perfil != null) {
       if (p.abducido > partida.tiempo) {
         flotarOvni(p);
-      } else if (enLago(pos) && !p.d) {
+      } else if (enLago(sesion, pos) && !p.d) {
         g.save();
         g.beginPath();
         g.rect(-60, -90, 120, 86);

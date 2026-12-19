@@ -1,4 +1,4 @@
-import opciones from '../../recursos/juego.json';
+import { datos as opciones } from './parametros.js';
 import pedo from '../../audio/Fart.wav';
 import eructo from '../../audio/Burp.wav';
 import casa from '../../recursos/casa.png';

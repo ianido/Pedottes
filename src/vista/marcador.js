@@ -1,27 +1,29 @@
 /** Objetivos, puerta, vidas, información de red y avisos de fin de sala. */
+
 import { texto, barra, etiqueta, tinta, circulo } from './lienzo.js';
 import {
+  sesion,
   partida,
   terreno,
   riesgos,
   controlesLocales,
   enlace,
   sonidoLocal,
-} from '../base/estado.js';
-import { equipo, extras, perfiles, policia } from '../juego/equipo.js';
+  extras,
+} from '../interfaz/sesion.js';
+import { equipo, perfiles, policia } from '../juego/equipo.js';
 import { meta, enSalida, tiempo } from '../juego/salas.js';
-import { tactil } from '../entrada/tactil.js';
+import { tactil } from '../base/pantalla.js';
 import { puertaJefe } from './avisos.js';
 import { ultimaSala } from '../mundo/escenarios.js';
 import { g, nombreValido } from '../base/pantalla.js';
-import { dibujarResumen } from '../juego/resumen.js';
+import { dibujarResumen } from './resumen.js';
 import { mostrarJugadores, avatar } from './actores.js';
 import { puedeDonar } from '../juego/vidas.js';
 import { segundosReto } from '../juego/retos.js';
 import { poderDe, comidas } from '../juego/botines.js';
 import { indicadorPoder } from './objetos.js';
 import { avisoLago } from './entorno.js';
-
 function cabeceraEscritorio(abierta) {
   texto('PEDOTTES!', 120, 31, 33, '#ffda43');
   texto(
@@ -40,7 +42,7 @@ function cabeceraEscritorio(abierta) {
     19,
   );
   if (partida.competitivo) {
-    const lista = equipo().sort((a, b) => a.numero - b.numero);
+    const lista = equipo(sesion).sort((a, b) => a.numero - b.numero);
     lista.forEach((p, i) => {
       const x = 411 + 344 * (i % 2);
       const y = 27 + 37 * Math.floor(i / 2);
@@ -58,7 +60,7 @@ function cabeceraEscritorio(abierta) {
         (partida.sala === 2 ? 'Encuentros   ' : 'Espanta a los jefes   ') +
           partida.impactos +
           ' / ' +
-          meta(),
+          meta(sesion),
         430,
         23,
         21,
@@ -76,15 +78,15 @@ function cabeceraEscritorio(abierta) {
       texto(
         abierta
           ? '¡Cruza la puerta verde!'
-          : 'Travesuras  ' + partida.impactos + ' / ' + meta() + ' impactos',
+          : 'Travesuras  ' + partida.impactos + ' / ' + meta(sesion) + ' impactos',
         430,
         28,
         21,
         abierta ? '#99ffae' : 'white',
       );
     }
-    for (let i = 0; i < meta(); i++) {
-      const a = 344 / meta();
+    for (let i = 0; i < meta(sesion); i++) {
+      const a = 344 / meta(sesion);
       barra(
         258 + a * i,
         partida.sala >= 2 ? 67 : 51,
@@ -126,7 +128,7 @@ export function tablero() {
     if (partida.competitivo && abierta) {
       barra(1360, 640, 170, 164, '#64ff9977', 14);
       etiqueta(
-        equipo().filter(enSalida).length + ' / ' + equipo().length,
+        equipo(sesion).filter(enSalida).length + ' / ' + equipo(sesion).length,
         1446,
         818,
         105,
@@ -148,7 +150,7 @@ export function tablero() {
       );
     } else {
       if (partida.competitivo) {
-        etiqueta(tiempo(), 909, 636, 105, '#ffdc56');
+        etiqueta(tiempo(sesion), 909, 636, 105, '#ffdc56');
       }
       barra(936, 699, 29, 34, tinta, 14);
       barra(941, 705, 19, 22, '#b88164');
@@ -193,7 +195,7 @@ export function panel() {
       '#ffdf68',
     );
     texto(
-      equipo().some((p) => puedeDonar(p, partida.heroe))
+      equipo(sesion).some((p) => puedeDonar(p, partida.heroe))
         ? 'Volverás con 3 vidas o pueden donarte una ahora'
         : 'Volverás con 3 vidas y 2 s de escudo',
       780,
@@ -204,7 +206,7 @@ export function panel() {
   if (
     partida.competitivo &&
     (partida.modo === 'puerta' || partida.modo === 'juego') &&
-    equipo().length < 2
+    equipo(sesion).length < 2
   ) {
     etiqueta('Esperando a otro jugador…', 780, 175, 320, '#ffdf77');
   }
@@ -272,7 +274,7 @@ export function panel() {
       enlace.codigo
         ? (partida.competitivo ? 'COMPETITIVO' : 'COLABORATIVO') +
             '  •  ' +
-            equipo().length +
+            equipo(sesion).length +
             (extras.length ? ' jugadores' : ' jugador')
         : perfiles[partida.perfil],
       1183,
@@ -290,7 +292,7 @@ export function panel() {
     );
   }
   if ((tactil || terreno.mundo?.aire) && partida.modo === 'juego') {
-    if (poderDe(partida.heroe)) {
+    if (poderDe(sesion, partida.heroe)) {
       etiqueta(
         comidas[partida.heroe.poder.tipo].nombre +
           ' ' +
@@ -302,14 +304,14 @@ export function panel() {
         '#ffe564',
       );
     }
-  } else if (poderDe(partida.heroe) && partida.modo === 'juego') {
+  } else if (poderDe(sesion, partida.heroe) && partida.modo === 'juego') {
     indicadorPoder();
   } else if (!tactil) {
     texto(
       partida.competitivo
         ? partida.modo === 'puerta'
           ? '¡Todos a la zona verde!'
-          : tiempo() + '   •   Rival +30   /   Vecino +10'
+          : tiempo(sesion) + '   •   Rival +30   /   Vecino +10'
         : enlace.codigo
           ? 'Esc • Salir de la partida'
           : policia(partida.heroe)

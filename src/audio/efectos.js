@@ -1,9 +1,11 @@
 /** Ciclo de vida de la sesión de audio, clips locales y síntesis de respaldo. */
-import { sonidoLocal, partida, terreno, riesgos } from '../base/estado.js';
+import { sesion, sonidoLocal, partida, terreno, riesgos } from '../interfaz/sesion.js';
 import { pararMusica } from './musica.js';
-import { tactil } from '../entrada/tactil.js';
+import { tactil } from '../base/pantalla.js';
+import { tono } from './tono.js';
+export { tono };
 import { datos } from '../base/recursos.js';
-import { enLago } from '../mundo/lago.js';
+import { enLago } from '../mundo/agua.js';
 const voz = window.speechSynthesis;
 voz?.getVoices();
 // El audio es local. Nunca reiniciar la sesión WebRTC para cambiar el dispositivo.
@@ -135,22 +137,6 @@ export function silencio() {
   }
 }
 
-export function tono(frecuencias, tipo, volumen, duracion, retraso = 0, destino = sonidoLocal.bus) {
-  if (sonidoLocal.mudo || !sonidoLocal.bus) {
-    return;
-  }
-  const o = sonidoLocal.contexto.createOscillator();
-  const v = sonidoLocal.contexto.createGain();
-  const a = sonidoLocal.contexto.currentTime + retraso;
-  o.connect(v).connect(destino);
-  o.type = tipo;
-  o.frequency.setValueCurveAtTime(frecuencias, a, duracion);
-  v.gain.setValueAtTime(0.001, a);
-  v.gain.linearRampToValueAtTime(volumen, a + 0.015);
-  v.gain.exponentialRampToValueAtTime(0.001, a + duracion);
-  o.start(a);
-  o.stop(a + duracion + 0.01);
-}
 const pedos = [
   [139, 81, 120, 63, 98, 55, 89, 45, 58, 38],
   [80, 53, 88, 69, 110, 91, 156, 127, 211],
@@ -370,7 +356,10 @@ const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 export function aguaSonora() {
   const nadando =
-    enLago(partida.heroe) && !partida.heroe.d && !partida.heroe.reto && partida.modo === 'juego';
+    enLago(sesion, partida.heroe) &&
+    !partida.heroe.d &&
+    !partida.heroe.reto &&
+    partida.modo === 'juego';
   if (!nadando || sonidoLocal.mudo || !sonidoLocal.bus) {
     terreno.sonabaAgua = false;
     return;

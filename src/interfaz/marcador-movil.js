@@ -1,5 +1,5 @@
 import { elemento } from '../base/pantalla.js';
-import { enlace, partida } from '../base/estado.js';
+import { sesion, enlace, partida } from './sesion.js';
 import { equipo } from '../juego/equipo.js';
 import { tareas } from '../juego/eventos.js';
 import { meta, tiempo } from '../juego/salas.js';
@@ -67,10 +67,14 @@ export class MarcadorMovil {
     textoSiCambia(this.#puntos, (marcador || 0) + ' pts');
     textoSiCambia(
       this.#meta,
-      modo === 'puerta' ? 'Salida ➜' : competitivo ? tiempo() : partida.impactos + ' / ' + meta(),
+      modo === 'puerta'
+        ? 'Salida ➜'
+        : competitivo
+          ? tiempo(sesion)
+          : partida.impactos + ' / ' + meta(sesion),
     );
     if (!this.#tabla.hidden) {
-      const filas = equipo().map(
+      const filas = equipo(sesion).map(
         (jugador) =>
           jugador.nombre + '   ♥ ' + jugador.vidas + '   ' + (jugador.tantos || 0) + ' pts',
       );

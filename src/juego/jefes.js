@@ -1,72 +1,68 @@
 /** Alternancia de jefes y comportamiento de persecución. */
-import { policia, equipo, vecinos, jefes, posicion } from './equipo.js';
-import { partida, riesgos, premios, nubes } from '../base/estado.js';
+
+import { policia, equipo, jefes, posicion } from './equipo.js';
 import { distancia, separacion, transitable, mover } from '../mundo/colisiones.js';
 import { encerrar } from './retos.js';
 import { anotar, premiar, meta } from './salas.js';
-import { Duracion } from '../base/recursos.js';
-import { tono } from '../audio/efectos.js';
-import { destellar } from '../vista/avisos.js';
-import { abuela } from './eventos.js';
+import { Duracion } from '../base/parametros.js';
+
 import { apuntar, calmar } from './vecinos.js';
 import { explotarJefe, soltarComida } from './botines.js';
-import { pararMusica } from '../audio/musica.js';
-import { enLago } from '../mundo/lago.js';
+import { enLago } from '../mundo/agua.js';
 import { tumbar } from './vidas.js';
 import { ruta } from '../mundo/rutas.js';
-
-export function agenteHumano(p) {
-  if (p.wc || p.reto || !policia(p) || p.d || partida.modo !== 'juego') {
+export function agenteHumano(sesion, p) {
+  if (p.wc || p.reto || !policia(p) || p.d || sesion.partida.modo !== 'juego') {
     return;
   }
-  if (partida.competitivo) {
-    for (const q of equipo()) {
+  if (sesion.partida.competitivo) {
+    for (const q of equipo(sesion)) {
       if (q !== p && !q.reto && !q.d && !q.escudo && distancia(p, q) <= separacion + 3) {
-        encerrar(q);
+        encerrar(sesion, q);
         p.ficha.capturas++;
-        anotar(p, true);
+        anotar(sesion, p, true);
       }
     }
   }
   // En solitario o en equipo la misión del policía es atrapar a los vecinos.
-  if (!partida.competitivo) {
-    const q = vecinos.find((v) => v.tipo < 3 && !v.d && distancia(p, v) <= separacion + 3);
+  if (!sesion.partida.competitivo) {
+    const q = sesion.vecinos.find((v) => v.tipo < 3 && !v.d && distancia(p, v) <= separacion + 3);
     if (q) {
       q.d = Duracion;
       q.objetivo = null;
       q.enojo = false;
       p.ficha.capturas++;
-      premiar(q, p.numero);
+      premiar(sesion, q, p.numero);
     }
-    for (const v of jefes()) {
+    for (const v of jefes(sesion)) {
       if (!v.entrada && distancia(p, v) <= separacion + 3) {
         p.ficha.capturas++;
-        huir(v, p.numero);
+        huir(sesion, v, p.numero);
       }
     }
   }
 }
 
-export function doble(dt) {
+export function doble(sesion, dt) {
   if (
-    partida.sala !== 3 ||
-    partida.modo !== 'juego' ||
-    jefes().length ||
-    (!partida.competitivo && riesgos.ola >= meta() / 2)
+    sesion.partida.sala !== 3 ||
+    sesion.partida.modo !== 'juego' ||
+    jefes(sesion).length ||
+    (!sesion.partida.competitivo && sesion.riesgos.ola >= meta(sesion) / 2)
   ) {
     return;
   }
-  if (!riesgos.anuncio) {
-    riesgos.anuncio = 1.8;
-    tono([160, 320, 180], 'triangle', 0.25, 0.6);
+  if (!sesion.riesgos.anuncio) {
+    sesion.riesgos.anuncio = 1.8;
+    sesion.eventos.emitir('avisoDoble');
   }
-  riesgos.anuncio -= dt;
-  if (riesgos.anuncio > 0) {
+  sesion.riesgos.anuncio -= dt;
+  if (sesion.riesgos.anuncio > 0) {
     return;
   }
-  riesgos.anuncio = 0;
-  riesgos.ola++;
-  destellar();
+  sesion.riesgos.anuncio = 0;
+  sesion.riesgos.ola++;
+  sesion.eventos.emitir('destello');
   for (const [x, lanza] of [
     [102, false],
     [1410, true],
@@ -83,69 +79,68 @@ export function doble(dt) {
       recalcular: 0,
       entrada: 0,
       alerta: 1,
-      brillo: partida.tiempo,
+      brillo: sesion.partida.tiempo,
       recarga: 2,
     };
-    if (!transitable(p, p.x, p.y)) {
-      posicion(p);
+    if (!transitable(sesion, p, p.x, p.y)) {
+      posicion(sesion, p);
     }
-    vecinos.push(p);
-    riesgos.jefe = p;
+    sesion.vecinos.push(p);
+    sesion.riesgos.jefe = p;
   }
 }
 
-export function rival(p, dt) {
+export function rival(sesion, p, dt) {
   if (p.abuela) {
-    return abuela(p, dt);
+    return abuela(sesion, p, dt);
   }
-  if (p.lanza && !partida.heroe.d && !partida.heroe.reto) {
+  if (p.lanza && !sesion.partida.heroe.d && !sesion.partida.heroe.reto) {
     p.recarga -= dt;
     if (p.objetivo) {
       p.aviso -= dt;
       if (p.aviso <= 0) {
-        nubes.push(p.objetivo);
+        sesion.nubes.push(p.objetivo);
         p.objetivo = null;
         p.recarga = 3;
       }
       return;
     }
     if (p.recarga <= 0) {
-      apuntar(p);
+      apuntar(sesion, p);
       p.recarga = 0.4;
     }
   }
-  perseguir(p, dt);
+  perseguir(sesion, p, dt);
 }
 
-export function reiniciarJefe() {
-  premios.explosiones = [];
-  riesgos.jefe = null;
-  riesgos.personas = riesgos.pendientes = riesgos.anuncio = 0;
-}
-
-export function entrada(dt) {
-  if (partida.sala !== 2 || riesgos.jefe || !riesgos.pendientes || partida.modo !== 'juego') {
+export function entrada(sesion, dt) {
+  if (
+    sesion.partida.sala !== 2 ||
+    sesion.riesgos.jefe ||
+    !sesion.riesgos.pendientes ||
+    sesion.partida.modo !== 'juego'
+  ) {
     return;
   }
-  if (!riesgos.anuncio) {
-    riesgos.anuncio = 1.6;
-    tono([190, 240, 190, 310], 'triangle', 0.2, 0.55);
+  if (!sesion.riesgos.anuncio) {
+    sesion.riesgos.anuncio = 1.6;
+    sesion.eventos.emitir('avisoTaller');
   }
-  riesgos.anuncio = Math.max(0.001, riesgos.anuncio - dt);
-  if (riesgos.anuncio > 0.001 || partida.heroe.d) {
+  sesion.riesgos.anuncio = Math.max(0.001, sesion.riesgos.anuncio - dt);
+  if (sesion.riesgos.anuncio > 0.001 || sesion.partida.heroe.d) {
     return;
   }
   // Si alguien tapa el umbral, buscar espacio a sus lados sin empujarlo.
-  const y = [211, 157, 265].find((y) => transitable(null, 717, y));
+  const y = [211, 157, 265].find((y) => transitable(sesion, null, 717, y));
   if (!y) {
     return;
   }
-  riesgos.pendientes--;
-  riesgos.anuncio = 0;
-  destellar();
-  riesgos.jefe = {
+  sesion.riesgos.pendientes--;
+  sesion.riesgos.anuncio = 0;
+  sesion.eventos.emitir('destello');
+  sesion.riesgos.jefe = {
     jefe: true,
-    agente: ++riesgos.turno % 2 === 0 && equipo().some((q) => !policia(q)),
+    agente: ++sesion.riesgos.turno % 2 === 0 && equipo(sesion).some((q) => !policia(q)),
     x: 717,
     y,
     tipo: 6,
@@ -155,48 +150,53 @@ export function entrada(dt) {
     recalcular: 0,
     entrada: 0.4,
     alerta: 0.55,
-    brillo: partida.tiempo,
+    brillo: sesion.partida.tiempo,
   };
-  vecinos.push(riesgos.jefe);
+  sesion.vecinos.push(sesion.riesgos.jefe);
 }
 
-export function huir(p = riesgos.jefe, autor) {
-  const indice = vecinos.indexOf(p);
+export function huir(sesion, p = sesion.riesgos.jefe, autor) {
+  const indice = sesion.vecinos.indexOf(p);
   if (indice < 0) {
     return;
   }
-  vecinos.splice(indice, 1);
+  sesion.vecinos.splice(indice, 1);
   if (autor != null) {
-    explotarJefe(p);
-    soltarComida(p);
+    explotarJefe(sesion, p);
+    soltarComida(sesion, p);
   }
-  if (partida.sala !== 4 || autor != null) {
-    premiar(p, autor);
+  if (sesion.partida.sala !== 4 || autor != null) {
+    premiar(sesion, p, autor);
   }
-  riesgos.jefe = jefes()[0] || null;
-  if (!riesgos.jefe) {
-    pararMusica();
+  sesion.riesgos.jefe = jefes(sesion)[0] || null;
+  if (!sesion.riesgos.jefe) {
+    sesion.eventos.emitir('finMusica');
   }
-  if (partida.modo !== 'juego') {
-    riesgos.pendientes = 0;
+  if (sesion.partida.modo !== 'juego') {
+    sesion.riesgos.pendientes = 0;
   }
   if (autor == null) {
-    tono([600, 900, 1300], 'sine', 0.15, 0.27);
+    sesion.eventos.emitir('retirada');
   }
 }
 
-export function perseguir(perseguidor, dt) {
+export function perseguir(sesion, perseguidor, dt) {
   if (perseguidor.alerta > 0) {
     perseguidor.alerta = Math.max(0, perseguidor.alerta - dt);
     return;
   }
-  if (partida.heroe.d || partida.heroe.escudo || partida.heroe.reto || enLago(partida.heroe)) {
+  if (
+    sesion.partida.heroe.d ||
+    sesion.partida.heroe.escudo ||
+    sesion.partida.heroe.reto ||
+    enLago(sesion, sesion.partida.heroe)
+  ) {
     return;
   }
-  if (distancia(perseguidor, partida.heroe) <= separacion + 2) {
+  if (distancia(perseguidor, sesion.partida.heroe) <= separacion + 2) {
     if (perseguidor.agente) {
-      encerrar(partida.heroe);
-      huir(perseguidor);
+      encerrar(sesion, sesion.partida.heroe);
+      huir(sesion, perseguidor);
       return;
     }
     if (perseguidor.jefe) {
@@ -204,15 +204,15 @@ export function perseguir(perseguidor, dt) {
       perseguidor.recalcular = 0;
     } else {
       calmar(perseguidor);
-      perseguidor.mordida = partida.tiempo + 0.85;
+      perseguidor.mordida = sesion.partida.tiempo + 0.85;
     }
-    tumbar();
+    tumbar(sesion);
     return;
   }
   // Se vuelve a buscar el camino cuando cambia la posición del niño.
   perseguidor.recalcular -= dt;
   if (perseguidor.recalcular <= 0) {
-    perseguidor.pasos = ruta(perseguidor, partida.heroe, 24);
+    perseguidor.pasos = ruta(sesion, perseguidor, sesion.partida.heroe, 24);
     perseguidor.recalcular = 0.34;
   }
   const a = perseguidor.pasos.at(-1);
@@ -222,11 +222,33 @@ export function perseguir(perseguidor, dt) {
   const l = distancia(a, perseguidor);
   const s = (perseguidor.patines ? 236 : perseguidor.jefe ? 182 : 153) * dt;
   const k = Math.min(1, s / l);
-  if (!mover(perseguidor, (a.x - perseguidor.x) * k, (a.y - perseguidor.y) * k)) {
+  if (!mover(sesion, perseguidor, (a.x - perseguidor.x) * k, (a.y - perseguidor.y) * k)) {
     perseguidor.pasos = [];
     return;
   }
   if (l <= s) {
     perseguidor.pasos.pop();
   }
+}
+
+export function abuela(sesion, p, dt) {
+  if (sesion.partida.tiempo >= p.proxima) {
+    p.proxima = sesion.partida.tiempo + 4.5;
+    p.aerosol = sesion.partida.tiempo + 1.2;
+    sesion.nubes.push({
+      x: p.x,
+      y: p.y,
+      u: 0,
+      v: 0,
+      vida: 3,
+      viento: 0,
+      rival: true,
+      chancleta: sesion.partida.heroe.numero,
+    });
+    sesion.eventos.emitir('reaccion', p, 2);
+  }
+  if (sesion.partida.heroe.nado) {
+    return;
+  }
+  perseguir(sesion, p, dt);
 }

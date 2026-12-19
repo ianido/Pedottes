@@ -2,7 +2,7 @@
 
 [← Parámetros y configuración](04-parametros.md) · [Índice](README.md) · [Multijugador y sincronización →](06-red.md)
 
-Los enlaces abren los **52 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
+Los enlaces abren los **82 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
 
 [Base](#entrada-y-estado) · [Interfaz](#interfaz-y-estilos) · [Juego](#reglas-de-la-partida) · [Mundo](#espacio-y-entorno) · [Red](#red) · [Vista y audio](#dibujo-y-sonido) · [C#](#generador-en-c) · [Herramientas](#herramientas-y-servicios)
 
@@ -10,10 +10,17 @@ Los enlaces abren los **52 archivos de src** y las piezas externas que los acomp
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
+| [motor/sesion.ts](../src/motor/sesion.ts) | `SesionJuego`, `Entrada` | Contenedor del estado aislado, fuentes de tiempo, azar e intenciones. |
+| [motor/reloj.ts](../src/motor/reloj.ts) | `simularIntervalo` | Subdivide los segundos suministrados en pasos de hasta 10 ms. |
+| [motor/eventos.ts](../src/motor/eventos.ts) | `Eventos`, `Notificaciones` | Contrato de efectos y suscripciones cancelables por sesión. |
 | [principal.js](../src/principal.js) | `cuadro`, `simular`, `dibujarSala` | Coordina reloj, red, audio y representación. |
-| [base/estado.js](../src/base/estado.js) | `EstadoPartida`, `EstadoEnlace` | Instancias compartidas por pestaña y colecciones de objetos activos. |
+| [base/parametros.js](../src/base/parametros.js) | `datos`, `Paso` | Parámetros JSON sin cargar imágenes ni audio. |
+| [base/estado.js](../src/base/estado.js) | `EstadoPartida`, `EstadoEnlace` | Clases de estado. Cada sesión crea sus propias instancias. |
 | [base/recursos.js](../src/base/recursos.js) | `datos`, `Paso` | Integra JSON, fondos, figuras y grabaciones para ambos destinos de compilación. |
 | [base/pantalla.js](../src/base/pantalla.js) | `canvas`, `g`, `nombreValido` | Referencias del DOM, imágenes y validación del nombre. |
+| [entrada/zonas.js](../src/entrada/zonas.js) | `sobreAvance` | Zona interactiva del botón de avance. |
+| [entrada/respuestas.js](../src/entrada/respuestas.js) | `contestar` | Entrada de respuesta y envío o validación local. |
+| [entrada/palancas.js](../src/entrada/palancas.js) | `marcha`, `miraMovil`, `soltarMandos` | Estado por dedo y liberación de los mandos. |
 | [entrada/escritorio.js](../src/entrada/escritorio.js) | `orientar`, `disparar`, `solicitarSalida` | Combina teclas y puntero, transforma coordenadas y gestiona salida. |
 | [entrada/tactil.js](../src/entrada/tactil.js) | `montarPalanca`, `procesarDisparo`, `actualizarMandos` | Captura dedos independientes, asistencia, pantalla completa y teclado de retos. |
 
@@ -21,7 +28,11 @@ Los enlaces abren los **52 archivos de src** y las piezas externas que los acomp
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
-| [interfaz/portada.js](../src/interfaz/portada.js) | `pedirNombre` | Prepara portada y formulario, enlaza preferencias e inicio de sesión de juego. |
+| [interfaz/vestuario.js](../src/interfaz/vestuario.js) | `tienda`, `probarVestuario`, `preferencias` | Selector, saldo local y previsualización. |
+| [interfaz/sesion.js](../src/interfaz/sesion.js) | `sesion`, `teclas` | Crea la sesión de la pestaña y conserva el estado propio del dispositivo. |
+| [interfaz/presentacion.ts](../src/interfaz/presentacion.ts) | `suscribir`, `orientar` | Conecta entradas y efectos del navegador a la sesión. |
+| [interfaz/inicio.js](../src/interfaz/inicio.js) | `pedirNombre` | Restaura el formulario al arrancar y al salir. |
+| [interfaz/portada.js](../src/interfaz/portada.js) | `formulario`, `comenzar` | Monta el menú, valida la elección e inicia la partida. |
 | [interfaz/menu.js](../src/interfaz/menu.js) | `montarInicio`, `mostrarPaso`, `elegirPerfil` | Construye tarjetas, navegación entre opciones y pie con versión. |
 | [interfaz/ilustraciones.js](../src/interfaz/ilustraciones.js) | `img`, `icon`, `park` | Ilustraciones y miniaturas de portada usadas también por la tabla. |
 | [interfaz/marcador-movil.js](../src/interfaz/marcador-movil.js) | `MarcadorMovil`, `textoSiCambia` | Refleja datos esenciales y despliega detalle sin reescribir texto idéntico. |
@@ -36,8 +47,14 @@ Los enlaces abren los **52 archivos de src** y las piezas externas que los acomp
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
+| [juego/transiciones.js](../src/juego/transiciones.js) | `iniciarCierre` | Cierre común de sala y derrota. |
+| [juego/participantes.js](../src/juego/participantes.js) | `admitir` | Cupo, perfil de policía y alta de invitados o bots. |
+| [juego/ordenes.js](../src/juego/ordenes.js) | `orden`, `moverInvitados`, `prepararDisparo` | Normalización de intenciones, marcha remota y validación de recarga. |
+| [juego/historial.js](../src/juego/historial.js) | `registrarPosiciones` | Ventana por sesión para compensar disparos. |
+| [juego/estadisticas.ts](../src/juego/estadisticas.ts) | `nuevaFicha`, `precision`, `bonificacion` | Reglas numéricas de puntuación en TypeScript. |
+| [juego/actividad.js](../src/juego/actividad.js) | `activo`, `eventos` | Consulta de eventos temporales sin importar a sus productores. |
 | [juego/simulacion.js](../src/juego/simulacion.js) | `avanzar`, `actualizarJugadores`, `avanzarNube` | Orquesta un paso, decide contactos y detiene la lógica cuando cambia la fase. |
-| [juego/equipo.js](../src/juego/equipo.js) | `equipo`, `prepararEquipo`, `conJugador` | Identidad, vecinos, puntos iniciales, geometría de feria y contexto de invitado. |
+| [juego/equipo.js](../src/juego/equipo.js) | `equipo`, `prepararEquipo`, `conJugador` | Identidad, vecinos y contexto de jugador dentro de la sesión. |
 | [juego/salas.js](../src/juego/salas.js) | `iniciar`, `premiar`, `completar` | Reinicio de sala, objetivo, puntos y apertura de la salida. |
 | [juego/vidas.js](../src/juego/vidas.js) | `tumbar`, `reaparecer`, `recogerYReanimar` | Daño, corazones, posiciones seguras, recuperación y donación. |
 | [juego/proyectiles.js](../src/juego/proyectiles.js) | `lanzar`, `desplazar`, `consumirNube` | Creación, viento, rebotes y registro de objetivos ya alcanzados. |
@@ -47,37 +64,48 @@ Los enlaces abren los **52 archivos de src** y las piezas externas que los acomp
 | [juego/botines.js](../src/juego/botines.js) | `poderDe`, `instanteContacto`, `recogerComida` | Catálogo de poderes, adjudicación exclusiva y explosiones de jefe. |
 | [juego/eventos.js](../src/juego/eventos.js) | `nuevaAventura`, `ocupar`, `actividadExtra` | Misiones, baño, cofre, onda especial, abuela y eventos temporales. |
 | [juego/retos.js](../src/juego/retos.js) | `abrirReto`, `revisarReto`, `resolver` | Operaciones, preguntas, validación, plazo y liberación. |
-| [juego/resumen.js](../src/juego/resumen.js) | `registrarImpacto`, `cerrarSala`, `faseResumen` | Estadísticas, bonos, animación y habilitación del avance. |
-| [juego/minijuegos.js](../src/juego/minijuegos.js) | `siguiente`, `pasoMini`, `pintarMini` | Selección, lógica, presentación y premio de intermedios. |
-| [juego/vestuario.js](../src/juego/vestuario.js) | `preferencias`, `contabilizar`, `vestir` | Disfraces, saldo persistente y representación del atuendo. |
+| [juego/resumen.js](../src/juego/resumen.js) | `registrarImpacto`, `cerrarSala`, `relojResumen` | Puntuación de sala y habilitación del avance. |
+| [juego/minijuegos.js](../src/juego/minijuegos.js) | `siguiente`, `pasoMini`, `rondaLava` | Selección, lógica y premio de intermedios. |
+| [juego/vestuario.js](../src/juego/vestuario.js) | `trajes`, `precios`, `tintes` | Catálogo de trajes y umbrales de puntos. |
 
 ## Espacio y entorno
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
+| [mundo/planos.js](../src/mundo/planos.js) | `feria`, `ala`, `parque` | Rectángulos compartidos por dibujo y colisiones. |
+| [mundo/agua.js](../src/mundo/agua.js) | `dentroAgua`, `enLago`, `tierra` | Geometría de lago, crecida y margen de tierra firme. |
 | [mundo/escenarios.js](../src/mundo/escenarios.js) | `destinos`, `generarMundo`, `prepararMundo` | Catálogo de temas, semilla reproducible e itinerario. |
 | [mundo/clima.js](../src/mundo/clima.js) | `actividadMundo`, `actualizarSolidos` | Viento, tormentas, crecida, sismo, ovni y objetos desplazados. |
 | [mundo/colisiones.js](../src/mundo/colisiones.js) | `libre`, `transitable`, `mover`, `visible` | Límites, sólidos, cuerpos y líneas de visión. |
 | [mundo/rutas.js](../src/mundo/rutas.js) | `BuscadorRutas`, `ruta` | Búsqueda en anchura con cola y cuadrícula reutilizables. |
 | [mundo/ventiladores.js](../src/mundo/ventiladores.js) | `distribuir`, `colocar`, `tocar` | Ubicación de sólidos, alcance de la corriente y conmutación. |
-| [mundo/lago.js](../src/mundo/lago.js) | `tierra`, `velocidad`, `actividadLago` | Elipse inundable, penalización de velocidad y persecución acuática. |
+| [mundo/lago.js](../src/mundo/lago.js) | `velocidad`, `nuevoCoco`, `actividadLago` | Velocidad y persecución acuática. |
 | [mundo/patinodromo.js](../src/mundo/patinodromo.js) | `actividadParque`, `objetivoPolicia` | Comportamiento especial de la quinta sala, peleas y patrulla. |
 
 ## Red
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
-| [red/conexion.js](../src/red/conexion.js) | `comenzar`, `aceptar`, `salir` | Carga PeerJS, admite participantes y limpia los canales. |
-| [red/anfitrion.js](../src/red/anfitrion.js) | `orden`, `moverInvitados`, `sincronizar` | Procesa entradas válidas, aplica movimiento y distribuye estado. |
+| [red/medidas.js](../src/red/medidas.js) | `medir`, `transmitir` | Medición de tráfico JSON, ping y pong. |
+| [red/canal.js](../src/red/canal.js) | `enlaces`, `salir`, `enviar` | Canales abiertos, envío de órdenes y salida. |
+| [red/conexion.js](../src/red/conexion.js) | `comenzar`, `conectar`, `aceptar` | Carga PeerJS, negocia el canal y valida los datos de entrada. |
+| [red/anfitrion.js](../src/red/anfitrion.js) | `sincronizar` | Distribuye cambios por conexión y controla la vigencia de la réplica. |
 | [red/invitado.js](../src/red/invitado.js) | `controles`, `recibir`, `reconciliar` | Predice movimiento, reconstruye el mundo y corrige discrepancias. |
 | [red/mensajes.js](../src/red/mensajes.js) | `foto`, `paquete`, `reconstruir` | Define instantáneas, diferencias por campos y reconstrucción. |
-| [red/latencia.js](../src/red/latencia.js) | `visual`, `registrarPosiciones`, `compensacion` | Interpolación local, historial y cálculo del adelanto permitido. |
-| [red/diagnostico.js](../src/red/diagnostico.js) | `transmitir`, `medir`, `diagnostico` | Cuenta bytes JSON, mide ida y vuelta y alimenta F3. |
+| [red/latencia.js](../src/red/latencia.js) | `visual`, `interpolar`, `compensacion` | Interpolación y cálculo del adelanto del disparo. |
+| [red/diagnostico.js](../src/red/diagnostico.js) | `diagnostico` | Panel F3 y muestreo de FPS, cola y latencia. |
 
 ## Dibujo y sonido
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
+| [vista/resumen.js](../src/vista/resumen.js) | `dibujarResumen` | Tabla, clasificación y botón de avance. |
+| [vista/pista.js](../src/vista/pista.js) | `pistaPatines`, `baliza` | Pista, patines y luces policiales. |
+| [vista/intermedios.js](../src/vista/intermedios.js) | `pintarMini` | Representación de los tres minijuegos. |
+| [vista/explosiones.js](../src/vista/explosiones.js) | `dibujarExplosiones` | Partículas de derrota de jefes. |
+| [vista/disfraces.js](../src/vista/disfraces.js) | `vestir` | Dibuja accesorios sobre el personaje. |
+| [vista/corazones.js](../src/vista/corazones.js) | `dibujarCorazones` | Indicadores de vida y animación al caducar. |
+| [vista/animacion.js](../src/vista/animacion.js) | `faseResumen` | Curvas del conteo y opción de movimiento reducido. |
 | [vista/lienzo.js](../src/vista/lienzo.js) | `texto`, `barra`, `oval` | Primitivas Canvas y estilo común. |
 | [vista/escena.js](../src/vista/escena.js) | `pintar`, `pintarPersonajes`, `pintarMira` | Compone fondo, ventiladores, personajes, nubes y puntero. |
 | [vista/actores.js](../src/vista/actores.js) | `personaje`, `avatar`, `dibujarJefe` | Poses, disfraces, nombres y representación de jefes. |
@@ -85,6 +113,8 @@ Los enlaces abren los **52 archivos de src** y las piezas externas que los acomp
 | [vista/avisos.js](../src/vista/avisos.js) | `bocadillo`, `destellar`, `velo` | Alertas de peligro, destellos, frases y puerta del jefe. |
 | [vista/objetos.js](../src/vista/objetos.js) | `dibujarComidas`, `indicadorPoder`, `avisosExtra` | Objetos interactivos, símbolos de poderes y efectos de aventura. |
 | [vista/marcador.js](../src/vista/marcador.js) | `panel`, `final`, `bienvenida` | Puntuación, fase final y anuncio de incorporaciones. |
+| [audio/tono.js](../src/audio/tono.js) | `tono` | Primitiva de síntesis compartida por música y efectos. |
+| [audio/premios.js](../src/audio/premios.js) | `victoriaJefe`, `sonidoComida`, `avisoRescate` | Sonidos de recompensas y rescate. |
 | [audio/efectos.js](../src/audio/efectos.js) | `activar`, `sonido`, `actualizarSirena`, `vigilarAudio` | Grabaciones, síntesis, voces, ambiente y recuperación del audio. |
 | [audio/musica.js](../src/audio/musica.js) | `musica`, `persecucion`, `pararMusica` | Programa notas, música por escenario y tensión del jefe. |
 
@@ -135,6 +165,8 @@ classDiagram
 | [recursos](../recursos/) y [audio](../audio/) | Productos de C# y grabaciones. El paquete importa los WAV |
 | [scripts/compilar.mjs](../scripts/compilar.mjs) | Selecciona salida autónoma o minificada con recursos separados |
 | [package.json](../package.json), [bloqueo de versiones](../package-lock.json) y [Prettier](../.prettierrc.json) | Comandos, versiones y estilo |
+| [TypeScript](../tsconfig.json) y [arquitectura](../scripts/arquitectura.mjs) | Contratos estrictos y verificación de las importaciones |
+| [Ejecutor](../scripts/probar-motor.mjs) y [campaña](../tests/partida.js) | Aislamiento y recorrido con cuatro bots sin pantalla |
 | [pruebas.cjs](../pruebas.cjs) y [tests/regresion.js](../tests/regresion.js) | Entorno simulado, compilación de las pruebas y casos funcionales |
 | [vercel.json](../vercel.json) y [api/records.js](../api/records.js) | Publicación, caché y función de clasificación |
 

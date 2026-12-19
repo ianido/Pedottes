@@ -1,13 +1,14 @@
 /** Representación de fondos procedurales, meteorología y lago. */
-import { terreno, partida } from '../base/estado.js';
+
+import { sesion, terreno, partida } from '../interfaz/sesion.js';
 import { barra, texto, circulo, oval, tinta, etiqueta } from './lienzo.js';
 import { canvas, g } from '../base/pantalla.js';
 import { temblor, intensidad } from '../mundo/clima.js';
 import { reducido, tono } from '../audio/efectos.js';
 import { avatar } from './actores.js';
-import { lago, arboles, enLago } from '../mundo/lago.js';
+import { lago, enLago } from '../mundo/agua.js';
+import { arboles } from '../mundo/lago.js';
 import { equipo } from '../juego/equipo.js';
-
 export function sueloNuevo() {
   const { tema, suelo, acento } = terreno.mundo;
   if (!terreno.decorado) {
@@ -94,7 +95,7 @@ export function sueloNuevo() {
     if (terreno.clima.quitados.includes(i)) {
       return;
     }
-    const [u, v] = temblor(i);
+    const [u, v] = temblor(sesion, i);
     if (terreno.clima.tipo === 'sismo') {
       barra(x - 54, y - 54, w + 108, h + 108, '#ff384951', 39);
     }
@@ -264,7 +265,7 @@ function aguaVariable() {
 
 function molinillo() {
   const c = terreno.clima;
-  const n = intensidad();
+  const n = intensidad(sesion);
   g.save();
   g.translate(1214, 954);
   barra(-110, -31, 219, 69, '#241832', 17);
@@ -588,7 +589,7 @@ export function dibujarCocodrilos() {
     }
     g.restore();
   }
-  for (const p of equipo()) {
+  for (const p of equipo(sesion)) {
     if (p.mordisco > partida.tiempo) {
       etiqueta('¡ÑAM!', p.x, p.y - 62, 94, '#ffdd6f');
     }
@@ -596,7 +597,7 @@ export function dibujarCocodrilos() {
 }
 
 export function avisoLago() {
-  if (!enLago(partida.heroe) || partida.heroe.d) {
+  if (!enLago(sesion, partida.heroe) || partida.heroe.d) {
     return;
   }
   const n = Math.max(0, Math.ceil(3 - (partida.heroe.nado || 0)));

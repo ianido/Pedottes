@@ -1,23 +1,24 @@
-/** Reloj de animación y coordinación de los subsistemas. */
 import './interfaz/portada.js';
-import { partida, enlace, sonidoLocal } from './base/estado.js';
+/** Reloj de animación y coordinación de los subsistemas. */
+import { sesion, partida, enlace, sonidoLocal } from './interfaz/sesion.js';
 import { ajustarLienzo } from './interfaz/resolucion.js';
-import { probarVestuario, contabilizar } from './juego/vestuario.js';
+import { probarVestuario, contabilizar } from './interfaz/vestuario.js';
 import { botonSalir, dialogoSalida, canvas, fondos, figuras } from './base/pantalla.js';
 import { tactil, actualizarMandos } from './entrada/tactil.js';
 import { controles } from './red/invitado.js';
-import { avanzar } from './juego/simulacion.js';
+import { simularIntervalo } from './motor/reloj.ts';
 import { puntero } from './entrada/escritorio.js';
-import { sobreAvance, puedeAvanzar } from './juego/resumen.js';
+import { sobreAvance } from './entrada/zonas.js';
+import { puedeAvanzar } from './juego/resumen.js';
 import { sincronizar } from './red/anfitrion.js';
 import { vigilarAudio, actualizarSirena, aguaSonora, estadoAudio } from './audio/efectos.js';
 import { musica } from './audio/musica.js';
-import { pintarMini } from './juego/minijuegos.js';
+import { pintarMini } from './vista/intermedios.js';
 import { registrarMarca } from './interfaz/records.js';
 import { pintar } from './vista/escena.js';
 import { velo } from './vista/avisos.js';
 import { dibujarComidas, avisosExtra } from './vista/objetos.js';
-import { dibujarExplosiones } from './juego/botines.js';
+import { dibujarExplosiones } from './vista/explosiones.js';
 import { efectosMundo } from './vista/entorno.js';
 import { panel, final, bienvenida } from './vista/marcador.js';
 import { diagnostico } from './red/diagnostico.js';
@@ -25,7 +26,7 @@ import { etiqueta } from './vista/lienzo.js';
 import { MarcadorMovil } from './interfaz/marcador-movil.js';
 const marcador = tactil ? new MarcadorMovil() : null;
 const MAXIMO_RETRASO = 0.08;
-const PASO_FISICA = 0.01;
+
 let anterior = performance.now();
 
 /** El invitado predice el movimiento. El anfitrión detecta colisiones en pasos de hasta 10 ms. */
@@ -37,11 +38,7 @@ function simular(dt) {
     controles(dt);
     return;
   }
-  while (dt > 0) {
-    const paso = Math.min(dt, PASO_FISICA);
-    avanzar(paso);
-    dt -= paso;
-  }
+  simularIntervalo(sesion, dt);
 }
 
 function cuadro(ahora) {
@@ -62,7 +59,9 @@ function cuadro(ahora) {
   }
   if (partida.modo === 'resumen') {
     canvas.style.cursor =
-      puntero.dentro && sobreAvance(puntero.x, puntero.y) && puedeAvanzar() ? 'pointer' : 'default';
+      puntero.dentro && sobreAvance(puntero.x, puntero.y) && puedeAvanzar(sesion)
+        ? 'pointer'
+        : 'default';
   }
   ajustarLienzo();
   sincronizar();

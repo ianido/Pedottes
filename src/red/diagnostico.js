@@ -1,48 +1,12 @@
 /** Métricas por conexión y panel de diagnóstico F3. */
-import { enlace, partida } from '../base/estado.js';
-import { enlaces } from './conexion.js';
+import { enlace, partida, historial } from '../interfaz/sesion.js';
+import { enlaces } from './canal.js';
 import { rendimientoFeria } from '../interfaz/resolucion.js';
 import { canvas } from '../base/pantalla.js';
 import { estadoAudio } from '../audio/efectos.js';
-import { intervaloVisual, historial, compensacion } from './latencia.js';
+import { intervaloVisual, compensacion } from './latencia.js';
 import { barra, texto } from '../vista/lienzo.js';
-const medidas = new WeakMap();
-const codificador = new TextEncoder();
-const red = {
-  inicio: performance.now(),
-  entrada: 0,
-  salida: 0,
-  cuadros: 0,
-  fps: 0,
-  sube: 0,
-  baja: 0,
-};
-
-export function transmitir(canal, mensaje) {
-  red.salida += codificador.encode(JSON.stringify(mensaje)).length;
-  canal.send(mensaje);
-}
-
-export function medir(canal, mensaje) {
-  red.entrada += codificador.encode(JSON.stringify(mensaje)).length;
-  if (Number.isFinite(mensaje?.ping)) {
-    transmitir(canal, {
-      pong: mensaje.ping,
-    });
-    return true;
-  }
-  if (Number.isFinite(mensaje?.pong)) {
-    const m = medidas.get(canal);
-    if (m && m.enviado === mensaje.pong && m.pendiente) {
-      const ms = performance.now() - m.enviado;
-      m.rtt = m.rtt == null ? ms : 0.75 * m.rtt + 0.25 * ms;
-      m.pendiente = false;
-    }
-    return true;
-  }
-  return false;
-}
-
+import { medidas, red, transmitir } from './medidas.js';
 export function diagnostico() {
   const ahora = performance.now();
   const lapso = ahora - red.inicio;
@@ -112,4 +76,3 @@ export function diagnostico() {
   barra(49, y, 460, 25 + lineas.length * 30, '#20152eea', 14);
   lineas.forEach((s, i) => texto(s, 279, y + 28 + i * 30, 18, i ? 'white' : '#ffdf74'));
 }
-export { medidas };

@@ -1,7 +1,5 @@
 /** Límites, obstáculos, cuerpos y línea de visión. */
-import { terreno, partida } from '../base/estado.js';
-import { extras, vecinos } from '../juego/equipo.js';
-import { dentroAgua } from './lago.js';
+import { dentroAgua } from './agua.js';
 const rumbos = [
   [1, 0],
   [0, 1],
@@ -9,12 +7,12 @@ const rumbos = [
   [0, -1],
 ];
 
-export function libre(x, y, r) {
+export function libre(sesion, x, y, r) {
   if (!(x >= 30 + r && x <= 1530 - r && y >= 110 + r && y <= 900 - r)) {
     return false;
   }
-  for (let i = 0; i < terreno.muebles.length; i++) {
-    const m = terreno.muebles[i];
+  for (let i = 0; i < sesion.terreno.muebles.length; i++) {
+    const m = sesion.terreno.muebles[i];
     if (x > m[0] - r && x < m[0] + m[2] + r && y > m[1] - r && y < m[1] + m[3] + r) {
       return false;
     }
@@ -29,38 +27,38 @@ function invade(q, p, x, y, objetivo) {
   return q !== p && q !== objetivo && !q.reto && (x - q.x) ** 2 + (y - q.y) ** 2 < separacion ** 2;
 }
 
-export function bloqueador(p, x, y, objetivo) {
-  const primero = partida.jugadorOriginal || partida.heroe;
+export function bloqueador(sesion, p, x, y, objetivo) {
+  const primero = sesion.partida.jugadorOriginal || sesion.partida.heroe;
   if (invade(primero, p, x, y, objetivo)) {
     return primero;
   }
-  for (let i = 0; i < extras.length; i++) {
-    if (invade(extras[i], p, x, y, objetivo)) {
-      return extras[i];
+  for (let i = 0; i < sesion.extras.length; i++) {
+    if (invade(sesion.extras[i], p, x, y, objetivo)) {
+      return sesion.extras[i];
     }
   }
-  for (let i = 0; i < vecinos.length; i++) {
-    if (invade(vecinos[i], p, x, y, objetivo)) {
-      return vecinos[i];
+  for (let i = 0; i < sesion.vecinos.length; i++) {
+    if (invade(sesion.vecinos[i], p, x, y, objetivo)) {
+      return sesion.vecinos[i];
     }
   }
 }
 
-export function transitable(p, x, y, objetivo) {
+export function transitable(sesion, p, x, y, objetivo) {
   return (
-    !(terreno.mundo?.agua && p?.tipo != null && dentroAgua(x, y)) &&
-    libre(x, y, 18) &&
-    !bloqueador(p, x, y, objetivo)
+    !(sesion.terreno.mundo?.agua && p?.tipo != null && dentroAgua(sesion, x, y)) &&
+    libre(sesion, x, y, 18) &&
+    !bloqueador(sesion, p, x, y, objetivo)
   );
 }
 
-export function mover(personaje, avanceX, avanceY) {
+export function mover(sesion, personaje, avanceX, avanceY) {
   const x = personaje.x + avanceX;
   const y = personaje.y + avanceY;
-  if (transitable(personaje, x, personaje.y)) {
+  if (transitable(sesion, personaje, x, personaje.y)) {
     personaje.x = x;
   }
-  if (transitable(personaje, personaje.x, y)) {
+  if (transitable(sesion, personaje, personaje.x, y)) {
     personaje.y = y;
   }
   if (avanceX) {
@@ -70,8 +68,8 @@ export function mover(personaje, avanceX, avanceY) {
     return true;
   }
   // Deslizar al niño por el borde cuando empuja de lado a otro personaje.
-  if (personaje === partida.heroe && (!avanceX || !avanceY)) {
-    const q = bloqueador(personaje, x, y);
+  if (personaje === sesion.partida.heroe && (!avanceX || !avanceY)) {
+    const q = bloqueador(sesion, personaje, x, y);
     if (q) {
       const a = personaje.x - q.x;
       const b = personaje.y - q.y;
@@ -79,7 +77,7 @@ export function mover(personaje, avanceX, avanceY) {
       const k = (giro * Math.hypot(avanceX, avanceY)) / separacion;
       const nx = personaje.x - b * k;
       const ny = personaje.y + a * k;
-      if (transitable(personaje, nx, ny)) {
+      if (transitable(sesion, personaje, nx, ny)) {
         personaje.x = nx;
         personaje.y = ny;
       }
@@ -89,11 +87,12 @@ export function mover(personaje, avanceX, avanceY) {
 }
 const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function visible(origen, destino) {
+export function visible(sesion, origen, destino) {
   const d = distancia(origen, destino);
   for (let i = 8; i < d; i += 8) {
     if (
       !libre(
+        sesion,
         origen.x + ((destino.x - origen.x) * i) / d,
         origen.y + ((destino.y - origen.y) * i) / d,
         6,

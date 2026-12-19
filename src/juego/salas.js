@@ -1,126 +1,128 @@
 /** Inicio de sala, objetivos y transición a la puerta. El tiempo se mide en segundos. */
-import { datos, Premio, inicio } from '../base/recursos.js';
-import {
-  partida,
-  enlace,
-  premios,
-  terreno,
-  interfazLocal,
-  riesgos,
-  controlesLocales,
-  sonidoLocal,
-  teclas,
-  nubes,
-} from '../base/estado.js';
+import { datos, Premio, inicio } from '../base/parametros.js';
 import { sumar, crearCorazon } from './vidas.js';
-import { sonido, cancelarVoz, sesionSonora, aplausos } from '../audio/efectos.js';
-import { historial } from '../red/latencia.js';
-import { equipo, vecinos, crearVecinos, finalistas, prepararEquipo } from './equipo.js';
+import { equipo, crearVecinos, finalistas, prepararEquipo } from './equipo.js';
 import { reiniciarParque, patinadores } from '../mundo/patinodromo.js';
 import { nuevaFicha, cerrarSala } from './resumen.js';
-import { reiniciarMusica } from '../audio/musica.js';
-import { reiniciarJefe } from './jefes.js';
+
 import { prepararMundo, campistas, ultimaSala } from '../mundo/escenarios.js';
 import { limpiarRastro } from './peligros.js';
-import { puntero } from '../entrada/escritorio.js';
 import { distribuir } from '../mundo/ventiladores.js';
 import { excursionistas } from '../mundo/lago.js';
 import { nuevaAventura, finEvento } from './eventos.js';
 import { cerrarReto } from './retos.js';
 import { calmar } from './vecinos.js';
-const meta = () => datos.Metas[partida.sala] * (enlace.codigo && !partida.competitivo ? 3 : 1);
+const meta = (sesion) =>
+  datos.Metas[sesion.partida.sala] * (sesion.enlace.codigo && !sesion.partida.competitivo ? 3 : 1);
 const enSalida = (p) => !p.d && !p.reto && p.x >= 1360 && Math.abs(p.y - 722) <= 82;
-const tiempo = () =>
-  Math.floor(Math.ceil(partida.restante) / 60) +
+const tiempo = (sesion) =>
+  Math.floor(Math.ceil(sesion.partida.restante) / 60) +
   ':' +
-  String(Math.ceil(partida.restante) % 60).padStart(2, '0');
+  String(Math.ceil(sesion.partida.restante) % 60).padStart(2, '0');
 
-export function anotar(p, duelo) {
+export function anotar(sesion, p, duelo) {
   if (!p) {
     return;
   }
   const valor = Premio * (duelo ? 3 : 1);
   p.tantos += valor;
   p.ficha.puntos += valor;
-  sumar(valor);
+  sumar(sesion, valor);
   if (duelo) {
     p.aciertos++;
-    partida.impactos++;
+    sesion.partida.impactos++;
   }
-  sonido(true);
+  sesion.eventos.emitir('acierto');
 }
-// Una señal por jefe. Cada navegador construye las partículas localmente.
+// El jefe y su cola de apariciones solo existen durante una sala.
 
-export function iniciar(indiceSala) {
-  historial.length = 0;
-  const avanzarSala = indiceSala === partida.sala + 1 && partida.modo === 'resumen';
-  premios.botines = [];
-  terreno.cocodrilos = [];
-  for (const p of equipo()) {
+function reiniciarJefe(sesion) {
+  sesion.premios.explosiones = [];
+  sesion.riesgos.jefe = null;
+  sesion.riesgos.personas = sesion.riesgos.pendientes = sesion.riesgos.anuncio = 0;
+}
+
+export function iniciar(sesion, indiceSala) {
+  sesion.historial.length = 0;
+  const avanzarSala = indiceSala === sesion.partida.sala + 1 && sesion.partida.modo === 'resumen';
+  sesion.premios.botines = [];
+  sesion.terreno.cocodrilos = [];
+  for (const p of equipo(sesion)) {
     p.abducido = 0;
     p.hielo = 0;
     p.esperaJabon = 0;
     p.nado = 0;
     p.mordisco = 0;
-    if (avanzarSala && p.poder && p.poder.fin > partida.inicioResumen) {
-      p.poder.fin += partida.tiempo - partida.inicioResumen;
+    if (avanzarSala && p.poder && p.poder.fin > sesion.partida.inicioResumen) {
+      p.poder.fin += sesion.partida.tiempo - sesion.partida.inicioResumen;
     } else {
       p.poder = null;
     }
   }
-  reiniciarParque();
+  reiniciarParque(sesion);
   const pendientesVida = avanzarSala
-    ? premios.corazones.map((c) => c.vence - partida.inicioResumen)
+    ? sesion.premios.corazones.map((c) => c.vence - sesion.partida.inicioResumen)
     : [];
-  premios.estallidos = [];
-  premios.ultimoPop = -1;
-  premios.corazones = [];
-  for (const p of equipo()) {
-    p.vidas = avanzarSala ? (enlace.codigo ? Math.max(1, p.vidas) : Math.max(3, p.vidas)) : 3;
+  sesion.premios.estallidos = [];
+  sesion.premios.ultimoPop = -1;
+  sesion.premios.corazones = [];
+  for (const p of equipo(sesion)) {
+    p.vidas = avanzarSala
+      ? sesion.enlace.codigo
+        ? Math.max(1, p.vidas)
+        : Math.max(3, p.vidas)
+      : 3;
     p.recuperando = false;
     p.ficha = nuevaFicha();
   }
-  if (!indiceSala && partida.modo !== 'reintento') {
-    partida.baseSala = 0;
+  if (!indiceSala && sesion.partida.modo !== 'reintento') {
+    sesion.partida.baseSala = 0;
   } else if (avanzarSala) {
-    partida.baseSala = partida.puntos;
-  } else if (indiceSala !== partida.sala) {
-    partida.baseSala = datos.Metas.slice(0, indiceSala).reduce((s, m) => s + m * Premio, 0);
+    sesion.partida.baseSala = sesion.partida.puntos;
+  } else if (indiceSala !== sesion.partida.sala) {
+    sesion.partida.baseSala = datos.Metas.slice(0, indiceSala).reduce((s, m) => s + m * Premio, 0);
   }
-  partida.restante = datos.SegundosCompetitivo;
-  reiniciarMusica();
-  interfazLocal.ultimoDestello = -10;
-  reiniciarJefe();
-  riesgos.hipo = null;
-  riesgos.proximoHipo = indiceSala === 2 ? partida.tiempo + 5 + Math.random() * 3 : Infinity;
-  riesgos.charco = null;
-  riesgos.proximoCharco = indiceSala === 1 ? partida.tiempo + 6 + Math.random() * 3 : Infinity;
-  prepararMundo(indiceSala, indiceSala === partida.sala && partida.modo === 'reintento');
-  partida.sala = indiceSala;
-  limpiarRastro();
-  partida.impactos = 0;
-  partida.caidas = 0;
-  partida.inicioConfeti = -10;
-  partida.modo = 'juego';
-  partida.puntos = partida.baseSala;
-  puntero.usar = false;
-  teclas.clear();
-  nubes.length = 0;
-  partida.recarga = 0;
-  controlesLocales.direccionX = 0;
-  controlesLocales.direccionY = -1;
-  Object.assign(partida.heroe, {
+  sesion.partida.restante = datos.SegundosCompetitivo;
+  sesion.eventos.emitir('cambioMusica');
+  sesion.eventos.emitir('salaIniciada');
+  reiniciarJefe(sesion);
+  sesion.riesgos.hipo = null;
+  sesion.riesgos.proximoHipo =
+    indiceSala === 2 ? sesion.partida.tiempo + 5 + sesion.azar() * 3 : Infinity;
+  sesion.riesgos.charco = null;
+  sesion.riesgos.proximoCharco =
+    indiceSala === 1 ? sesion.partida.tiempo + 6 + sesion.azar() * 3 : Infinity;
+  prepararMundo(
+    sesion,
+    indiceSala,
+    indiceSala === sesion.partida.sala && sesion.partida.modo === 'reintento',
+  );
+  sesion.partida.sala = indiceSala;
+  limpiarRastro(sesion);
+  sesion.partida.impactos = 0;
+  sesion.partida.caidas = 0;
+  sesion.partida.inicioConfeti = -10;
+  sesion.partida.modo = 'juego';
+  sesion.partida.puntos = sesion.partida.baseSala;
+
+  sesion.eventos.emitir('limpiarEntrada');
+  sesion.nubes.length = 0;
+  sesion.partida.recarga = 0;
+  sesion.controlesLocales.direccionX = 0;
+  sesion.controlesLocales.direccionY = -1;
+  Object.assign(sesion.partida.heroe, {
     x: indiceSala ? 525 : 245,
     y: indiceSala ? 808 : 499,
     d: 0,
     escudo: 0,
     dir: 1,
   });
-  distribuir();
-  vecinos.splice(
+  distribuir(sesion);
+  sesion.vecinos.splice(
     0,
-    vecinos.length,
+    sesion.vecinos.length,
     ...crearVecinos(
+      sesion,
       indiceSala >= 6
         ? campistas
         : [inicio, datos.Invitados, datos.Artesanos, finalistas, patinadores, excursionistas][
@@ -129,79 +131,75 @@ export function iniciar(indiceSala) {
     ),
   );
   if (indiceSala === 4) {
-    vecinos[5].tipo = 3;
-    vecinos[6].tipo = 4;
+    sesion.vecinos[5].tipo = 3;
+    sesion.vecinos[6].tipo = 4;
   }
-  prepararEquipo();
-  nuevaAventura();
+  prepararEquipo(sesion);
+  nuevaAventura(sesion);
   for (const resto of pendientesVida) {
-    crearCorazon(resto);
-  }
-  cancelarVoz();
-  sonidoLocal.ultimaVoz = -5;
-  if (sonidoLocal.mudo || partida.modo === 'inicio') {
-    sesionSonora('auto');
+    crearCorazon(sesion, resto);
   }
 }
 
-export function premiar(p, autor) {
-  if (partida.competitivo) {
-    if (partida.sala === 2 && p.tipo < 3 && ++riesgos.personas % 2 === 0) {
-      riesgos.pendientes++;
+export function premiar(sesion, p, autor) {
+  if (sesion.partida.competitivo) {
+    if (sesion.partida.sala === 2 && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
+      sesion.riesgos.pendientes++;
     }
     anotar(
-      equipo().find((q) => q.numero === autor),
+      sesion,
+      equipo(sesion).find((q) => q.numero === autor),
       false,
     );
     return;
   }
-  if (partida.impactos >= meta()) {
+  if (sesion.partida.impactos >= meta(sesion)) {
     return;
   }
-  const autorReal = equipo().find((q) => q.numero === autor);
+  const autorReal = equipo(sesion).find((q) => q.numero === autor);
   if (autorReal) {
     autorReal.ficha.puntos += Premio;
     autorReal.tantos += Premio;
   }
-  if ((partida.sala === 2 || partida.sala === 3) && !p?.jefe) {
-    sumar(Premio);
-    if (partida.sala === 2 && p.tipo < 3 && ++riesgos.personas % 2 === 0) {
-      riesgos.pendientes++;
+  if ((sesion.partida.sala === 2 || sesion.partida.sala === 3) && !p?.jefe) {
+    sumar(sesion, Premio);
+    if (sesion.partida.sala === 2 && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
+      sesion.riesgos.pendientes++;
     }
-    sonido(true);
+    sesion.eventos.emitir('acierto');
     return;
   }
-  partida.impactos++;
-  sumar(Premio);
-  if (partida.impactos < meta()) {
-    sonido(true);
+  sesion.partida.impactos++;
+  sumar(sesion, Premio);
+  if (sesion.partida.impactos < meta(sesion)) {
+    sesion.eventos.emitir('acierto');
     return;
   }
-  completar();
+  completar(sesion);
 }
 
-export function completar() {
-  for (const p of equipo()) {
+export function completar(sesion) {
+  for (const p of equipo(sesion)) {
     if (p.reto) {
-      cerrarReto(p);
+      cerrarReto(sesion, p);
     }
   }
-  limpiarRastro();
-  riesgos.hipo = null;
-  riesgos.charco = null;
-  finEvento();
-  for (const p of equipo()) {
+  limpiarRastro(sesion);
+  sesion.riesgos.hipo = null;
+  sesion.riesgos.charco = null;
+  finEvento(sesion);
+  for (const p of equipo(sesion)) {
     p.wc = p.superFin = 0;
   }
-  partida.modo = 'puerta';
-  partida.inicioConfeti = partida.tiempo;
-  aplausos();
-  terreno.cocodrilos = [];
-  if (partida.sala === ultimaSala) {
-    cerrarSala('victoria');
+  sesion.partida.modo = 'puerta';
+  sesion.partida.inicioConfeti = sesion.partida.tiempo;
+  sesion.eventos.emitir('celebracion');
+  sesion.terreno.cocodrilos = [];
+  if (sesion.partida.sala === ultimaSala) {
+    cerrarSala(sesion, 'victoria');
   }
-  nubes.length = 0;
-  for (const p of vecinos) {
+  sesion.nubes.length = 0;
+  for (const p of sesion.vecinos) {
     p.objetivo = null;
     p.enojo = false;
     calmar(p);

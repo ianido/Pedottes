@@ -1,7 +1,7 @@
 /** Secuenciador de las melodías de sala y del tema de persecución. */
-import { sonidoLocal, partida, riesgos } from '../base/estado.js';
-import { tono } from './efectos.js';
 
+import { sonidoLocal, partida, riesgos } from '../interfaz/sesion.js';
+import { tono } from './tono.js';
 // Cada dígito es un grado sobre el acorde, cada columna una corchea.
 // El punto deja silencio y el guion alarga la nota anterior.
 const mayor = [0, 2, 4, 5, 7, 9, 11];

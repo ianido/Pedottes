@@ -1,49 +1,50 @@
 /** Viento, lluvia y peligros de los escenarios generados. */
-import { terreno, partida, riesgos } from '../base/estado.js';
+
 import { elegir } from '../juego/retos.js';
 import { equipo, conJugador } from '../juego/equipo.js';
 import { distancia } from './colisiones.js';
 import { tumbar } from '../juego/vidas.js';
-
-export function girarViento() {
-  const anterior = terreno.clima.direccion;
-  terreno.clima.direccion =
+export function girarViento(sesion) {
+  const anterior = sesion.terreno.clima.direccion;
+  sesion.terreno.clima.direccion =
     anterior == null
-      ? Math.floor(Math.random() * 8)
-      : (anterior + 1 + Math.floor(Math.random() * 7)) % 8;
-  const a = (terreno.clima.direccion * Math.PI) / 4;
-  terreno.clima.u = Math.cos(a);
-  terreno.clima.v = Math.sin(a);
-  terreno.clima.fuerza =
+      ? Math.floor(sesion.azar() * 8)
+      : (anterior + 1 + Math.floor(sesion.azar() * 7)) % 8;
+  const a = (sesion.terreno.clima.direccion * Math.PI) / 4;
+  sesion.terreno.clima.u = Math.cos(a);
+  sesion.terreno.clima.v = Math.sin(a);
+  sesion.terreno.clima.fuerza =
     anterior == null
-      ? 1 + Math.floor(Math.random() * 3)
-      : 1 + ((terreno.clima.fuerza + Math.floor(Math.random() * 2)) % 3);
+      ? 1 + Math.floor(sesion.azar() * 3)
+      : 1 + ((sesion.terreno.clima.fuerza + Math.floor(sesion.azar() * 2)) % 3);
 }
-const tormenta = () =>
-  terreno.clima?.tipo === 'ciclon' && terreno.clima.reloj >= terreno.clima.inicio;
-const intensidad = () => (tormenta() ? 4 : terreno.clima.fuerza);
+const tormenta = (sesion) =>
+  sesion.terreno.clima?.tipo === 'ciclon' &&
+  sesion.terreno.clima.reloj >= sesion.terreno.clima.inicio;
+const intensidad = (sesion) => (tormenta(sesion) ? 4 : sesion.terreno.clima.fuerza);
 
-export function soplar(n, dt) {
+export function soplar(sesion, n, dt) {
   const k = 1 - Math.exp(-4.2 * dt);
-  const f = [0, 45, 86, 132, 205][intensidad()];
-  n.viento += (terreno.clima.u * f - n.viento) * k;
-  n.vertical = (n.vertical || 0) * (1 - k) + terreno.clima.v * f * k;
+  const f = [0, 45, 86, 132, 205][intensidad(sesion)];
+  n.viento += (sesion.terreno.clima.u * f - n.viento) * k;
+  n.vertical = (n.vertical || 0) * (1 - k) + sesion.terreno.clima.v * f * k;
   n.vientoUsado = true;
 }
-const llueve = (p) =>
-  partida.modo === 'juego' &&
-  (tormenta() ||
-    (terreno.clima?.tipo === 'lluvia' && terreno.clima.reloj >= terreno.clima.inicio)) &&
-  (!terreno.clima.mitad || (p.x < 780 ? -1 : 1) === terreno.clima.mitad);
+const llueve = (sesion, p) =>
+  sesion.partida.modo === 'juego' &&
+  (tormenta(sesion) ||
+    (sesion.terreno.clima?.tipo === 'lluvia' &&
+      sesion.terreno.clima.reloj >= sesion.terreno.clima.inicio)) &&
+  (!sesion.terreno.clima.mitad || (p.x < 780 ? -1 : 1) === sesion.terreno.clima.mitad);
 const peligroso = (p) => !p.d && !p.reto && !p.wc && !p.escudo;
 
-export function provocar(tipo) {
-  if (!terreno.mundo?.riesgos.includes(tipo)) {
+export function provocar(sesion, tipo) {
+  if (!sesion.terreno.mundo?.riesgos.includes(tipo)) {
     return false;
   }
-  const inicio = terreno.clima.reloj + 2.2;
-  const blanco = elegir(equipo().filter(peligroso)) || partida.heroe;
-  Object.assign(terreno.clima, {
+  const inicio = sesion.terreno.clima.reloj + 2.2;
+  const blanco = elegir(sesion, equipo(sesion).filter(peligroso)) || sesion.partida.heroe;
+  Object.assign(sesion.terreno.clima, {
     tipo,
     inicio,
     fin:
@@ -54,7 +55,7 @@ export function provocar(tipo) {
         lluvia: 10,
         ciclon: 10,
       }[tipo],
-    mitad: tipo === 'lluvia' ? elegir([-1, 1]) : 0,
+    mitad: tipo === 'lluvia' ? elegir(sesion, [-1, 1]) : 0,
     foco: {
       x: blanco.x,
       y: blanco.y,
@@ -69,36 +70,36 @@ export function provocar(tipo) {
   return true;
 }
 
-function moverEscombros(dt) {
-  const c = terreno.clima;
+function moverEscombros(sesion, dt) {
+  const c = sesion.terreno.clima;
   if (c.reloj >= c.lanzar) {
     c.lanzar = c.reloj + 0.96;
-    const candidatos = terreno.mundo.objetos
+    const candidatos = sesion.terreno.mundo.objetos
       .map((a, i) => i)
-      .filter((i) => !c.quitados.includes(i) && terreno.mundo.objetos[i][4] !== 'muro');
+      .filter((i) => !c.quitados.includes(i) && sesion.terreno.mundo.objetos[i][4] !== 'muro');
     let x;
     let y;
     let tipo;
     if (!c.arranque && candidatos.length) {
-      const i = elegir(candidatos);
-      const [a, b, w, h, k] = terreno.mundo.objetos[i];
+      const i = elegir(sesion, candidatos);
+      const [a, b, w, h, k] = sesion.terreno.mundo.objetos[i];
       c.arranque = true;
       c.quitados.push(i);
       x = a + w / 2;
       y = b + h / 2;
       tipo = k;
-      actualizarSolidos();
+      actualizarSolidos(sesion);
     } else {
       // Proyectar un carril hacia atrás hasta el borde de barlovento.
-      const px = 160 + Math.random() * 1230;
-      const py = 190 + Math.random() * 620;
+      const px = 160 + sesion.azar() * 1230;
+      const py = 190 + sesion.azar() * 620;
       const d = Math.min(
         Math.abs(c.u) < 0.001 ? Infinity : (px - (c.u > 0 ? 12 : 1548)) / c.u,
         Math.abs(c.v) < 0.001 ? Infinity : (py - (c.v > 0 ? 95 : 915)) / c.v,
       );
       x = px - c.u * d;
       y = py - c.v * d;
-      tipo = elegir(terreno.mundo.carga);
+      tipo = elegir(sesion, sesion.terreno.mundo.carga);
     }
     c.volando.push({
       x,
@@ -114,16 +115,16 @@ function moverEscombros(dt) {
     }
     o.x += c.u * 298 * dt;
     o.y += c.v * 298 * dt;
-    const p = equipo().find((q) => peligroso(q) && distancia(q, o) < 42);
+    const p = equipo(sesion).find((q) => peligroso(q) && distancia(q, o) < 42);
     if (p) {
-      conJugador(p, () => tumbar(1.45));
+      conJugador(sesion, p, () => tumbar(sesion, 1.45));
     }
     if (p || o.x < 0 || o.x > 1560 || o.y < 80 || o.y > 930) {
       c.volando.splice(i, 1);
     }
   }
   if (c.reloj >= c.proximoRayo) {
-    const p = elegir(equipo().filter(peligroso));
+    const p = elegir(sesion, equipo(sesion).filter(peligroso));
     if (p) {
       c.rayo = {
         x: p.x,
@@ -136,33 +137,33 @@ function moverEscombros(dt) {
   const r = c.rayo;
   if (r && !r.cayo && c.reloj >= r.cae) {
     r.cayo = true;
-    for (const p of equipo()) {
+    for (const p of equipo(sesion)) {
       if (peligroso(p) && distancia(p, r) < 72) {
-        conJugador(p, () => tumbar(1.5));
+        conJugador(sesion, p, () => tumbar(sesion, 1.5));
       }
     }
   }
 }
 
-export function actualizarSolidos() {
-  terreno.muebles = terreno.mundo.objetos
-    .filter((a, i) => !terreno.clima.quitados.includes(i))
+export function actualizarSolidos(sesion) {
+  sesion.terreno.muebles = sesion.terreno.mundo.objetos
+    .filter((a, i) => !sesion.terreno.clima.quitados.includes(i))
     .map((a) => a.slice(0, 4));
-  terreno.muebles.push([1380, 110, 150, 120]);
-  terreno.fondoLago = null;
+  sesion.terreno.muebles.push([1380, 110, 150, 120]);
+  sesion.terreno.fondoLago = null;
 }
 
-function sacudir() {
-  const c = terreno.clima;
-  for (const p of equipo()) {
+function sacudir(sesion) {
+  const c = sesion.terreno.clima;
+  for (const p of equipo(sesion)) {
     if (!peligroso(p) || c.sacudidas.includes(p.numero)) {
       continue;
     }
-    for (const [i, [x, y, w, h]] of terreno.mundo.objetos.entries()) {
+    for (const [i, [x, y, w, h]] of sesion.terreno.mundo.objetos.entries()) {
       if (c.quitados.includes(i)) {
         continue;
       }
-      const [a, b] = temblor(i);
+      const [a, b] = temblor(sesion, i);
       if (
         Math.hypot(
           Math.max(x + a - p.x, 0, p.x - x - a - w),
@@ -170,38 +171,47 @@ function sacudir() {
         ) <= 22
       ) {
         c.sacudidas.push(p.numero);
-        conJugador(p, () => tumbar(1.45));
+        conJugador(sesion, p, () => tumbar(sesion, 1.45));
         break;
       }
     }
   }
 }
 
-export function temblor(i) {
-  if (terreno.clima?.tipo !== 'sismo' || terreno.clima.reloj < terreno.clima.inicio) {
+export function temblor(sesion, i) {
+  if (
+    sesion.terreno.clima?.tipo !== 'sismo' ||
+    sesion.terreno.clima.reloj < sesion.terreno.clima.inicio
+  ) {
     return [0, 0];
   }
-  const fase = (terreno.clima.reloj - terreno.clima.inicio) * 7 + i;
+  const fase = (sesion.terreno.clima.reloj - sesion.terreno.clima.inicio) * 7 + i;
   return [32 * Math.cos(fase), 28 * Math.sin(fase)];
 }
 
-export function actividadMundo(dt) {
-  const c = terreno.clima;
+export function actividadMundo(sesion, dt) {
+  const c = sesion.terreno.clima;
   if (!c) {
     return;
   }
   c.reloj += dt;
-  if (terreno.mundo.aire && c.reloj >= c.proximoGiro - 1e-8) {
+  if (sesion.terreno.mundo.aire && c.reloj >= c.proximoGiro - 1e-8) {
     c.proximoGiro += 10;
-    girarViento();
+    girarViento(sesion);
   }
   if (!c.tipo && c.reloj >= c.proximo) {
-    if (partida.aventura.evento == null || partida.aventura.fin <= partida.tiempo) {
-      provocar(terreno.mundo.riesgos[c.ciclo++ % terreno.mundo.riesgos.length]);
+    if (
+      sesion.partida.aventura.evento == null ||
+      sesion.partida.aventura.fin <= sesion.partida.tiempo
+    ) {
+      provocar(
+        sesion,
+        sesion.terreno.mundo.riesgos[c.ciclo++ % sesion.terreno.mundo.riesgos.length],
+      );
     }
   }
   const activo = c.tipo && c.reloj >= c.inicio;
-  if (terreno.mundo.agua) {
+  if (sesion.terreno.mundo.agua) {
     const crecer = activo && (c.tipo === 'lluvia' || c.tipo === 'ciclon');
     c.crecida = Math.min(1, Math.max(0, c.crecida + (crecer ? dt / 6 : -dt / 8)));
   }
@@ -209,28 +219,28 @@ export function actividadMundo(dt) {
     return;
   }
   if (c.tipo === 'sismo') {
-    sacudir();
+    sacudir(sesion);
   }
   if (c.tipo === 'ciclon') {
-    moverEscombros(dt);
+    moverEscombros(sesion, dt);
   }
   if (c.tipo === 'ovni') {
-    for (const p of equipo()) {
+    for (const p of equipo(sesion)) {
       if (peligroso(p) && !c.atrapados.includes(p.numero) && distancia(c.foco, p) < 97) {
         c.atrapados.push(p.numero);
         p.d = p.duracion = 1.65;
-        p.abducido = partida.tiempo + 1.65;
+        p.abducido = sesion.partida.tiempo + 1.65;
         p.superFin = 0;
         p.patin = null;
-        if (p === partida.heroe) {
-          riesgos.patin = null;
+        if (p === sesion.partida.heroe) {
+          sesion.riesgos.patin = null;
         }
       }
     }
   }
   if (c.reloj >= c.fin) {
     c.tipo = null;
-    c.proximo = c.reloj + 9 + Math.random() * 4;
+    c.proximo = c.reloj + 9 + sesion.azar() * 4;
     c.volando = [];
     c.rayo = null;
   }

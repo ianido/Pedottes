@@ -2,8 +2,8 @@
 import { elemento, formulario, avisoNombre, campo, nombreValido } from '../base/pantalla.js';
 import { park, img, icon, art } from './ilustraciones.js';
 import { verTabla, marcasLocales } from './records.js';
-import { interfazLocal, partida } from '../base/estado.js';
-import { tactil } from '../entrada/tactil.js';
+import { interfazLocal, partida } from './sesion.js';
+import { tactil } from '../base/pantalla.js';
 import { perfiles } from '../juego/equipo.js';
 const keys = ['solo', 'multi', 'cup', 'book'];
 const labels = ['Un jugador', 'Multijugador', 'Récords', 'Cómo jugar'];
@@ -114,7 +114,7 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.4.0</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.5.0</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       elemento('tipo').value = id;

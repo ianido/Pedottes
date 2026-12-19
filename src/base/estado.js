@@ -1,8 +1,8 @@
 /** Estado de la sesión local. Se preservan las claves del protocolo al serializar. */
-import { datos } from './recursos.js';
+import { datos } from './parametros.js';
 
 /** Reloj en segundos y progreso. El modo distingue inicio, juego, puerta, mini y los resultados. */
-class EstadoPartida {
+export class EstadoPartida {
   tiempo = 0;
   puntos = 0;
   recarga = 0;
@@ -27,11 +27,10 @@ class EstadoPartida {
   perfil = 0;
   jugador = '';
 }
-export const partida = new EstadoPartida();
 
 /** Geometría del mundo activo. Las imágenes en caché solo existen en el cliente. */
-class EstadoTerreno {
-  muebles = datos.muebles;
+export class EstadoTerreno {
+  muebles = datos.muebles.map((rectangulo) => rectangulo.slice());
   ventiladores = [];
   mundo = null;
   plano = null;
@@ -44,10 +43,9 @@ class EstadoTerreno {
   proximaAgua = 0;
   sonabaAgua = false;
 }
-export const terreno = new EstadoTerreno();
 
 /** Peligros y avisos activos en la sala. El anfitrión controla sus plazos. */
-class EstadoRiesgos {
+export class EstadoRiesgos {
   charco = null;
   proximoCharco = Infinity;
   jefe = null;
@@ -65,10 +63,9 @@ class EstadoRiesgos {
   proximoTiro = undefined;
   proximaPelea = undefined;
 }
-export const riesgos = new EstadoRiesgos();
 
 /** Conexión PeerJS y cola local de movimientos aún no confirmados. */
-class EstadoEnlace {
+export class EstadoEnlace {
   codigo = '';
   invitado = false;
   peer = null;
@@ -81,10 +78,9 @@ class EstadoEnlace {
   andando = false;
   mostrarRed = false;
 }
-export const enlace = new EstadoEnlace();
 
 /** Sesión Web Audio del dispositivo. No forma parte de las instantáneas de red. */
-class EstadoSonidoLocal {
+export class EstadoSonidoLocal {
   mudo = false;
   contexto = undefined;
   bus = undefined;
@@ -107,20 +103,18 @@ class EstadoSonidoLocal {
   siguienteSirena = 0;
   objetivoSirena = null;
 }
-export const sonidoLocal = new EstadoSonidoLocal();
 
 /** Dirección normalizada, respuesta al acertijo y preferencias de asistencia. */
-class EstadoControlesLocales {
+export class EstadoControlesLocales {
   direccionX = 0;
   direccionY = -1;
   respuesta = '';
   errorReto = '';
   asistencia = true;
 }
-export const controlesLocales = new EstadoControlesLocales();
 
 /** Coleccionables y efectos con una vida limitada en segundos. */
-class EstadoPremios {
+export class EstadoPremios {
   explosiones = [];
   secuenciaJefe = 0;
   corazones = [];
@@ -131,14 +125,10 @@ class EstadoPremios {
   saldo = 0;
   contado = 0;
 }
-export const premios = new EstadoPremios();
 
 /** Avisos que ya se mostraron en esta pantalla y estado de la tabla remota. */
-class EstadoInterfazLocal {
+export class EstadoInterfazLocal {
   anunciado = '';
   servidorListo = false;
   ultimoDestello = -10;
 }
-export const interfazLocal = new EstadoInterfazLocal();
-export const teclas = new Set();
-export const nubes = [];

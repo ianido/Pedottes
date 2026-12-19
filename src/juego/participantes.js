@@ -1,0 +1,36 @@
+import { equipo, policia, posicion } from './equipo.js';
+import { nuevaFicha } from './resumen.js';
+import { prepararMision } from './eventos.js';
+import { reaparecer } from './vidas.js';
+
+/** Aplica las mismas reglas de cupo y aparición con transporte real o simulado. */
+export function admitir(sesion, o) {
+  if (
+    !['juego', 'puerta'].includes(sesion.partida.modo) ||
+    sesion.extras.length >= 3 ||
+    equipo(sesion).some((q) => policia(q) && o.perfil === 4)
+  ) {
+    return null;
+  }
+  const p = {
+    ficha: nuevaFicha(),
+    vidas: 3,
+    recuperando: false,
+    nombre: o.nombre,
+    tantos: 0,
+    aciertos: 0,
+    perfil: o.perfil,
+    numero: [2, 3, 4].find((i) => !sesion.extras.some((q) => q.numero === i)),
+    d: 0,
+    escudo: 2,
+    dir: 1,
+    espera: 0,
+  };
+  prepararMision(sesion, p, o);
+  posicion(sesion, p);
+  sesion.extras.push(p);
+  if (sesion.partida.competitivo) {
+    reaparecer(sesion, p);
+  }
+  return p;
+}

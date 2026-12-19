@@ -50,9 +50,9 @@ flowchart TB
     P -->|Individual o anfitrión| S["simulacion.js · avanzar"]
     P -->|Invitado| G["invitado.js · controles"]
     G --> N["Canal PeerJS"]
-    N --> H["anfitrion.js · orden"]
+    N --> H["ordenes.js · orden"]
     S <--> M["Mundo · rutas, clima y colisiones"]
-    H --> E["Estado compartido en memoria"]
+    H --> E["Estado de SesionJuego"]
     S --> E
     N -->|Recibir instantánea| E
     E --> D["Vista, marcador y audio locales"]
@@ -63,7 +63,7 @@ Es un mapa de responsabilidades de varios roles. Una misma pestaña no procesa a
 
 ## Quién conserva cada dato
 
-[estado.js](../src/base/estado.js) exporta instancias únicas por pestaña. Los módulos comparten sus referencias. El protocolo selecciona explícitamente qué se copia.
+[estado.js](../src/base/estado.js) define las clases de estado. [SesionJuego](../src/motor/sesion.ts) construye una instancia de cada clase de simulación por mundo. [El cliente](../src/interfaz/sesion.js) crea la sesión de la pestaña y mantiene el teclado, interfaz y sonido aparte. Las reglas reciben la sesión como primer argumento cuando la necesitan. El protocolo selecciona explícitamente qué se copia.
 
 | Instancia | Guarda | Quién cambia el dato |
 |---|---|---|
@@ -111,21 +111,26 @@ erDiagram
 
 Este diagrama representa una partida en curso. Una persona puede tener varias nubes en vuelo y como máximo un poder activo y una pregunta abierta. Las nubes enemigas no requieren autor humano. El vínculo de un tiro humano es `nube.autor === jugador.numero`. La ficha se renueva por sala y `tantos` representa la puntuación del participante. Los jefes forman parte de la lista de vecinos. Estas relaciones se resuelven en memoria, sin tablas de base de datos.
 
-## Acoplamientos que importan al editar
+## Dependencias del motor
 
 ```mermaid
-flowchart LR
-    S["salas.js"] --> R["resumen.js"]
-    R --> V["vidas.js"]
-    V --> R
-    S --> V
-    S --> J["jefes.js"]
+flowchart TD
+    A["principal.js"] --> B["motor/reloj.ts"]
+    B --> C["juego/simulacion.js"]
+    C --> S["salas.js"]
+    C --> J["jefes.js"]
     J --> S
+    S --> R["resumen.js"]
+    R --> V["vidas.js"]
+    R --> T["transiciones.js"]
+    V --> T
 ```
 
-Aquí cada flecha representa una **importación real**. Hay ciclos. Por ejemplo, `cerrarSala` usa `sumar` y `tumbar` puede invocar `cerrarSala`. Evita ejecutar lógica de partida al evaluar un módulo que dependa de otro aún sin inicializar. Prueba primero la carga desde cero.
+Las flechas representan importaciones ejecutables seleccionadas. La transición de derrota y el cierre normal comparten una función en [transiciones.js](../src/juego/transiciones.js). Esto permite que vidas y resumen cooperen sin importarse mutuamente. El mismo criterio separa la geometría de agua de la actividad de cocodrilos.
 
-Otra frontera es `conJugador(jugador, accion)`. Sustituye temporalmente `partida.heroe` y el deslizamiento del jugador, ejecuta una acción y restaura ambos con `finally`. Solo admite acciones síncronas y sin anidar. Para lógica nueva conviene recibir el jugador como parámetro. La [propuesta de evolución](10-escalabilidad.md) explica cómo reducir estos acoplamientos.
+El grafo de 2.5.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
+
+Otra frontera es `conJugador(sesion, jugador, accion)`. Sustituye temporalmente `partida.heroe` y el deslizamiento del jugador, ejecuta una acción y restaura ambos con `finally`. Solo admite acciones síncronas y sin anidar. Para lógica nueva conviene recibir el jugador como parámetro. La [propuesta de evolución](10-escalabilidad.md) explica cómo reducir estos acoplamientos.
 
 ---
 

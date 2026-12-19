@@ -1,27 +1,14 @@
 /** Misiones, uso de objetos interactivos y eventos de la sala. */
-import { policia, equipo, vecinos, crearVecinos, posicion } from './equipo.js';
-import {
-  enlace,
-  partida,
-  premios,
-  interfazLocal,
-  terreno,
-  riesgos,
-  controlesLocales,
-  nubes,
-} from '../base/estado.js';
-import { trajes, preferencias } from './vestuario.js';
+import { policia, equipo, crearVecinos, posicion } from './equipo.js';
+import { trajes } from './vestuario.js';
 import { elegir, abrirReto } from './retos.js';
 import { libre, distancia, visible, transitable, rumbos } from '../mundo/colisiones.js';
-import { dentroAgua } from '../mundo/lago.js';
-import { elemento } from '../base/pantalla.js';
-import { precision } from './resumen.js';
+import { dentroAgua } from '../mundo/agua.js';
+import { precision } from './estadisticas.ts';
 import { cerca, tocar } from '../mundo/ventiladores.js';
-import { tono, sonido, reaccion } from '../audio/efectos.js';
 import { lugarLejano, crearCorazon } from './vidas.js';
 import { calmar } from './vecinos.js';
-import { perseguir } from './jefes.js';
-import { orientar } from '../entrada/escritorio.js';
+
 const tareas = [
   '3 personas',
   '2 mascotas',
@@ -32,19 +19,19 @@ const tareas = [
   '2 capturas',
 ];
 
-export function prepararMision(jugador, o) {
+export function prepararMision(sesion, jugador, o) {
   const opciones = policia(jugador) ? [2, 6] : [0, 1, 2, 3, 4];
-  if (enlace.codigo && !partida.competitivo) {
+  if (sesion.enlace.codigo && !sesion.partida.competitivo) {
     opciones.push(5);
   }
   Object.assign(jugador, {
     curso: ['mixto', 'reto'].includes(o.curso) ? o.curso : 'cuentas',
     traje: Number.isInteger(o.traje) && trajes[o.traje] ? o.traje : 0,
-    mision: elegir(opciones),
+    mision: elegir(sesion, opciones),
     carga: 0,
     wc: 0,
     superFin: 0,
-    intocableDesde: partida.tiempo,
+    intocableDesde: sesion.partida.tiempo,
     hecha: false,
     racha: 0,
     aciertoPrevio: 0,
@@ -52,11 +39,11 @@ export function prepararMision(jugador, o) {
   });
 }
 
-export function nuevaAventura() {
-  premios.contado = 0;
-  interfazLocal.anunciado = '';
-  for (const p of equipo()) {
-    prepararMision(p, p === partida.heroe ? preferencias() : p);
+export function nuevaAventura(sesion) {
+  sesion.premios.contado = 0;
+
+  for (const p of equipo(sesion)) {
+    prepararMision(sesion, p, p === sesion.partida.heroe ? sesion.entrada.preferencias() : p);
   }
   const sitio = (otro) => {
     const libres = [];
@@ -67,29 +54,29 @@ export function nuevaAventura() {
           y,
         };
         if (
-          libre(x, y, 47) &&
-          (!terreno.mundo?.agua || !dentroAgua(x, y, 115)) &&
+          libre(sesion, x, y, 47) &&
+          (!sesion.terreno.mundo?.agua || !dentroAgua(sesion, x, y, 115)) &&
           (!otro || distancia(q, otro) > 390) &&
-          equipo().every((p) => distancia(p, q) > 145) &&
-          terreno.ventiladores.every((f) => distancia(f, q) > 160)
+          equipo(sesion).every((p) => distancia(p, q) > 145) &&
+          sesion.terreno.ventiladores.every((f) => distancia(f, q) > 160)
         ) {
           libres.push(q);
         }
       }
     }
-    return elegir(libres);
+    return elegir(sesion, libres);
   };
   const wc = sitio();
-  partida.aventura = {
+  sesion.partida.aventura = {
     wc,
     cofre: sitio(wc),
-    fiestero: elemento('fiestero')?.value === 'si',
-    proximo: partida.tiempo + 25 + Math.random() * 15,
-    abuela: partida.tiempo + 5,
+    fiestero: sesion.entrada.fiesta(),
+    proximo: sesion.partida.tiempo + 25 + sesion.azar() * 15,
+    abuela: sesion.partida.tiempo + 5,
   };
 }
 
-export function avanceMision(p, n) {
+export function avanceMision(sesion, p, n) {
   const f = p.ficha;
   if (n) {
     if (n.vientoUsado) {
@@ -104,7 +91,7 @@ export function avanceMision(p, n) {
     [
       f.gente >= 3,
       f.gatos + f.perros >= 2,
-      partida.tiempo - p.intocableDesde >= 30,
+      sesion.partida.tiempo - p.intocableDesde >= 30,
       p.racha >= 3,
       f.viento,
       f.rescates,
@@ -134,68 +121,70 @@ export function medalla(p) {
                 : 'Explorador';
 }
 
-export function ocupar(p) {
-  if (partida.modo !== 'juego' || p.d || p.reto) {
+export function ocupar(sesion, p) {
+  if (sesion.partida.modo !== 'juego' || p.d || p.reto) {
     return;
   }
   if (p.wc) {
-    vaciar(p);
+    vaciar(sesion, p);
     return;
   }
-  if (terreno.ventiladores.length && cerca(p)) {
-    return tocar(p);
+  if (sesion.terreno.ventiladores.length && cerca(sesion, p)) {
+    return tocar(sesion, p);
   }
-  const cercaDe = (q) => q && distancia(q, p) < 75 && visible(p, q);
-  if (cercaDe(partida.aventura.wc)) {
-    const dentro = equipo().find((q) => q.wc);
+  const cercaDe = (q) => q && distancia(q, p) < 75 && visible(sesion, p, q);
+  if (cercaDe(sesion.partida.aventura.wc)) {
+    const dentro = equipo(sesion).find((q) => q.wc);
     if (dentro) {
-      partida.aventura.golpe = partida.tiempo + 0.7;
-      tono([180, 120], 'square', 0.08, 0.16);
+      sesion.partida.aventura.golpe = sesion.partida.tiempo + 0.7;
+      sesion.eventos.emitir('llamar');
       return;
     }
-    if (!transitable(p, partida.aventura.wc.x, partida.aventura.wc.y)) {
-      partida.aventura.golpe = partida.tiempo + 0.7;
+    if (!transitable(sesion, p, sesion.partida.aventura.wc.x, sesion.partida.aventura.wc.y)) {
+      sesion.partida.aventura.golpe = sesion.partida.tiempo + 0.7;
       return;
     }
-    Object.assign(p, partida.aventura.wc, {
-      wc: partida.tiempo + 5,
+    Object.assign(p, sesion.partida.aventura.wc, {
+      wc: sesion.partida.tiempo + 5,
       escudo: 5.1,
       mov: null,
       patin: null,
       superFin: 0,
     });
-    if (p === partida.heroe) {
-      riesgos.patin = null;
+    if (p === sesion.partida.heroe) {
+      sesion.riesgos.patin = null;
     }
-  } else if (!p.cofreListo && cercaDe(partida.aventura.cofre)) {
-    abrirReto(p, true);
+  } else if (!p.cofreListo && cercaDe(sesion.partida.aventura.cofre)) {
+    abrirReto(sesion, p, true);
   } else {
-    tocar(p);
+    tocar(sesion, p);
   }
 }
 
-function vaciar(p) {
-  const sale = partida.tiempo >= p.wc;
+function vaciar(sesion, p) {
+  const sale = sesion.partida.tiempo >= p.wc;
   p.wc = 0;
   p.escudo = 1;
   if (!sale) {
     return;
   }
-  const [u, v] = rumbos.find(([x, y]) => transitable(p, p.x + x * 55, p.y + y * 55)) || [0, -1];
+  const [u, v] = rumbos.find(([x, y]) => transitable(sesion, p, p.x + x * 55, p.y + y * 55)) || [
+    0, -1,
+  ];
   p.patin = {
     u,
     v,
-    fin: partida.tiempo + 0.7,
+    fin: sesion.partida.tiempo + 0.7,
   };
-  if (p === partida.heroe) {
-    riesgos.patin = p.patin;
+  if (p === sesion.partida.heroe) {
+    sesion.riesgos.patin = p.patin;
   }
-  tono([620, 190, 340, 90], 'sine', 0.19, 0.48);
+  sesion.eventos.emitir('salidaBano');
 }
 
-export function legendario(p) {
+export function legendario(sesion, p) {
   if (
-    partida.modo !== 'juego' ||
+    sesion.partida.modo !== 'juego' ||
     p.d ||
     p.reto ||
     p.wc ||
@@ -205,43 +194,30 @@ export function legendario(p) {
   ) {
     return;
   }
-  p.superFin = partida.tiempo + 2;
+  p.superFin = sesion.partida.tiempo + 2;
   p.carga = 0;
-  tono([120, 260, 420], 'triangle', 0.15, 0.7);
+  sesion.eventos.emitir('prepararOnda');
 }
-const eventos = [
-  'Apagón',
-  'Ventiladores a tope',
-  'Suelo enjabonado',
-  'Invasión de gatos',
-  'Gravedad cero',
-  'Lluvia de corazones',
-];
-const activo = (i) =>
-  partida.modo === 'juego' &&
-  partida.aventura.evento === i &&
-  partida.tiempo < partida.aventura.fin;
-
-export function empezarEvento(i) {
-  Object.assign(partida.aventura, {
+export function empezarEvento(sesion, i) {
+  Object.assign(sesion.partida.aventura, {
     evento: i,
-    fin: partida.tiempo + 7,
-    proximo: partida.tiempo + 25 + Math.random() * 15,
+    fin: sesion.partida.tiempo + 7,
+    proximo: sesion.partida.tiempo + 25 + sesion.azar() * 15,
   });
   if (i === 1) {
-    for (const f of terreno.ventiladores) {
+    for (const f of sesion.terreno.ventiladores) {
       f.previo = f.activo;
       f.activo = true;
     }
   }
   if (i === 3) {
     for (let j = 0; j < 3; j++) {
-      const q = lugarLejano();
+      const q = lugarLejano(sesion);
       if (!q) {
         break;
       }
-      vecinos.push({
-        ...crearVecinos([[q.x, q.y]])[0],
+      sesion.vecinos.push({
+        ...crearVecinos(sesion, [[q.x, q.y]])[0],
         tipo: 3,
         intruso: true,
       });
@@ -249,13 +225,13 @@ export function empezarEvento(i) {
   }
   if (i === 5) {
     for (let j = 0; j < 4; j++) {
-      crearCorazon();
+      crearCorazon(sesion);
     }
   }
 }
 
-export function finEvento() {
-  for (const f of terreno.ventiladores) {
+export function finEvento(sesion) {
+  for (const f of sesion.terreno.ventiladores) {
     if (f.previo != null) {
       f.activo = f.previo;
       delete f.previo;
@@ -264,40 +240,46 @@ export function finEvento() {
       f.visitante = null;
     }
   }
-  for (let i = vecinos.length - 1; i >= 0; i--) {
-    if (vecinos[i].intruso) {
-      vecinos.splice(i, 1);
+  for (let i = sesion.vecinos.length - 1; i >= 0; i--) {
+    if (sesion.vecinos[i].intruso) {
+      sesion.vecinos.splice(i, 1);
     }
   }
-  partida.aventura.evento = null;
+  sesion.partida.aventura.evento = null;
 }
 
-export function actividadExtra(dt) {
-  if (partida.tiempo >= partida.aventura.fin && partida.aventura.evento != null) {
-    finEvento();
+export function actividadExtra(sesion, dt) {
+  if (
+    sesion.partida.tiempo >= sesion.partida.aventura.fin &&
+    sesion.partida.aventura.evento != null
+  ) {
+    finEvento(sesion);
   }
-  if (partida.tiempo >= partida.aventura.proximo && !terreno.clima?.tipo) {
-    empezarEvento(elegir(terreno.mundo?.aire ? [0, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5]));
+  if (sesion.partida.tiempo >= sesion.partida.aventura.proximo && !sesion.terreno.clima?.tipo) {
+    empezarEvento(
+      sesion,
+      elegir(sesion, sesion.terreno.mundo?.aire ? [0, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5]),
+    );
   }
-  for (const p of equipo()) {
+  for (const p of equipo(sesion)) {
     if (p.d || p.reto) {
       if (p.d) {
-        p.intocableDesde = partida.tiempo;
+        p.intocableDesde = sesion.partida.tiempo;
       }
       p.superFin = 0;
       continue;
     }
-    avanceMision(p);
+    avanceMision(sesion, p);
     if (p.wc) {
       p.carga = Math.min(5, p.carga + dt * 1.4);
-      if (partida.tiempo >= p.wc) {
-        vaciar(p);
+      if (sesion.partida.tiempo >= p.wc) {
+        vaciar(sesion, p);
       }
     }
-    if (p.superFin && partida.tiempo >= p.superFin) {
+    if (p.superFin && sesion.partida.tiempo >= p.superFin) {
       p.superFin = 0;
       p.ficha.tiros++;
-      nubes.push({
+      sesion.nubes.push({
         x: p.x,
         y: p.y,
         autor: p.numero,
@@ -306,15 +288,19 @@ export function actividadExtra(dt) {
         legendario: true,
         vida: 0.85,
       });
-      for (const v of vecinos) {
-        if (v.caza && distancia(v, p) < 300 && visible(v, p)) {
+      for (const v of sesion.vecinos) {
+        if (v.caza && distancia(v, p) < 300 && visible(sesion, v, p)) {
           calmar(v);
         }
       }
-      sonido(false);
+      sesion.eventos.emitir('pum');
     }
   }
-  if (partida.sala === 5 && partida.tiempo >= partida.aventura.abuela && !riesgos.jefe) {
+  if (
+    sesion.partida.sala === 5 &&
+    sesion.partida.tiempo >= sesion.partida.aventura.abuela &&
+    !sesion.riesgos.jefe
+  ) {
     const a = {
       tipo: 6,
       jefe: true,
@@ -323,47 +309,25 @@ export function actividadExtra(dt) {
       dir: -1,
       entrada: 1.8,
       alerta: 0,
-      brillo: partida.tiempo,
+      brillo: sesion.partida.tiempo,
       pasos: [],
       recalcular: 0,
-      proxima: partida.tiempo + 3,
+      proxima: sesion.partida.tiempo + 3,
       x: 1150,
       y: 800,
     };
-    if (!transitable(a, a.x, a.y)) {
-      posicion(a);
+    if (!transitable(sesion, a, a.x, a.y)) {
+      posicion(sesion, a);
     }
-    vecinos.push(a);
-    riesgos.jefe = a;
-    partida.aventura.abuela = partida.tiempo + 16;
-    partida.aventura.aviso = partida.tiempo + 2;
+    sesion.vecinos.push(a);
+    sesion.riesgos.jefe = a;
+    sesion.partida.aventura.abuela = sesion.partida.tiempo + 16;
+    sesion.partida.aventura.aviso = sesion.partida.tiempo + 2;
   }
 }
 
-export function abuela(p, dt) {
-  if (partida.tiempo >= p.proxima) {
-    p.proxima = partida.tiempo + 4.5;
-    p.aerosol = partida.tiempo + 1.2;
-    nubes.push({
-      x: p.x,
-      y: p.y,
-      u: 0,
-      v: 0,
-      vida: 3,
-      viento: 0,
-      rival: true,
-      chancleta: partida.heroe.numero,
-    });
-    reaccion(p, 2);
-  }
-  if (partida.heroe.nado) {
-    return;
-  }
-  perseguir(p, dt);
-}
-
-export function guiar(n, dt) {
-  const destino = equipo().find((q) => q.numero === n.chancleta);
+export function guiar(sesion, n, dt) {
+  const destino = equipo(sesion).find((q) => q.numero === n.chancleta);
   if (!destino) {
     return;
   }
@@ -375,32 +339,37 @@ export function guiar(n, dt) {
   n.v = Math.sin(n.giro);
 }
 
-export function deslizar() {
-  for (const p of equipo()) {
-    if (p.d || p.reto || p.wc || p.nado || partida.tiempo < (p.esperaJabon || 0)) {
+export function deslizar(sesion) {
+  for (const p of equipo(sesion)) {
+    if (p.d || p.reto || p.wc || p.nado || sesion.partida.tiempo < (p.esperaJabon || 0)) {
       continue;
     }
     const v =
-      p === partida.heroe
-        ? orientar()
+      p === sesion.partida.heroe
+        ? sesion.entrada.orientar()
           ? {
-              u: controlesLocales.direccionX,
-              v: controlesLocales.direccionY,
+              u: sesion.controlesLocales.direccionX,
+              v: sesion.controlesLocales.direccionY,
             }
           : null
         : p.mov;
-    if (!v || !Math.hypot(v.u, v.v) || (p !== partida.heroe && partida.tiempo - p.orden > 0.3)) {
+    if (
+      !v ||
+      !Math.hypot(v.u, v.v) ||
+      (p !== sesion.partida.heroe && sesion.partida.tiempo - p.orden > 0.3)
+    ) {
       continue;
     }
     p.patin = {
       u: v.u,
       v: v.v,
-      fin: partida.tiempo + 0.55,
+      fin: sesion.partida.tiempo + 0.55,
     };
-    p.esperaJabon = partida.tiempo + 1.3;
-    if (p === partida.heroe) {
-      riesgos.patin = p.patin;
+    p.esperaJabon = sesion.partida.tiempo + 1.3;
+    if (p === sesion.partida.heroe) {
+      sesion.riesgos.patin = p.patin;
     }
   }
 }
-export { activo, eventos, tareas };
+export { activo, eventos } from './actividad.js';
+export { tareas };

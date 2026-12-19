@@ -1,6 +1,6 @@
 # Cómo escalar
 
-[← Pruebas y despliegue](09-despliegue.md) · [Índice](README.md)
+[← Pruebas y despliegue](09-despliegue.md) · [Índice](README.md) · [Motor sin pantalla →](11-motor.md)
 
 ## Elegir el problema antes de cambiar la arquitectura
 
@@ -46,10 +46,10 @@ La fórmula omite transporte y retransmisiones. Además, al crecer la lista de j
 
 ## 2 · Evolución incremental propuesta
 
-Estas son recomendaciones de diseño. La versión 2.4.0 sigue usando instancias compartidas y un navegador anfitrión.
+La versión 2.5.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
 
 1. **Establecer una referencia.** Repetir sesiones de 90 s en casa, feria y un exterior con 1, 2 y 4 jugadores. Registrar tiempos de cuadro p50 y p95, bytes y pausas largas. Un p95 de 30 ms significa que el 95 % de los cuadros tardó como máximo 30 ms. F3 muestra promedios, los percentiles requieren instrumentación adicional.
-2. **Aislar la simulación.** Extraer primero una regla pequeña, por ejemplo la concesión de una vida, a una función que reciba estado, jugador y tiempo y devuelva eventos. Reproducir el sonido fuera de la regla. Probar con reloj y azar controlados. Reducir con ello los ciclos de [dependencias](01-arquitectura.md).
+2. **Consolidar el aislamiento.** La simulación ya recibe su sesión, tiempo y azar y puede funcionar sin interfaz. El siguiente paso es unificar los comandos de entrada y retirar gradualmente la sustitución temporal del héroe.
 3. **Optimizar donde se mida coste.** Si domina la búsqueda de vecinos, evaluar una cuadrícula espacial. Si domina JSON, comparar grupos que cambian, medir bytes por campo y considerar identificadores estables. Si domina el dibujo, reutilizar capas estáticas y limitar partículas.
 4. **Versionar los contratos.** Antes de introducir mensajes incompatibles, definir una versión explícita y ensayar clientes antiguos y nuevos. Conservar la reconstrucción completa para altas y cambios de sala.
 
@@ -72,8 +72,8 @@ flowchart TB
 
 Cada sala tendría un único responsable de avanzar su reloj. El servicio de asignación dirigiría a los participantes al mismo proceso. La posición de cada cuadro quedaría en memoria, con puntos de recuperación periódicos solo si se necesita reanudar tras fallos. La API HTTP actual sirve para clasificaciones, no conserva una partida viva entre peticiones.
 
-**Criterio de migración.** Mantén el sistema actual mientras una partida familiar de cuatro participantes funcione dentro de los tiempos medidos y sea aceptable terminar al salir el anfitrión. Si decides centralizar, extrae antes las reglas dependientes de DOM, audio y reloj local. Prueba la misma secuencia de entradas contra ambos motores antes de mover partidas reales.
+**Criterio de migración.** Mantén el sistema actual mientras una partida familiar de cuatro participantes funcione dentro de los tiempos medidos y sea aceptable terminar al salir el anfitrión. Si decides centralizar, usa el motor aislado e introduce un transporte independiente del cliente. Prueba la misma secuencia de entradas contra ambos motores antes de mover partidas reales.
 
 ---
 
-[← Pruebas y despliegue](09-despliegue.md) · [Índice](README.md)
+[← Pruebas y despliegue](09-despliegue.md) · [Índice](README.md) · [Motor sin pantalla →](11-motor.md)

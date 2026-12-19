@@ -8,7 +8,11 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.4.0
+## Versión 2.5.0
+
+[Plan de desacoplamiento](plans/desacoplamiento-del-motor.md) · [Motor sin pantalla](doc/11-motor.md)
+
+Tras ejecutar `npm ci`, usa `npm run prueba:partida` para simular cuatro jugadores en once salas competitivas. La prueba se ejecuta en Node con las reglas del juego y sin abrir el navegador.
 
 En horizontal, toca el marcador de la esquina izquierda para ver la misión y los resultados de todos. El engranaje de la derecha abre los controles de sonido, música y pantalla completa. El tablero aprovecha la altura disponible y conserva sus proporciones.
 
@@ -133,7 +137,7 @@ Abre la carpeta del repositorio en tu editor. **index.html es un resultado gener
 ### Dónde empezar a leer
 
 1. `plantilla.html` define los controles y el lienzo. `src/principal.js` coordina cada cuadro. El tiempo se mide en segundos. El anfitrión divide el avance de la física en pasos de hasta 10 ms y limita a 80 ms el tiempo que intenta recuperar tras una pausa.
-2. `src/entrada/` traduce teclado, ratón y gestos. `src/base/estado.js` agrupa el estado compartido. Los controles del invitado viajan al anfitrión, que decide los impactos, vidas y premios.
+2. `src/entrada/` traduce teclado, ratón y gestos. `src/motor/sesion.ts` crea el estado de cada mundo. Las clases de estado están en `src/base/estado.js`. Los controles del invitado viajan al anfitrión, que decide los impactos, vidas y premios.
 3. `src/juego/simulacion.js` organiza el avance de la partida. Para cambiar una regla ve al módulo correspondiente, por ejemplo `vidas.js`, `proyectiles.js` o `minijuegos.js`. En `src/mundo/` están los obstáculos, la búsqueda de rutas, el clima y el lago.
 4. `src/red/` gestiona conexión, mensajes, latencia y diagnóstico. Si agregas un dato que debe ver el invitado, revisa tanto el envío como la restauración del estado y añade un caso en `tests/regresion.js`.
 5. `src/vista/` dibuja el tablero. `src/interfaz/` organiza la portada y el marcador móvil. Para ajustar el teléfono empieza por `marcador-movil.js`, `resolucion.js` y `src/estilos/movil.css`. La música y los efectos están en `src/audio/`, las grabaciones en `audio/`.

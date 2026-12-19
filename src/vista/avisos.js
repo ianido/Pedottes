@@ -1,16 +1,15 @@
 /** Bocadillos, áreas de peligro y señales de ataque. */
+
 import { g } from '../base/pantalla.js';
 import { etiqueta, texto, circulo, barra, tinta } from './lienzo.js';
-import { terreno, partida, riesgos, interfazLocal } from '../base/estado.js';
+import { sesion, terreno, partida, riesgos, interfazLocal, vecinos } from '../interfaz/sesion.js';
 import { cercano, cerca } from '../mundo/ventiladores.js';
 import { activo } from '../juego/eventos.js';
-import { tactil } from '../entrada/tactil.js';
-import { vecinos } from '../juego/equipo.js';
+import { tactil } from '../base/pantalla.js';
 import { desplazar } from '../juego/proyectiles.js';
 import { datos } from '../base/recursos.js';
 import { avisoPeste, radioPeste, alcanceHipo } from '../juego/peligros.js';
 import { reducido, tono } from '../audio/efectos.js';
-
 function bocadillo(p, y) {
   g.font = '900 17px Arial Black, sans-serif';
   const ancho = Math.min(520, Math.ceil(g.measureText(p.frase).width) + 30);
@@ -20,11 +19,12 @@ function bocadillo(p, y) {
 
 export function alertas() {
   for (const f of terreno.ventiladores) {
-    const cercaNino = f === cercano(partida.heroe) && cerca(partida.heroe) && !partida.heroe.d;
+    const cercaNino =
+      f === cercano(sesion, partida.heroe) && cerca(sesion, partida.heroe) && !partida.heroe.d;
     const abajo = partida.heroe.y > f.y + 22 && Math.abs(partida.heroe.x - f.x) < 100;
     const y = abajo ? f.y - 62 : f.y + 58;
     etiqueta(
-      activo(1)
+      activo(sesion, 1)
         ? 'A TOPE'
         : cercaNino
           ? (tactil ? '' : 'E   ') + (f.activo ? 'APAGAR' : 'ENCENDER')
@@ -77,7 +77,7 @@ export function alertas() {
           ...p.objetivo,
         };
         for (let i = 0; i < 270; i++) {
-          if (!desplazar(n, 0.01)) {
+          if (!desplazar(sesion, n, 0.01)) {
             break;
           }
           if (i > 19 && i % 10 === 0) {

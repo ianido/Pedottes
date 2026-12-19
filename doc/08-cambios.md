@@ -2,7 +2,7 @@
 
 [← Datos y récords](07-records.md) · [Índice](README.md) · [Pruebas y despliegue →](09-despliegue.md)
 
-Estas son **recetas para cambios futuros**. Los ejemplos de sala, poder y campo de red no existen en 2.4.0. Empieza con [la preparación del entorno](09-despliegue.md) y termina con la matriz de pruebas de ese capítulo.
+Estas son **recetas para cambios futuros**. Los ejemplos de sala, poder y campo de red no existen en 2.5.0. Empieza con [la preparación del entorno](09-despliegue.md) y termina con la matriz de pruebas de ese capítulo.
 
 ```mermaid
 flowchart TD
@@ -45,7 +45,7 @@ flowchart TD
 
 - Registra nombre, efecto y color en `comidas` de [botines.js](../src/juego/botines.js). `menu` se deriva de las claves. Revisa el sorteo del cofre en [retos.js](../src/juego/retos.js).
 - En [proyectiles.js](../src/juego/proyectiles.js), ajusta `nube.vida` al lanzar. La duración del poder en el jugador y la vida de una nube ya lanzada son tiempos distintos.
-- Añade el símbolo a [objetos.js](../src/vista/objetos.js) y, si cambia la forma, a [escena.js](../src/vista/escena.js). Actualiza la ayuda. Un nuevo sonido se reproduce en cada dispositivo a partir del cambio de estado.
+- Añade el símbolo a [objetos.js](../src/vista/objetos.js) y, si cambia la forma, a [escena.js](../src/vista/escena.js). Actualiza la ayuda. Añade una [notificación de sesión](11-motor.md) para efectos locales y revisa la réplica del invitado para emitir el sonido en ambos extremos.
 - Prueba dos jugadores que cruzan el botín en el mismo paso, expiración después de 10 s, tiro justo antes de expirar, choque con sofá y aparición tras cambiar de sala. Confirma que solo se adjudica una vez.
 
 ## 3 · Sincronizar un nuevo efecto temporal
@@ -67,7 +67,7 @@ Usa un cero explícito para desactivar el efecto. Un campo ausente puede dejar u
 
 1. Para un dato informativo empieza por [MarcadorMovil](../src/interfaz/marcador-movil.js) y [movil.css](../src/estilos/movil.css). Reutiliza el DOM y modifica texto solo si cambia. Si es una acción, añade su control en [plantilla.html](../plantilla.html).
 2. En [tactil.js](../src/entrada/tactil.js) respeta el dedo asignado a cada mando. Comparte la acción con [escritorio.js](../src/entrada/escritorio.js). Limpia el estado al cancelar, perder foco o abrir un diálogo.
-3. Si altera el mundo, valida la orden en [anfitrion.js](../src/red/anfitrion.js). Mantén volumen, pantalla completa y apuntado asistido en el dispositivo.
+3. Si altera el mundo, valida la orden en [ordenes.js](../src/juego/ordenes.js). Mantén volumen, pantalla completa y apuntado asistido en el dispositivo.
 4. Prueba 667 × 375 y 844 × 390 en horizontal, giro, dos dedos simultáneos, doble toque rápido, cambio de pestaña y salida. Comprueba también un escritorio con ratón y un dispositivo real para audio y barras de Safari.
 
 ## 5 · Mover un mueble
