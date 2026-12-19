@@ -3,10 +3,13 @@ const nuevaFicha=()=>({tiros:0,aciertos:0,gente:0,gatos:0,perros:0,capturas:0,pu
 function registrarImpacto(n,blanco){
  const f=equipo().find(p=>p.numero===n.autor)?.ficha;
  if(!f)return;
+ const autor=equipo().find(p=>p.numero===n.autor);
+ if(!n.legendario)autor.carga=Math.min(5,(autor.carga||0)+1);
  if(!n.acerto){f.aciertos++;n.acerto=true}
  if(blanco.tipo<3)f.gente++;
  if(blanco.tipo===3)f.gatos++;
  if(blanco.tipo===4)f.perros++;
+ avanceMision(autor,n);
 }
 const precision=f=>f.tiros?100*f.aciertos/f.tiros:0;
 function bonificacion(f){
@@ -35,7 +38,7 @@ function cerrarSala(fin){
  if(fin==='derrota'){fiesta=-10;tono([370,294,220,165],'triangle',.16,.72);return}
  for(const p of equipo()){
   const f=p.ficha;
-  f.bono=bonificacion(f);p.tantos+=f.bono;
+  avanceMision(p);f.bono=bonificacion(f)+(p.hecha?30:0);p.tantos+=f.bono;
   if(fin==='resumen')sumar(f.bono);else puntos+=f.bono;
  }
 }
@@ -52,18 +55,19 @@ function dibujarResumen(){
  const campeones=lista.filter(p=>p.tantos===Math.max(...lista.map(q=>q.tantos)));
  texto(perdio?'Se acabaron las vidas • Sala '+(sala+1):fin&&competitivo?
   (campeones.length>1?'Empate final':'¡Gana '+campeones[0].nombre+'!')+'   •   '+campeones[0].tantos+' puntos':
-  (fin?'¡Cinco salas superadas!   •   ':'')+acumulado+' puntos acumulados',780,287,26+4*fase.pulso,'#adf8ee');
+  (fin?'¡Seis salas superadas!   •   ':'')+acumulado+' puntos acumulados',780,287,26+4*fase.pulso,'#adf8ee');
  const columnas=[273,447,555,648,749,852,953,1068,1190,1320];
  ['Jugador','Personas','Perros','Gatos','Capturas','Tiros','Aciertos','Precisión','Bono','Puntos'].forEach((v,i)=>texto(v,columnas[i],357,20,'#ded3fb'));
  lista.forEach((p,i)=>{
-  const f=p.ficha,total=f.puntos+f.bono,lider=total===mejor&&total>0&&fase.bonus===1,y=413+i*65;
-  barra(149,y-27,1262,54,lider?'#705339':'#483457',14);
+  const f=p.ficha,total=f.puntos+f.bono,lider=total===mejor&&total>0&&fase.bonus===1,y=405+i*67;
+  barra(149,y-26,1262,63,lider?'#705339':'#483457',14);
   if(lider)texto('★',176,y,24+10*fase.pulso,'#ffdd57');
   const valores=[p.nombre,f.gente,f.perros,f.gatos,f.capturas,f.tiros,f.aciertos,f.tiros?Math.floor(precision(f))+' %':'—','+'+Math.floor(f.bono*fase.bonus),cifras(f)];
   valores.forEach((v,j)=>{
    const tam=j===0?(p.nombre.length>11?15:20):j===9?25+10*fase.pulso:23;
-   texto(v,columnas[j],y,tam,j===8&&f.bono?'#b4fa82':lider?'#ffed98':'white');
+   texto(v,columnas[j],y-6,tam,j===8&&f.bono?'#b4fa82':lider?'#ffed98':'white');
   });
+  texto('✦ '+medalla(p)+'     •     '+tareas[p.mision]+(p.hecha?'   ✓ +30':'   —'),780,y+21,16,'#aef6ef');
  });
  texto('★ Mejor puntuación de la sala     •     Más de 50 % da bono     •     100 % duplica el bono máximo',780,684,21,'#ffdb75');
  if(!fin&&!puedeAvanzar()){

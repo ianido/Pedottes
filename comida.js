@@ -64,12 +64,13 @@ function lanzar(p,u,v,adelanto=0){
  const poder=poderDe(p);
  for(const angulo of poder==='frijoles'?[0,-.30,.30]:[0]){
   const co=Math.cos(angulo),si=Math.sin(angulo);
-  const nube={autor:p.numero,x:p.x,y:p.y,u:u*co-v*si,v:u*si+v*co,viento:0,vida:2.5};
+  const nube={traje:p.traje,turno:p.ficha.tiros+1,autor:p.numero,x:p.x,y:p.y,u:u*co-v*si,v:u*si+v*co,viento:0,vida:2.5};
   if(adelanto)nube.adelanto=adelanto;
   if(poder)nube.poder=poder;
   if(policia(p))nube.estrella=true;
   if(poder==='refresco'){nube.radio=0;nube.vida=.55}
   if(poder==='brocoli')nube.vida=4.5;
+  if(activo(4))nube.rebotes=5;
   if(poder==='ajo'){nube.rebotes=3;nube.vida=4}
   nubes.push(nube);p.ficha.tiros++;
  }
@@ -79,20 +80,22 @@ function lanzar(p,u,v,adelanto=0){
 function rebotar(n,x,y){
  if(!n.rebotes)return false;
  n.rebotes--;
- const horizontal=libre(n.x,y,10),vertical=libre(x,n.y,10);
+ const horizontal=libre(n.x,y,radioNube(n)),vertical=libre(x,n.y,radioNube(n));
  if(!horizontal||vertical){n.u=-n.u;n.x=x;n.viento=0}
  if(!vertical||horizontal){n.v=-n.v;n.y=y}
  tono([490,790],'triangle',.075,.11);
  return true;
 }
 const alcanzados=new WeakMap();
+const escalaNube=.8;
+const radioNube=n=>n.estrella?10:10*escalaNube;
 function puedeAlcanzar(n,q,lugar,radio){
  if(!lugar)return false;
  if(n.poder==='refresco'||n.poder==='brocoli'){
-  const alcance=n.poder==='refresco'?n.radio+15:radio+22;
+  const alcance=n.poder==='refresco'?n.radio+15:radio-10+32*(n.estrella?1:escalaNube);
   return distancia(lugar,n)<alcance&&!alcanzados.get(n)?.has(q)&&visible(n,lugar);
  }
- return distancia(lugar,n)<radio;
+ return distancia(lugar,n)<radio-10+radioNube(n);
 }
 function consumirNube(n,i,q){
  if(n.poder==='refresco'||n.poder==='brocoli'){

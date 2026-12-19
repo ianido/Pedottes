@@ -24,8 +24,8 @@ function elegirPerfil(){
 }
 function posicion(p){
  const lugares=[[1130,450],[1380,355],[936,475],[665,535],[325,320]];
- for(const [x,y] of lugares)if(transitable(p,x,y)){Object.assign(p,{x,y});return}
- for(let y=150;y<870;y+=52)for(let x=80;x<1500;x+=52)if(transitable(p,x,y)){Object.assign(p,{x,y});return}
+ for(const [x,y] of lugares)if(tierra(x,y)&&transitable(p,x,y)){Object.assign(p,{x,y});return}
+ for(let y=150;y<870;y+=52)for(let x=80;x<1500;x+=52)if(tierra(x,y)&&transitable(p,x,y)){Object.assign(p,{x,y});return}
 }
 function prepararEquipo(){
  turno=0;ola=0;respuesta=errorReto='';
@@ -34,6 +34,7 @@ function prepararEquipo(){
   if(!sala){p.tantos=0;p.aciertos=0}
   p.causante=p.aparicion=p.donacion=null;p.mov=null;p.patin=null;
  }
+ if(sala===5)Object.assign(heroe,{x:330,y:785});
  if(sala===4)Object.assign(heroe,{x:780,y:810});
  if(sala===3)Object.assign(heroe,{x:758,y:790});
  for(const p of extras){posicion(p);Object.assign(p,{d:0,reto:null,escudo:2,espera:0})}
@@ -48,15 +49,18 @@ function operacion(){
 }
 function encerrar(p){
  if(p.reto||p.d||p.escudo||policia(p)||modo!=='juego')return;
- p.reto=operacion();p.x=1412+(p.numero-1)*26;p.y=198;
+ p.reto=pregunta(p);p.x=1412+(p.numero-1)*26;p.y=198;
  p.patin=null;
  if(p===heroe){patin=null;teclas.clear();respuesta=errorReto=''}
  tono([400,240,155],'triangle',.2,.45);
 }
 function resolver(p,n){
  const q=p.reto;
- if(!q||n!==(q.suma?q.a+q.b:q.a-q.b))return false;
- p.reto=null;posicion(p);p.escudo=3;sonido(true);if(!competitivo&&impactos>=meta()&&!equipo().some(q=>q.reto))completar();return true;
+ if(!q||n!==solucion(q))return false;
+ p.reto=null;p.ficha.preguntas=(p.ficha.preguntas||0)+1;
+ if(q.cofre){p.cofreListo=true;p.poder={tipo:elegir(menu),id:++idComida,fin:t+10};sonidoComida()}
+ else posicion(p);
+ p.escudo=3;sonido(true);if(!competitivo&&impactos>=meta()&&!equipo().some(q=>q.reto))completar();return true;
 }
 function contestar(e){
  e.preventDefault();
@@ -66,12 +70,12 @@ function contestar(e){
  if(e.key==='Enter'&&respuesta){
   if(invitado)enviar({resultado:Number(respuesta)});
   else resolver(heroe,Number(respuesta));
-  if(heroe.reto){const q=heroe.reto;errorReto=Number(respuesta)===(q.suma?q.a+q.b:q.a-q.b)?'':'Inténtalo otra vez'}
+  if(heroe.reto){const q=heroe.reto;errorReto=Number(respuesta)===solucion(q)?'':'Inténtalo otra vez'}
   respuesta='';
  }
 }
 function agenteHumano(p){
- if(!policia(p)||p.d||modo!=='juego')return;
+ if(p.wc||p.reto||!policia(p)||p.d||modo!=='juego')return;
  if(competitivo)for(const q of equipo())if(q!==p&&!q.reto&&!q.d&&!q.escudo&&distancia(p,q)<=separacion+3){
   encerrar(q);p.ficha.capturas++;anotar(p,true);
  }
@@ -94,6 +98,7 @@ function doble(dt){
  }
 }
 function rival(p,dt){
+ if(p.abuela)return abuela(p,dt);
  if(p.lanza&&!heroe.d&&!heroe.reto){
   p.recarga-=dt;
   if(p.objetivo){
@@ -107,6 +112,8 @@ function rival(p,dt){
 }
 function paisaje(n=sala){
  g.fillStyle='#382947';g.fillRect(0,0,1560,1000);
+ if(n===5)dibujarParque();
+ else{
  if(n<3)g.drawImage(fondos[n],0,0);
  const x=n>=3?30:970;
  barra(x,91,1548-x,827,['#b56254','#6445ac','#328b88','#b74a77','#354990'][n]);
@@ -127,6 +134,7 @@ function paisaje(n=sala){
   barra(a,b+6,w,h,tinta,16);barra(a+3,b+3,w-6,h-6,['#e7775a','#7856bd','#46ada1','#609ce2','#e16494'][n],13);
   for(let i=1;i<=3;i++)texto('★',a+w*i/4,b+h/2,25,'#ffdc62',3);
  }
+ }
  barra(1380,110,150,120,tinta);barra(1390,119,130,100,'#6c7493');
  for(let i=0;i<5;i++)barra(1400+i*26,128,7,89,tinta);
  etiqueta('CÁRCEL',1454,133,116,'#fff2a4');
@@ -137,6 +145,7 @@ function gorra(){
 }
 function dibujarJefe(p){
  g.scale(.9,.9);
+ if(p.abuela){dibujarAbuela(p);return}
  if(p.agente){g.scale(.65,.65);personaje(0,0,30,p.dir);g.scale(1/.65,1/.65);gorra();baliza(p)}
  else calabu(p);
 }
@@ -145,7 +154,7 @@ function avatar(p){
  circulo(0,0,22,p===heroe?'#ffe156':'#74edfa',3);
  g.save();g.scale(.585,.585);
  personaje([-1,1,0,2,0][p.perfil],0,31,p.dir,p.d,p.duracion||Duracion);g.restore();
- if(policia(p))gorra();else texto('★',0,8,13,'#ffde30',2);
+ vestir(p);if(policia(p))gorra();else texto('★',0,8,13,'#ffde30',2);
 
 }
 function mostrarJugadores(){
@@ -196,21 +205,26 @@ function panel(){
   texto(equipo().some(p=>puedeDonar(p,heroe))?'Volverás con 3 vidas o pueden donarte una ahora':'Volverás con 3 vidas y 2 s de escudo',780,y+21,19);
  }
  if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
- if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando la respuesta de la cárcel',780,180,390,'#ffdb68');
+ if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando una respuesta',780,180,390,'#ffdb68');
  if(heroe.reto&&(modo==='juego'||modo==='puerta')){
   const q=heroe.reto;
   g.fillStyle='#22183299';g.fillRect(0,90,1560,826);
   barra(392,254,776,480,'#ffd34f',36);barra(400,262,760,464,tinta,30);
-  texto('¡Estás en la cárcel!',780,335,48,'#ffdc56');
-  texto('Para salir, resuelve esta operación',780,406,28);
-  texto(q.a+(q.suma?' + ':' − ')+q.b+' = '+(respuesta||'?'),780,514,62,'#b2fa78');
+  texto(q.cofre?'¡Cofre sorpresa!':'¡Estás en la cárcel!',780,335,48,'#ffdc56');
+  texto(q.cofre?'Acierta y gana una comida':q.titulo?'Para salir, responde la pregunta':'Para salir, resuelve esta operación',780,406,28);
+  if(q.titulo){
+   texto(q.titulo,780,475,29,'#b2fa78');
+   texto(q.opciones.map((s,i)=>(i+1)+'. '+s).join('     '),780,524,24);
+   texto(respuesta||'?',780,567,31,'#ffda43');
+  }else texto(q.a+(q.suma?' + ':' − ')+q.b+' = '+(respuesta||'?'),780,514,62,'#b2fa78');
   texto(errorReto,780,608,25,'#ffb994');
-  texto('Escribe el resultado y pulsa Enter',780,674,24);
+  texto(q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,674,24);
  }
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1183,33,29,'#ffda43');
  texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+(extras.length?' jugadores':' jugador'):perfiles[perfil],1183,69,18);
  texto('B  ♫  '+(conMusica&&!mudo?'ON':'OFF'),1480,955,17,'#ffda43');
  if(poderDe(heroe)&&modo==='juego')indicadorPoder();
- else texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':'Resuelve la cuenta para salir de la cárcel',1240,954,15);
+ else texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':sala===5?'Nada menos de 3 s': 'E • Baño, cofre o ventilador',1240,954,15);
+ if(sala===5&&modo==='juego')avisoLago();
  if(sala===3&&anuncio)etiqueta('¡Llegan dos jefes!',780,200,230,'#ffdc62');
 }

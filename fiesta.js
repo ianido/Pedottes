@@ -130,11 +130,12 @@ function aplausos(){
  }
 }
 const frases=['¡Uy, qué peste!','¡Ay, no!','¡Me vengaré!'];
-function reaccion(p,i){
+function reaccion(p,i,anuncioVoz){
  // Un nombre nunca se entrega a motores de voz remotos.
  const personal=i===2&&jugador.length>0&&Math.random()<.55;
  const amenaza=personal&&Math.random()<.5?'¡Ahora verás':'¡Ya vas a ver';
  p.frase=personal?amenaza+', '+jugador+'!':frases[i];
+ if(anuncioVoz)p.frase=anuncioVoz;
  p.hasta=t+(personal?2:1.25);
  if(mudo||!bus||t-ultimaVoz<1.1||voz?.speaking)return;
  if(!voz){ultimaVoz=t;balbuceo(i);return}
@@ -146,7 +147,7 @@ function reaccion(p,i){
  const elegida=locales[0]||(window.navigator?.onLine&&remotas[p.tipo%remotas.length]);
  ultimaVoz=t;
  if(!elegida){balbuceo(i);return}
- const frase=new SpeechSynthesisUtterance(elegida.localService===true?p.frase:frases[i]);
+ const frase=new SpeechSynthesisUtterance(elegida.localService===true?p.frase:(anuncioVoz||frases[i]));
  frase.voice=elegida;frase.lang=elegida.lang;
  frase.volume=.9;frase.rate=1;frase.pitch=1;
  const inicio=t;
@@ -360,9 +361,9 @@ function dibujarCorazones(){
 function iniciar(n){
  historial.length=0;
  const avanzarSala=n===sala+1&&modo==='resumen';
- botines=[];
+ botines=[];cocodrilos=[];
  for(const p of equipo()){
-  p.hielo=0;
+  p.hielo=0;p.esperaJabon=0;p.nado=0;p.mordisco=0;
   if(avanzarSala&&p.poder&&p.poder.fin>inicioResumen)p.poder.fin+=t-inicioResumen;
   else p.poder=null;
  }
@@ -385,9 +386,9 @@ function iniciar(n){
  Object.assign(heroe,{x:n?525:245,y:n?808:499,d:0,escudo:0,dir:1});
 
  distribuir();
- vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos,finalistas,patinadores][n]));
+ vecinos.splice(0,vecinos.length,...crearVecinos([inicio,datos.Invitados,datos.Artesanos,finalistas,patinadores,excursionistas][n]));
  if(n===4){vecinos[5].tipo=3;vecinos[6].tipo=4}
- prepararEquipo();
+ prepararEquipo();nuevaAventura();
  for(const resto of pendientesVida)crearCorazon(resto);
  cancelarVoz();ultimaVoz=-5;
 }
@@ -409,8 +410,9 @@ function premiar(p,autor){
  if(!equipo().some(q=>q.reto))completar();
 }
 function completar(){
- limpiarRastro();hipo=null;charco=null;modo='puerta';fiesta=t;aplausos();
- if(sala===4)cerrarSala('victoria');
+ limpiarRastro();hipo=null;charco=null;finEvento();for(const p of equipo())p.wc=p.superFin=0;modo='puerta';fiesta=t;aplausos();
+ cocodrilos=[];
+ if(sala===5)cerrarSala('victoria');
  nubes.length=0;
  for(const p of vecinos){p.objetivo=null;p.enojo=false;calmar(p);p.mordida=0}
 }
@@ -419,7 +421,7 @@ function barra(x,y,w,h,color,r=9){
 }
 function tablero(){
  texto('PEDOTTES!',120,31,33,'#ffda43');
- texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER','4 • LA FERIA','5 • PATINÓDROMO'][sala],120,68,19);
+ texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER','4 • LA FERIA','5 • PATINÓDROMO','6 • EL PARQUE'][sala],120,68,19);
  const abierta=modo==='puerta';
  if(competitivo){
   const lista=equipo().sort((a,b)=>a.numero-b.numero);
@@ -440,11 +442,11 @@ function tablero(){
  texto('♥ × '+heroe.vidas,681,58,28,'#ff7997');
  texto(puntos,822,33,32);texto('PUNTOS',822,68,15,'#ffdf78');
  }
- for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Ventilador'],[869,'M','Sonido'],[993,'R','Reiniciar audio']]){
+ for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Usar'],[869,'M','Sonido'],[993,'R','Reiniciar audio']]){
   texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,x===993?15:18);
  }
  if(sala===2)puertaJefe();
- if(sala<4||competitivo){
+ if(sala<5||competitivo){
   if(competitivo&&abierta){
    barra(1360,640,170,164,'#64ff9977',14);
    etiqueta(equipo().filter(enSalida).length+' / '+equipo().length,1446,818,105,'#abffab');
@@ -454,7 +456,7 @@ function tablero(){
   barra(919,663,69,118,abierta?'#6df994':'#b88164');
   if(abierta){
    texto('➜',950+5*Math.sin(t*6),721,45,tinta);
-   etiqueta(sala===4?'META':'SALA '+(sala+2),909,636,102,'#baffae');
+   etiqueta(sala===5?'META':'SALA '+(sala+2),909,636,102,'#baffae');
   }else{
    if(competitivo)etiqueta(tiempo(),909,636,105,'#ffdc56');
    barra(936,699,29,34,tinta,14);barra(941,705,19,22,'#b88164');

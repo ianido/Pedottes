@@ -35,6 +35,22 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
 #salida div{display:flex;gap:2vmin}
 #salida button{margin:1vmin 0;font-size:2.3vmin}
 #confirmarSalida{background:#ff8491;box-shadow:0 .65vmin #a83756}
+#opciones{display:flex;justify-content:center;flex-wrap:wrap}
+#opciones select{font-size:2vmin;padding:.65vmin;max-width:32vmin}
+#inicio small{font-size:1.65vmin;margin:1vmin 0}
+#manual{width:min(860px,85vw);max-height:81vh;background:#392749;border:4px solid #ffcd43;color:#fffaee;border-radius:24px;font:600 clamp(15px,2vmin,20px)/1.45 'Segoe UI',sans-serif;padding:0 3vmin 3vmin}
+#manual::backdrop{background:#1f1238d9}
+#manual header,.edicion{display:flex;align-items:center;justify-content:space-between;gap:1vmin}
+#manual header{position:sticky;top:0;background:#392749;padding:12px 0;border-bottom:2px solid #715080}
+#manual h2,#manual h3,#manual b,.edicion{color:#ffda43;margin:0}
+#manual button,#abrirManual{width:auto;font-size:inherit;margin:0;padding:.55em 1em;box-shadow:none}
+.edicion{margin:1.4vmin 0;font-size:1.9vmin}
+#abrirManual{background:#92edff}
+#manual p{margin:6px 0 18px}
+#poderes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0 20px}
+#poderes div{background:#543b68;border-radius:16px;padding:12px}
+#poderes b{display:block}
+#manual kbd{color:#a4f7ff;font:bold 1em 'Segoe UI',sans-serif}
 </style>
 <div id="juego">
 <canvas width="1560" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
@@ -45,14 +61,49 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
  <p id="detalleSalida"></p>
  <div><button id="volver" type="button" autofocus>Seguir jugando</button><button id="confirmarSalida" type="button">Salir al menú</button></div>
 </dialog>
+<dialog id="manual" aria-labelledby="tituloManual">
+<header><h2 id="tituloManual">Reglas del juego</h2><button type="button" id="cerrarManual" autofocus>Volver ×</button></header>
+<h3>¿Cómo se juega?</h3>
+<p>Elige un personaje y un apodo. Muévete con <kbd>WASD</kbd> o <kbd>← ↑ ↓ →</kbd>. Apunta con el ratón y mantén <kbd>F</kbd> para seguirlo. Dispara con <kbd>clic izquierdo</kbd> o <kbd>Espacio</kbd>. ¡El sofá bloquea los tiros! Usa <kbd>E</kbd> junto al ventilador para curvar las nubes.</p>
+<h3>Seis salas, seis retos</h3>
+<p><b>Casa y Arcade</b> · Consigue 6 y 8 impactos. Esquiva las respuestas y las mordidas. Las líneas amarillas resbalan y los charcos verdes explotan.<br>
+<b>Taller</b> · Cada dos personas derribadas llega un jefe. Supera 3 encuentros. Si te encierran, escribe la respuesta o el número de la opción y pulsa <kbd>Enter</kbd>.<br>
+<b>Feria</b> · Espanta a 4 jefes. ¡Salen de dos en dos!<br>
+<b>Patinódromo</b> · Consigue 12 impactos. Cuidado con las mascotas, las emboscadas y la policía en patines.<br>
+<b>Parque</b> · Logra 14 impactos. Al nadar vas más lento. Sal antes de 3 segundos o un cocodrilo te perseguirá hasta la orilla. Esquiva las chancletas de la abuela y dispara cuando baje su escudo.</p>
+<h3>Superpoderes de 10 segundos</h3>
+<p>Cada jefe derrotado deja una comida para quien llegue primero. También puedes abrir un cofre con <kbd>E</kbd> una vez por sala y acertar la pregunta. La comida nueva sustituye a la anterior.</p>
+<div id="poderes">
+<div><b>🌶️ Chile</b>Nubes un 70 % más rápidas.</div><div><b>🫘 Frijoles</b>Tres tiros en abanico.</div><div><b>🥤 Refresco</b>Eructo en todas direcciones.</div>
+<div><b>🥦 Brócoli</b>Nube enorme que permanece en el sitio.</div><div><b>🍦 Helado</b>Congela al rival 1,5 s más.</div><div><b>🧄 Ajo</b>Rebota hasta tres veces.</div>
+</div>
+<h3>Trucos y sorpresas</h3>
+<p>Con 5 impactos pulsa <kbd>Q</kbd> para preparar el pedo legendario. Explota a tu alrededor tras 2 s. Con <kbd>E</kbd> entra al baño para protegerte y cargarlo. Vuelve a pulsar para salir antes de que te expulse a los 5 s. Si está ocupado, toca la puerta.</p>
+<p>Cada 25 a 40 s llega una sorpresa de 7 s. Puede apagarse la luz, activarse todos los ventiladores, resbalar el suelo, invadirte gatos, rebotar los disparos o llover corazones.</p>
+<h3>Jugar con amigos</h3>
+<p>Crea una partida y comparte las cinco cifras con hasta tres amigos. Ellos eligen «Unirse» y escriben el código. El anfitrión debe mantener abierta la pestaña.</p>
+<p><b>Colaborativo</b> · Sumen impactos para llegar al triple de la meta individual. Al abrirse la puerta verde basta con que cruce uno cuando nadie esté recuperándose.<br>
+<b>Competitivo</b> · Tienes 90 s por sala. Cada rival vale 30 puntos y cada vecino 10. Solo los rivales dan estrellas. Reúnanse en la puerta verde al terminar el tiempo. El reloj del parque marca el final. Gana quien sume más puntos.<br>
+<b>Policía</b> · Toca vecinos y jefes en equipo o en solitario. En competitivo encierra rivales al tocarlos. Solo dispara estrellas cuando tiene una comida.</p>
+<h3>Vidas, premios y modo fiesta</h3>
+<p>Empiezas con 3 vidas. Cada 50 puntos aparece un corazón durante 15 s. Tócalo para sumar una vida, incluso si ya tienes tres. En solitario puedes reintentar la sala. En grupo vuelves tras 15 s con 3 vidas y 2 s de protección. Para rescatar a alguien, tócalo con al menos 2 vidas. Quien causó la caída no puede donar. Si todos se quedan sin vidas, termina la partida.</p>
+<p>Tu misión vale 30 puntos. La precisión da 10 puntos por superar el 50 %, 20 al llegar al 70 %, 30 al 80 %, 40 al 90 % y 80 con el 100 %. Desbloquea disfraces con los puntos que guardas en este navegador.</p>
+<p>En <b>Fiesta</b> hay pruebas de 20 s tras las salas 1, 3 y 5. Atrapa el pollo, corre a la zona verde o pasa la patata tocando a un amigo. El mejor resultado positivo gana una vida. En solitario el pollo vuelve en la última prueba.</p>
+<p><kbd>M</kbd> Sonido · <kbd>B</kbd> Música · <kbd>R</kbd> Reiniciar audio · <kbd>F3</kbd> Diagnóstico · <kbd>Esc</kbd> Salir</p>
+</dialog>
 <div id="inicio">
  <form autocomplete="off" novalidate>
   <h1>PEDOTTES!</h1>
   <div id="equipo" aria-label="Personaje"></div>
-  <select id="tipo" aria-label="Modo"><option value="solo">Un jugador</option><option value="multi">Multijugador</option></select>
+  <div class="edicion"><span>Versión 2.0.0</span><button id="abrirManual" type="button">📖 Reglas del juego</button><span id="saldo"></span></div>
+  <div id="opciones">
+  <select id="tipo"  aria-label="Modo"><option value="solo">Un jugador</option><option value="multi">Multijugador</option></select>
   <select id="accion" hidden aria-label="Partida"><option value="crear">Crear una partida</option><option value="unir">Unirse a una partida</option></select>
   <select id="reglas" hidden aria-label="Reglas de la partida"><option value="equipo">Colaborativo</option><option value="duelo">Competitivo</option></select>
   <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
+  <select id="fiestero" aria-label="Minijuegos"><option value="no">Clásico</option><option value="si">Fiesta · Minijuegos</option></select>
+  <select id="curso" aria-label="Preguntas"><option value="cuentas">Sumas y restas</option><option value="mixto">Variadas · Fácil</option><option value="reto">Variadas · Difícil</option></select>
+  <select id="disfraz" aria-label="Vestuario"></select></div>
   <small id="ayuda"></small>
   <label for="nombre">¿Cómo te llamas?</label>
   <input id="nombre" maxlength="16" required placeholder="Tu apodo" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="aviso">
@@ -72,7 +123,7 @@ const teclas=new Set(), nubes=[];
 let t=0,puntos=0,espera=0,mudo=false,audio;
 /*FIESTA*/
 function disparar(u=dx,v=dy){
- if(modo!=='juego'||heroe.d||heroe.reto||(policia(heroe)&&!poderDe(heroe))||espera>0)return;
+ if(modo!=='juego'||heroe.d||heroe.reto||heroe.wc||(policia(heroe)&&!poderDe(heroe))||espera>0)return;
  espera=recargaDe(heroe);
  if(invitado){enviar({tiro:[u,v]});sonidoDisparo(heroe);return}
  lanzar(heroe,u,v);
@@ -94,7 +145,7 @@ if(botonSalir){
  dialogoSalida.onclose=()=>botonSalir.blur();
 }
 onkeydown=e=>{
- if(dialogoSalida?.open)return;
+ if(dialogoSalida?.open||manual?.open)return;
  if(e.code==='Escape'&&!e.repeat){
   if(modo!=='inicio'){e.preventDefault();solicitarSalida()}
   else if(peer)salir();
@@ -106,14 +157,14 @@ onkeydown=e=>{
  if(e.code==='KeyB'){e.preventDefault();if(!e.repeat){conMusica=!conMusica;pararMusica();activar()}return}
  if(e.code==='F3'){e.preventDefault();if(!e.repeat)mostrarRed=!mostrarRed;return}
  if(heroe.reto&&(modo==='juego'||modo==='puerta')&&e.code!=='KeyM'){contestar(e);return}
- if(!['Escape','ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
+ if(!['Escape','ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyQ','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
  e.preventDefault();
  if(e.repeat)return;
  if(e.code==='KeyM'){silencio();return}
  activar();
  if(modo==='resumen'||modo==='victoria'||modo==='derrota'||modo==='reintento'){
   if(modo==='resumen'){
-   if(puedeAvanzar()&&(e.code==='Enter'||e.code==='NumpadEnter'))iniciar(sala+1);
+   if(puedeAvanzar()&&(e.code==='Enter'||e.code==='NumpadEnter'))siguiente();
    return;
   }
   if(e.code==='Enter'||e.code==='NumpadEnter'){
@@ -124,7 +175,8 @@ onkeydown=e=>{
  teclas.add(e.code);
  if(e.code==='KeyF'&&puntero.dentro)puntero.usar=true;
  orientar();
- if(e.code==='KeyE')invitado?enviar({tocar:true}):tocar(heroe);
+ if(e.code==='KeyE')invitado?enviar({tocar:true}):ocupar(heroe);
+ if(e.code==='KeyQ')invitado?enviar({especial:true}):legendario(heroe);
  if(e.code==='Space')disparar();};
 onkeyup=e=>teclas.delete(e.code);
 onblur=()=>{teclas.clear();puntero.dentro=puntero.usar=false};
@@ -149,7 +201,7 @@ canvas.onclick=e=>{
  if(sobreSonido(e)){silencio();return}
  if(modo==='resumen'){
   actualizarPuntero(e);
-  if(puedeAvanzar()&&sobreAvance(puntero.x,puntero.y))iniciar(sala+1);
+  if(puedeAvanzar()&&sobreAvance(puntero.x,puntero.y))siguiente();
   return;
  }
  if(modo!=='juego'||heroe.d)return;
@@ -164,6 +216,8 @@ canvas.onclick=e=>{
 canvas.onmouseleave=()=>{puntero.dentro=puntero.usar=false};
 /*PARTIDA*/
 /*PARQUE*/
+/*LAGO*/
+/*AVENTURA*/
 /*COMIDA*/
 /*RED*/
 /*REGLAS*/const tinta='#322442';
@@ -314,14 +368,21 @@ function pintar(){
   barra(c.x-5,c.y-5,6,3,'#fffbd7',1);
  }
  ventiladores.forEach(ventilador);dibujarPeste();dibujarHipo();
- dibujarCorazones();
+ dibujarCorazones();decorarExtra();
+ if(sala===5)dibujarCocodrilos();
  for(const p of [...vecinos,...equipo()].sort((a,b)=>a.y-b.y)){
   const pos=visual(p);g.save();g.translate(pos.x,pos.y);
   if(p.d&&p.hielo>t){
    barra(-29,-43,58,61,'#7cdeffb0',12);texto('❄',0,-51,33,'#c2faff',4);
   }
   if(p.jefe){halo(p);dibujarJefe(p);g.restore();continue}
-  if(p.perfil!=null){avatar(p);g.restore();continue}
+  if(p.perfil!=null){
+   if(enLago(pos)&&!p.d){
+    g.save();g.beginPath();g.rect(-60,-90,120,86);g.clip();g.translate(0,9);avatar(p);g.restore();
+    ondasNado(p);
+   }else avatar(p);
+   g.restore();continue;
+  }
   halo(p);
   g.scale(.585,.585);
   personaje(p.tipo??-1,0,p.tipo>=3?21:31,p.dir,p.d,p.hielo>t?Duracion+1.5:0);
@@ -330,9 +391,10 @@ function pintar(){
  for(const n of nubes){
   if(n.poder==='refresco'){dibujarOnda(n);continue}
   g.save();g.translate(n.x,n.y);
-  const tam=n.poder==='brocoli'?1.18:.585;
+  if(n.chancleta){g.rotate(t*8);barra(-10,-22,20,44,tinta);barra(-8,-20,16,40,'#ff799e');barra(-9,-11,18,12,'#ffdf66');g.restore();continue}
+  const tam=(n.poder==='brocoli'?1.18:.585)*(n.estrella?1:escalaNube);
   g.scale(tam,tam);
-  const color=comidas[n.poder]?.color;
+  const color=comidas[n.poder]?.color||tintes[n.traje];
   if(n.estrella){texto('★',0,0,67,color,6);g.restore();continue}
   for(let i=1;i<4;i++)circulo(-i*15*(n.u+n.viento/(n.rival?185:Caida)),-i*15*n.v,11-2*i,n.rival?'#ffa2c0':color||'#c2ff64',2);
   const partes=[[-20,2,15],[17,2,17],[0,-10,19],[0,9,17]];
@@ -349,8 +411,14 @@ const nombreValido=nombre=>typeof nombre==='string'&&/^[\p{L}][\p{L}\p{M} '’\-
 let jugador='';
 const portada=document.querySelector('#inicio'),campo=document.querySelector('#nombre');
 const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
+const manual=elemento('manual');
+if(manual){
+ elemento('abrirManual').onclick=()=>{manual.showModal();manual.scrollTop=0};
+ elemento('cerrarManual').onclick=()=>manual.close();
+}
 elegirPerfil();
 function pedirNombre(){
+ tienda();
  if(dialogoSalida?.open)dialogoSalida.close();
  if(botonSalir)botonSalir.hidden=true;
  modo='inicio';teclas.clear();desconectarAudio();
@@ -378,7 +446,8 @@ function cuadro(ahora){
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();vigilarAudio();actualizarSirena();musica();pintar();velo();dibujarComidas();dibujarExplosiones();panel();final();bienvenida();diagnostico();
+ sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
+ contabilizar();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);
 }

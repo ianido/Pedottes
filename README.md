@@ -6,6 +6,15 @@ Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
 
+## Versión 2.0.0
+
+Pulsa **Reglas del juego** en el inicio para consultar las seis salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas, desvía las nubes con una ráfaga y se protege con un aerosol.
+
+- **Q** activa una onda legendaria tras cinco impactos y dos segundos de aviso. **E** permite protegerte y cargarla en el baño, salir o llamar a la puerta. A los cinco segundos sales resbalando. También sirve para abrir el cofre y ganar comida resolviendo una pregunta. Cada jugador elige entre cuentas, preguntas variadas fáciles o difíciles.
+- Las misiones valen 30 puntos. El resumen entrega distinciones y bonos. El navegador conserva solo el saldo de vestuario para desbloquear ocho disfraces. Cada 25 a 40 segundos puede ocurrir uno de seis eventos de siete segundos.
+- En **Fiesta**, el anfitrión añade pruebas de 20 segundos tras las salas impares. El mejor resultado positivo gana una vida, incluidos los empates. En **Clásico** se pasa directamente a la sala siguiente.
+- Edita `aventura.js` para las misiones, los minijuegos y los eventos, y `lago.js` para el escenario, el agua y los cocodrilos.
+
 ## Comidas con superpoderes
 
 Al derrotar a un jefe aparece una comida al azar. El primer jugador que la toca recibe el poder durante 10 segundos de juego. Recoger otra reemplaza el poder y reinicia el contador. Las comidas sin recoger quedan en la sala. El tiempo que te queda al cruzar la puerta se conserva durante el resumen.
@@ -26,7 +35,7 @@ Dispara con clic izquierdo o espacio. Con un poder activo el policía dispara es
 Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
 - **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El patinódromo pide 36 impactos. El policía ayuda atrapando vecinos y jefes.
-- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras cuatro salas se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la quinta sala. Gana quien suma más puntos.
+- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras cinco salas se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la sexta sala. Gana quien suma más puntos.
 
 Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Cada corazón dura 15 segundos de juego. Avisa durante los últimos tres y después explota sin causar daño. Al pasar de sala cambia de sitio y conserva el tiempo restante. La espera del resumen no cuenta.
 
@@ -57,7 +66,8 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 | Ratón | Apuntar |
 | Mantener F | Caminar hacia el puntero |
 | Clic izquierdo o Espacio | Lanzar una nube |
-| E | Encender o apagar el ventilador más cercano |
+| E | Usar el ventilador, abrir el cofre o entrar y salir del baño |
+| Q | Preparar el pedo legendario |
 | F3 | Mostrar u ocultar diagnóstico de red y FPS |
 | Esc o Salir (arriba a la derecha) | Confirmar la salida al menú. Si sale el anfitrión, se cierra la partida para todos. |
 | B | Activar o apagar solo la música de fondo |

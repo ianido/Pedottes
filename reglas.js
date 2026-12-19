@@ -15,7 +15,7 @@ function bloqueador(p,x,y,objetivo){
  return equipo().find(invade)||vecinos.find(invade);
 }
 function transitable(p,x,y,objetivo){
- return libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
+ return !(sala===5&&p?.tipo!=null&&dentroAgua(x,y))&&libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
 }
 function mover(p,u,v){
  const x=p.x+u,y=p.y+v;
@@ -39,7 +39,7 @@ function mover(p,u,v){
 const distancia=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let ventiladores=[];
 function colocar(sitios){
- muebles=sala===4?parque.slice():sala===3?feria.slice():[datos.muebles,datos.Arcade,datos.Taller][sala].map(([x,y,w,h],i)=>
+ muebles=sala===5?arboles.slice():sala===4?parque.slice():sala===3?feria.slice():[datos.muebles,datos.Arcade,datos.Taller][sala].map(([x,y,w,h],i)=>
   sala===2&&i===0?[x,y,w,h]:[x+w*.05,y+h*.05,w*.9,h*.9]).concat(ala);
  muebles.push([1380,110,150,120]);
  ventiladores=sitios.map(([x,y,dir])=>{
@@ -66,7 +66,7 @@ function cercano(p){
 }
 const cerca=(p,f= cercano(p))=>distancia(p,f)<=78;
 function tocar(p,fan=cercano(p)){
- if(p.reto||p.d||!cerca(p,fan))return;
+ if(activo(1)||p.reto||p.d||!cerca(p,fan))return;
  fan.activo=!fan.activo;
  fan.visitante=null;
  eructo();
@@ -131,23 +131,25 @@ function caminar(p,dt){
 // El aire acelera la nube lateralmente. Fuera del chorro conserva inercia.
 function desplazar(n,dt){
  if(n.poder==='refresco'){
-  n.vida-=dt;n.radio=Math.min(175,n.radio+385*dt);
+  n.vida-=dt;n.radio=Math.min(n.legendario?300:175,n.radio+385*dt);
   return n.vida>0;
  }
+ if(n.chancleta)guiar(n,dt);
  const x=n.x,y=n.y;
- let fuerza=0;
+ let fuerza=!n.rival&&aventura.rafaga>t?1:0;
  for(const f of ventiladores){
   const x=(n.x-f.x)*f.dir-23.4,y=n.y-f.y;
   if(f.activo&&x>0&&x<f.largo&&Math.abs(y)<33)
    fuerza+=f.dir*Math.cos(Math.PI*y/66);
  }
+ if(fuerza)n.vientoUsado=true;
  if(fuerza)n.viento+=(Math.sign(fuerza)*Viento-n.viento)*(1-Math.exp(-7*Math.abs(fuerza)*dt));
  else n.viento*=Math.exp(-2.4*dt);
  const rapidez=n.rival?185:n.poder==='chile'?Caida*1.7:
   n.poder==='brocoli'?Math.max(0,n.vida-3)*160:Caida;
  n.x+=(n.u*rapidez+n.viento)*dt;n.y+=n.v*rapidez*dt;
  n.vida-=dt;
- return n.vida>0&&(libre(n.x,n.y,10)||rebotar(n,x,y));
+ return n.vida>0&&(libre(n.x,n.y,radioNube(n))||rebotar(n,x,y));
 }
 function apuntar(p){
  const l=distancia(p,heroe);
@@ -244,7 +246,7 @@ function perseguir(p,dt){
 
   return;
  }
- if(heroe.d||heroe.escudo||heroe.reto)return;
+ if(heroe.d||heroe.escudo||heroe.reto||enLago(heroe))return;
  if(distancia(p,heroe)<=separacion+2){
   if(p.agente){encerrar(heroe);huir(p);return}
   if(p.jefe){p.pasos=[];p.recalcular=0}
@@ -297,7 +299,7 @@ function resbalar(x,y){
  rastro.pisadas[heroe.numero]=pisa;
 }
 function orientar(){
- if(heroe.d||heroe.reto||patin)return 0;
+ if(heroe.wc||heroe.d||heroe.reto||patin)return 0;
  const pulsa=(a,b)=>teclas.has(a)||teclas.has(b);
  const u=pulsa('ArrowRight','KeyD')-pulsa('ArrowLeft','KeyA');
  const v=pulsa('ArrowDown','KeyS')-pulsa('ArrowUp','KeyW');
@@ -343,7 +345,7 @@ function eructosTaller(){
 function lugarLejano(p){
  const lugares=[];
  for(let y=165;y<860;y+=65)for(let x=90;x<1490;x+=65){
-  if(!transitable(p,x,y))continue;
+  if(!tierra(x,y)||!transitable(p,x,y))continue;
   const sitio={x,y};
   if(vecinos.some(v=>distancia(v,sitio)<95))continue;
   if(!p&&ventiladores.some(f=>Math.abs(f.x-x)<105&&Math.abs(f.y-y)<115))continue;
@@ -359,6 +361,8 @@ function lugarLejano(p){
 function reaparecer(p){
  Object.assign(p,{vidas:p.recuperando?3:Math.max(1,p.vidas),recuperando:false,causante:null,escudo:2,d:0,mov:null});
  const sitio=lugarLejano(p);
+ p.nado=0;
+ if(!sitio&&sala===5)posicion(p);
  if(sitio)Object.assign(p,sitio,{aparicion:{...sitio,inicio:t}});
 }
 function puedeDonar(p,q){
@@ -370,7 +374,7 @@ function recogerYReanimar(){
  const grupo=equipo();
  const participaron=new Set();
  for(const p of equipo()){
-  if(p.d||p.reto)continue;
+  if(p.d||p.reto||p.wc)continue;
   for(let i=corazones.length-1;i>=0;i--){
    if(distancia(p,corazones[i])>36)continue;
    corazones.splice(i,1);p.vidas++;tono([520,660,880],'sine',.22,.35);
@@ -381,6 +385,8 @@ function recogerYReanimar(){
   if(!q)continue;
   participaron.add(p);participaron.add(q);
   Object.assign(q,{vidas:1,d:0,recuperando:false,causante:null,escudo:2,mov:null,aparicion:{x:q.x,y:q.y,inicio:t}});
+  if(enLago(q)){reaparecer(q);q.vidas=1}
+  p.ficha.rescates=(p.ficha.rescates||0)+1;
   p.vidas--;
   p.donacion={inicio:t,deltaVida:-1};q.donacion={inicio:t,deltaVida:1};
   avisoRescate();
@@ -388,6 +394,7 @@ function recogerYReanimar(){
 }
 function avanzar(dt){
  t+=dt;
+ if(modo==='mini'){pasoMini(dt);return}
  while(explosiones.length&&t-explosiones[0].inicio>=duracionPum)explosiones.shift();
  if(modo!=='juego'&&modo!=='puerta')return;
  caducarCorazones();
@@ -407,11 +414,12 @@ function avanzar(dt){
   return;
  }
  if(heroe.reto&&equipo().length===1)return;
+ if(modo==='juego')actividadExtra(dt);
  const antesComida=botines.length?equipo().filter(p=>!p.d&&!p.reto).map(p=>[p,{x:p.x,y:p.y}]):null;
  if(heroe.d&&!heroe.recuperando){
   heroe.d=Math.max(0,heroe.d-dt);
   if(!heroe.d)reaparecer(heroe);
- }else if(!heroe.reto&&!heroe.recuperando){
+ }else if(!heroe.wc&&!heroe.reto&&!heroe.recuperando){
   heroe.escudo=Math.max(0,heroe.escudo-dt);
   const x=heroe.x,y=heroe.y;
   if(patin&&t>=patin.fin)patin=null;
@@ -419,7 +427,7 @@ function avanzar(dt){
    const u=patin.u*Paso*dt,v=patin.v*Paso*dt;
    if(transitable(heroe,x+u,y+v)){heroe.x+=u;heroe.y+=v}
   }else{
-   const paso=Math.min(Paso*dt,orientar());
+   const paso=Math.min(velocidad(heroe)*dt,orientar());
    if(paso>0)mover(heroe,dx*paso,dy*paso);
   }
   resbalar(x,y);
@@ -427,6 +435,9 @@ function avanzar(dt){
   if(teclas.has('Space'))disparar();
  }
  moverInvitados(dt);
+ if(activo(2))deslizar();
+ if(sala===5&&modo==='juego')actividadLago(dt);
+ if(modo==='derrota'||modo==='reintento')return;
  recogerYReanimar();
  recogerComida(antesComida);
  for(const p of equipo())agenteHumano(p);
@@ -487,7 +498,7 @@ function avanzar(dt){
   }
   if(bloqueada){nubes.splice(i,1);continue}
   if(n.rival){
-   const victima=equipo().find(q=>!q.reto&&distancia(q,n)<28);
+   const victima=equipo().find(q=>!q.reto&&distancia(q,n)<18+radioNube(n));
    if(victima){
     conJugador(victima,()=>tumbar());if(modo==='reintento'||modo==='derrota')return;
     nubes.splice(i,1);
@@ -503,6 +514,7 @@ function avanzar(dt){
     consumirNube(n,i,blanco);continue;
   }
   if(p){
+   if(p.aerosol>t){consumirNube(n,i,p);continue}
    registrarImpacto(n,p);p.mira=0;p.pelea=0;
    if(p.jefe){
     consumirNube(n,i,p);huir(p,n.autor);
