@@ -1,5 +1,7 @@
 # Pedottes
 
+**[Documentación de arquitectura y reglas](doc/README.md)** · [Mapa de módulos](doc/05-modulos.md) · [Parámetros](doc/04-parametros.md) · [Guía de cambios](doc/08-cambios.md) · [Despliegue](doc/09-despliegue.md)
+
 Juego de navegador en español para computadora y teléfono. [Jugar en línea](https://pedottes.vercel.app/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
 
 Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
