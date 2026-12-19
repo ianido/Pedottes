@@ -1,10 +1,10 @@
 // El motor publica hechos síncronos. El navegador decide cómo representarlos.
-import { sesion, interfazLocal, sonidoLocal, teclas } from './sesion.js';
-import { preferencias } from './vestuario.js';
-import { elemento } from '../base/pantalla.js';
-import { orientar, puntero } from '../entrada/escritorio.js';
-import { procesarDisparo } from '../entrada/tactil.js';
-import { reproducirAviso, destellar } from '../vista/avisos.js';
+import { sesion, interfazLocal, sonidoLocal, teclas } from './sesion.ts';
+import { preferencias } from './vestuario.ts';
+import { elemento } from '../base/pantalla.ts';
+import { orientar, puntero } from '../entrada/escritorio.ts';
+import { procesarDisparo } from '../entrada/tactil.ts';
+import { reproducirAviso, destellar } from '../vista/avisos.ts';
 import {
   tono,
   sonido,
@@ -16,15 +16,15 @@ import {
   reaccion,
   cancelarVoz,
   sesionSonora,
-} from '../audio/efectos.js';
-import { reiniciarMusica, pararMusica } from '../audio/musica.js';
-import { avisoRescate, sonidoComida, victoriaJefe } from '../audio/premios.js';
+} from '../audio/efectos.ts';
+import { reiniciarMusica, pararMusica } from '../audio/musica.ts';
+import { avisoRescate, sonidoComida, victoriaJefe } from '../audio/premios.ts';
 
 sesion.entrada = {
   orientar,
   procesarDisparo,
   preferencias,
-  fiesta: () => (elemento('fiestero') as HTMLInputElement | null)?.value === 'si',
+  fiesta: () => elemento('fiestero')?.value === 'si',
 };
 
 sesion.eventos.suscribir({

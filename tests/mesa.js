@@ -1,11 +1,11 @@
 import { ReceptorSucesos, versionSucesos } from '../src/red/sucesos.ts';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
-import { iniciar } from '../src/juego/salas.js';
-import { SalaRed } from '../src/red/sala.js';
+import { iniciar } from '../src/juego/salas.ts';
+import { SalaRed } from '../src/red/sala.ts';
 import { EnlaceMemoria } from '../src/red/memoria.ts';
-import { medir, sondear } from '../src/red/medidas.js';
-import { leerInstantanea, aplicarInstantanea } from '../src/red/replica.js';
+import { medir, sondear } from '../src/red/medidas.ts';
+import { leerInstantanea, aplicarInstantanea } from '../src/red/replica.ts';
 
 // La semilla solo afecta a la simulación. El reloj de cada enlace determina la llegada de mensajes.
 export function crearMesa(cantidad, nivel = 0, semilla = 47) {

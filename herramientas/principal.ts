@@ -1,6 +1,6 @@
 import { catalogoBase } from '../src/motor/catalogo.ts';
 import { versionMotor } from '../src/motor/repeticion.ts';
-import { solucion } from '../src/juego/retos.js';
+import { solucion } from '../src/juego/retos.ts';
 import { simular, reproducir, intervenciones, type Archivo } from './simulador.ts';
 import { ejemplo, medidas, validar, jugadores, type Pieza } from './planos.ts';
 import { lienzo, dibujar, dibujarPlano, iconos, colores } from './vista.ts';

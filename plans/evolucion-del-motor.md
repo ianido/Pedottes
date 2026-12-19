@@ -42,3 +42,9 @@ En cada bloque probar la campaña de cuatro bots, red y regresiones antes de int
 Se integraron los tres bloques. La migración es progresiva. El núcleo tipado convive con las reglas y adaptadores pendientes de migrar. Las grabaciones, el editor y el laboratorio se usan en desarrollo local. El perro policía queda como ejemplo de composición para probar allí.
 
 Se comprobó la victoria de los cuatro bots y su reproducción en once salas, además de cien ensayos cortos de cuatro jugadores con verificación del estado final de cada repetición. Las pruebas WebRTC y del editor son independientes de esos ensayos.
+
+## Entrega 3.1.0
+
+Se completó la fase 17 en todo `src/`. Los 72 módulos restantes pasaron a TypeScript, se unificaron los contratos de estado y red y se añadieron declaraciones de los recursos del navegador. [La guía de cambios](../doc/14-evolucion.md#17--typescript-estricto) muestra cómo ampliar estos contratos.
+
+`npm run tipos` comprueba el juego y el laboratorio en modo estricto. `npm run arquitectura` rechaza módulos JavaScript en `src/` y comprueba que el motor siga aislado. La salida para el jugador sigue siendo HTML con JavaScript y CSS compilados.

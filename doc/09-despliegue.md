@@ -7,7 +7,7 @@
 | Objetivo | Requisitos | Resultado |
 |---|---|---|
 | Jugar individualmente | Navegador y [index.html](../index.html) | Archivo autónomo |
-| Editar JSON de configuración, JS, TypeScript, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
+| Editar JSON de configuración, TypeScript, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
 | Editar planos C# o arte | Lo anterior más Windows y SDK .NET 10 | Recursos portátiles regenerados |
 | Publicar | Repositorio vinculado a Vercel y cambio en `main` | Sitio estático y función de récords |
 
@@ -51,7 +51,7 @@ flowchart TD
 
 | Propiedad | Local | Vercel |
 |---|---|---|
-| Entrada | `src/principal.js` y `src/estilos/juego.css` | Las mismas |
+| Entrada | `src/principal.ts` y `src/estilos/juego.css` | Las mismas |
 | HTML | Script y estilo integrados | Plantilla compactada y enlaces a archivos externos |
 | JS y CSS | Empaquetados, legibles | Minificados por esbuild |
 | PNG y WAV del juego | URL de datos | Archivos con huella bajo `assets/` |
@@ -62,14 +62,14 @@ flowchart TD
 ## Qué cubre cada comprobación
 
 - `npm run format` reescribe las rutas indicadas en [package.json](../package.json) con Prettier. Revisa el diff antes de confirmar.
-- `npm test` comprueba los contratos TypeScript, analiza los ciclos y la frontera del motor, ejecuta las regresiones y termina con [la campaña sin pantalla](11-motor.md).
+- `npm test` comprueba los contratos TypeScript, analiza los ciclos y la frontera del motor, ejecuta las regresiones, [la campaña sin pantalla](11-motor.md) y las [pruebas del laboratorio](15-laboratorio.md).
 - `node pruebas.cjs` inicia [pruebas.cjs](../pruebas.cjs), compila [regresion.js](../tests/regresion.js) con esbuild y usa DOM, audio y almacenamiento remoto simulados. Incluye salas, impactos, transiciones, rutas, sincronización y contrato de récords.
 - `npm run prueba:red` valida la compatibilidad de mensajes y la convergencia de tres invitados con retrasos y cortes simulados. `npm run medir:infraestructura` genera la [tabla de referencia](13-infraestructura.md) bajo demanda. Los tiempos dependen del equipo y quedan fuera del criterio de aprobación de Vercel.
 - `node tests/voces.mjs` comprueba que los doce segmentos existan, tengan muestras audibles y respeten la cancelación y el silencio.
 - `npm run check` verifica formato y ejecuta las pruebas. La compilación de Vercel corre `npm test` antes del empaquetado, sin el paso de formato.
 - Una prueba de navegador comprueba otras fronteras. Una partida local correcta no garantiza que el CDN encuentre un WAV ni que dos navegadores puedan negociar WebRTC.
 
-El archivo [tsconfig.json](../tsconfig.json) habilita TypeScript estricto para los archivos TS. esbuild empaqueta tanto JS como TS. El código JavaScript existente se migra por etapas.
+El archivo [tsconfig.json](../tsconfig.json) activa la comprobación estricta en `src/` y `herramientas/`. `npm run tipos` ejecuta `tsc --noEmit`. El empaquetado es independiente y lo hace esbuild. Ejecuta `npm run check` antes de generar el HTML local, ya que `npm run build` por sí solo omite la verificación de tipos.
 
 ## Lista de publicación
 
@@ -105,7 +105,7 @@ flowchart TD
     C --> F
 ```
 
-[Las voces](../src/audio/voces.js) emplean un [WAV](../audio/voces.wav) compartido y [marcas de inicio y duración](../audio/voces.json) en segundos. El HTML autónomo lo incluye en el archivo y la web lo descarga por separado. En táctil el bocadillo mantiene el nombre personalizado y la reproducción usa una frase genérica. El apodo solo se pronuncia con síntesis que el navegador identifique como local. El juego conserva la separación mínima entre reacciones. Si la descarga o decodificación falla quedan el bocadillo y un efecto sintetizado.
+[Las voces](../src/audio/voces.ts) emplean un [WAV](../audio/voces.wav) compartido y [marcas de inicio y duración](../audio/voces.json) en segundos. El HTML autónomo lo incluye en el archivo y la web lo descarga por separado. En táctil el bocadillo mantiene el nombre personalizado y la reproducción usa una frase genérica. El apodo solo se pronuncia con síntesis que el navegador identifique como local. El juego conserva la separación mínima entre reacciones. Si la descarga o decodificación falla quedan el bocadillo y un efecto sintetizado.
 
 **Comprobación en iPhone.** Con el volumen multimedia activo, recarga, entra en una partida y toca el botón de disparo para acertar a una persona. Verifica que el bocadillo tenga voz. Silencia desde el engranaje, vuelve a activar el sonido y repite tras cambiar de pestaña. La prueba de WebKit en Windows cubre navegación y controles. Esa compilación carece de Web Audio, así que hay que comprobar el sonido final en un dispositivo físico.
 

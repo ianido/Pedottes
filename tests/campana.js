@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { simularIntervalo } from '../src/motor/reloj.ts';
-import { enSalida } from '../src/juego/salas.js';
-import { puedeAvanzar } from '../src/juego/resumen.js';
-import { siguiente } from '../src/juego/minijuegos.js';
+import { enSalida } from '../src/juego/salas.ts';
+import { puedeAvanzar } from '../src/juego/resumen.ts';
+import { siguiente } from '../src/juego/minijuegos.ts';
 import { equipo } from '../src/juego/equipo.ts';
 import { ejecutarComando } from '../src/juego/ordenes.ts';
-import { ruta } from '../src/mundo/rutas.js';
-import { distancia, visible } from '../src/mundo/colisiones.js';
-import { datos } from '../src/base/parametros.js';
+import { ruta } from '../src/mundo/rutas.ts';
+import { distancia, visible } from '../src/mundo/colisiones.ts';
+import { datos } from '../src/base/parametros.ts';
 import { aleatorio } from '../src/motor/repeticion.ts';
 function direccion(p, q) {
   const d = distancia(p, q);

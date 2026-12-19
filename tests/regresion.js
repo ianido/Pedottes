@@ -1,6 +1,6 @@
 import configCoco from '../src/funcionalidades/cocodrilos/configuracion.json';
-import '../src/interfaz/portada.js';
-import { faseResumen } from '../src/vista/animacion.js';
+import '../src/interfaz/portada.ts';
+import { faseResumen } from '../src/vista/animacion.ts';
 /** Pruebas deterministas de mecánicas, red, interfaz y audio. */
 import {
   campo,
@@ -11,7 +11,7 @@ import {
   botonSalir,
   dialogoSalida,
   elemento,
-} from '../src/base/pantalla.js';
+} from '../src/base/pantalla.ts';
 import {
   sesion,
   partida,
@@ -26,8 +26,8 @@ import {
   nubes,
   vecinos,
   extras,
-} from '../src/interfaz/sesion.js';
-import { colocar, cerca, tocar } from '../src/mundo/ventiladores.js';
+} from '../src/interfaz/sesion.ts';
+import { colocar, cerca, tocar } from '../src/mundo/ventiladores.ts';
 import { avanzar } from '../src/juego/simulacion.ts';
 import {
   puedeAvanzar,
@@ -35,7 +35,7 @@ import {
   bonificacion,
   registrarImpacto,
   cerrarSala,
-} from '../src/juego/resumen.js';
+} from '../src/juego/resumen.ts';
 import {
   reducido,
   voz,
@@ -47,23 +47,23 @@ import {
   silencio,
   actualizarSirena,
   vigilarAudio,
-} from '../src/audio/efectos.js';
+} from '../src/audio/efectos.ts';
 import { jefes, equipo, crearVecinos } from '../src/juego/equipo.ts';
-import { libre, distancia, separacion, transitable } from '../src/mundo/colisiones.js';
-import { inicio, Viento, datos, Paso } from '../src/base/recursos.js';
-import { visitar, apuntar } from '../src/juego/vecinos.js';
-import { iniciar, premiar, meta, tiempo } from '../src/juego/salas.js';
-import { ruta } from '../src/mundo/rutas.js';
-import { abuela, rival, huir, doble } from '../src/juego/jefes.js';
-import { alertas, avisar } from '../src/vista/avisos.js';
-import { puntero, disparar, orientar } from '../src/entrada/escritorio.js';
-import { desplazar, escalaNube, radioNube, puedeAlcanzar } from '../src/juego/proyectiles.js';
-import { musica, canciones, arreglo, compasMusical, pararMusica } from '../src/audio/musica.js';
-import { pedirNombre } from '../src/interfaz/inicio.js';
-import { operacion, resolver, encerrar, solucion } from '../src/juego/retos.js';
+import { libre, distancia, separacion, transitable } from '../src/mundo/colisiones.ts';
+import { inicio, Viento, datos, Paso } from '../src/base/recursos.ts';
+import { visitar, apuntar } from '../src/juego/vecinos.ts';
+import { iniciar, premiar, meta, tiempo } from '../src/juego/salas.ts';
+import { ruta } from '../src/mundo/rutas.ts';
+import { abuela, rival, huir, doble } from '../src/juego/jefes.ts';
+import { alertas, avisar } from '../src/vista/avisos.ts';
+import { puntero, disparar, orientar } from '../src/entrada/escritorio.ts';
+import { desplazar, escalaNube, radioNube, puedeAlcanzar } from '../src/juego/proyectiles.ts';
+import { musica, canciones, arreglo, compasMusical, pararMusica } from '../src/audio/musica.ts';
+import { pedirNombre } from '../src/interfaz/inicio.ts';
+import { operacion, resolver, encerrar, solucion } from '../src/juego/retos.ts';
 import { orden } from '../src/juego/ordenes.ts';
-import { foto, paquete, reconstruir } from '../src/red/mensajes.js';
-import { controles, reconciliar, recibir } from '../src/red/invitado.js';
+import { foto, paquete, reconstruir } from '../src/red/mensajes.ts';
+import { controles, reconciliar, recibir } from '../src/red/invitado.ts';
 import {
   sumar,
   tumbarJugador,
@@ -71,13 +71,13 @@ import {
   crearCorazon,
   recogerYReanimar,
   reaparecer,
-} from '../src/juego/vidas.js';
-import { interpolar, visual, compensacion } from '../src/red/latencia.js';
-import { medidas } from '../src/red/medidas.js';
-import { actividadParque, objetivoPolicia } from '../src/mundo/patinodromo.js';
-import { dibujarJefe } from '../src/vista/actores.js';
-import { avisarEntrada, entradas } from '../src/vista/marcador.js';
-import { menu, soltarComida, recogerComida, poderDe } from '../src/juego/botines.js';
+} from '../src/juego/vidas.ts';
+import { interpolar, visual, compensacion } from '../src/red/latencia.ts';
+import { medidas } from '../src/red/medidas.ts';
+import { actividadParque, objetivoPolicia } from '../src/mundo/patinodromo.ts';
+import { dibujarJefe } from '../src/vista/actores.ts';
+import { avisarEntrada, entradas } from '../src/vista/marcador.ts';
+import { menu, soltarComida, recogerComida, poderDe } from '../src/juego/botines.ts';
 import { enLago, tierra, dentroAgua } from '../src/mundo/agua.ts';
 import { velocidad, nuevoCoco } from '../src/mundo/lago.ts';
 import {
@@ -88,20 +88,20 @@ import {
   activo,
   finEvento,
   avanceMision,
-} from '../src/juego/eventos.js';
-import { siguiente, correrPollo } from '../src/juego/minijuegos.js';
-import { precios } from '../src/juego/vestuario.js';
-import { destinos, generarMundo } from '../src/mundo/escenarios.js';
-import { provocar, llueve, actividadMundo } from '../src/mundo/clima.js';
-import { ajustarLienzo, rendimientoFeria } from '../src/interfaz/resolucion.js';
-import { paisaje } from '../src/vista/escena.js';
+} from '../src/juego/eventos.ts';
+import { siguiente, correrPollo } from '../src/juego/minijuegos.ts';
+import { precios } from '../src/juego/vestuario.ts';
+import { destinos, generarMundo } from '../src/mundo/escenarios.ts';
+import { provocar, llueve, actividadMundo } from '../src/mundo/clima.ts';
+import { ajustarLienzo, rendimientoFeria } from '../src/interfaz/resolucion.ts';
+import { paisaje } from '../src/vista/escena.ts';
 import {
   montarPalanca,
   marcha,
   miraMovil,
   procesarDisparo,
   tiroTactil,
-} from '../src/entrada/tactil.js';
+} from '../src/entrada/tactil.ts';
 let semilla = 77;
 Math.random = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
 const introducir = (nombre) => {

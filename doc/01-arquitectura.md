@@ -34,37 +34,37 @@ flowchart TD
     G --> R["recursos · JSON y PNG"]
     R --> E["scripts/compilar.mjs · esbuild"]
     CFG["config · balance y catálogos"] --> V["Validar parámetros y generar la ayuda"] --> E
-    J["src y audio"] --> E
+    J["src · TypeScript, CSS y audio"] --> E
     H["plantilla.html"] --> E
     E --> L["index.html local"]
     E --> W["publicacion/web para Vercel"]
     P["api/records.js"] --> F["Función de Vercel"]
 ```
 
-El proyecto [.NET](../Pedottes.csproj) es una herramienta de autoría en Windows. El juego usa los datos exportados durante la compilación de JavaScript. Una edición de C# que no regenere los recursos no llega al navegador. [Ver las dos compilaciones](09-despliegue.md).
+El proyecto [.NET](../Pedottes.csproj) es una herramienta de autoría en Windows. El juego usa los datos exportados durante la compilación de TypeScript a JavaScript. Una edición de C# que no regenere los recursos no llega al navegador. [Ver las dos compilaciones](09-despliegue.md).
 
 ## Dentro de una pestaña
 
 ```mermaid
 flowchart TB
-    I["Portada, teclado, ratón y táctil"] --> P["principal.js · cuadro"]
+    I["Portada, teclado, ratón y táctil"] --> P["principal.ts · cuadro"]
     P -->|Individual o anfitrión| S["simulacion.ts · avanzar"]
-    P -->|Invitado| G["invitado.js · controles"]
+    P -->|Invitado| G["invitado.ts · controles"]
     G --> N["Transporte · WebRTC o memoria"]
     N --> R["SalaRed"] --> H["ordenes.ts · orden"]
     S <--> M["Mundo · rutas, clima y colisiones"]
     H --> E["Estado de SesionJuego"]
     S --> E
-    N -->|Recibir instantánea| T["replica.js"] --> E
+    N -->|Recibir instantánea| T["replica.ts"] --> E
     E --> D["Vista, marcador y audio locales"]
     E -->|foto y paquete| N
 ```
 
-Es un mapa de responsabilidades de varios roles. Una misma pestaña no procesa ambos extremos de una conexión. El punto de entrada es [principal.js](../src/principal.js), que importa la portada y espera a que se decodifiquen las imágenes antes de arrancar el reloj.
+Es un mapa de responsabilidades de varios roles. Una misma pestaña no procesa ambos extremos de una conexión. El punto de entrada es [principal.ts](../src/principal.ts), que importa la portada y espera a que se decodifiquen las imágenes antes de arrancar el reloj.
 
 ## Quién conserva cada dato
 
-[estado.ts](../src/motor/estado.ts) define las clases de estado. [SesionJuego](../src/motor/sesion.ts) construye una instancia de cada clase de simulación por mundo. [El cliente](../src/interfaz/sesion.js) crea la sesión de la pestaña y mantiene el teclado, interfaz y sonido aparte. Las reglas reciben la sesión como primer argumento cuando la necesitan. El protocolo selecciona explícitamente qué se copia.
+[estado.ts](../src/motor/estado.ts) define las clases de estado. [SesionJuego](../src/motor/sesion.ts) construye una instancia de cada clase de simulación por mundo. [El cliente](../src/interfaz/sesion.ts) crea la sesión de la pestaña y mantiene el teclado, interfaz y sonido aparte. Las reglas reciben la sesión como primer argumento cuando la necesitan. El protocolo selecciona explícitamente qué se copia.
 
 | Instancia | Guarda | Quién cambia el dato |
 |---|---|---|
@@ -116,20 +116,20 @@ Este diagrama representa una partida en curso. Una persona puede tener varias nu
 
 ```mermaid
 flowchart TD
-    A["principal.js"] --> B["motor/reloj.ts"]
+    A["principal.ts"] --> B["motor/reloj.ts"]
     B --> C["juego/simulacion.ts"]
-    C --> S["salas.js"]
-    C --> J["jefes.js"]
+    C --> S["salas.ts"]
+    C --> J["jefes.ts"]
     J --> S
-    S --> R["resumen.js"]
-    R --> V["vidas.js"]
-    R --> T["transiciones.js"]
+    S --> R["resumen.ts"]
+    R --> V["vidas.ts"]
+    R --> T["transiciones.ts"]
     V --> T
 ```
 
-Las flechas representan importaciones ejecutables seleccionadas. La transición de derrota y el cierre normal comparten una función en [transiciones.js](../src/juego/transiciones.js). Esto permite que vidas y resumen cooperen sin importarse mutuamente. El mismo criterio separa la geometría de agua de la actividad de cocodrilos.
+Las flechas representan importaciones ejecutables seleccionadas. La transición de derrota y el cierre normal comparten una función en [transiciones.ts](../src/juego/transiciones.ts). Esto permite que vidas y resumen cooperen sin importarse mutuamente. El mismo criterio separa la geometría de agua de la actividad de cocodrilos.
 
-El grafo de 3.0.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
+El grafo de 3.1.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
 
 Las reglas reciben al participante de forma explícita. Por ejemplo, `tumbarJugador(sesion, jugador, duracion, causante)` aplica el daño a su destinatario y mantiene la identidad del anfitrión. [Ver comandos, transiciones y extensiones](12-extensiones.md).
 

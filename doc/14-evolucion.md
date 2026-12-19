@@ -28,7 +28,7 @@ flowchart TD
 
 El [catálogo](../config/entidades.json) declara capacidades. `capacidades` traduce los indicadores históricos y da prioridad a los componentes explícitos. `componer` copia las definiciones, la última prevalece para una capacidad repetida. `sesion.entidades.con` recorre solo los vecinos que la poseen. El modelo permite migrar un comportamiento a la vez.
 
-**Ejercicio.** En el laboratorio pulsa **Perro policía**. El prototipo usa `componer('perroPolicia')`. Busca a un jugador en un radio de 300 px, persigue a 210 px/s, admite agua con un multiplicador de 1,2 y usa la captura de cárcel. La intervención solo se ofrece en desarrollo. Para crear una variante revisa [la fábrica](../src/juego/equipo.ts), [el simulador](../herramientas/simulador.ts) y [la persecución](../src/juego/jefes.js).
+**Ejercicio.** En el laboratorio pulsa **Perro policía**. El prototipo usa `componer('perroPolicia')`. Busca a un jugador en un radio de 300 px, persigue a 210 px/s, admite agua con un multiplicador de 1,2 y usa la captura de cárcel. La intervención solo se ofrece en desarrollo. Para crear una variante revisa [la fábrica](../src/juego/equipo.ts), [el simulador](../herramientas/simulador.ts) y [la persecución](../src/juego/jefes.ts).
 
 ### 10 · Extraer una funcionalidad
 
@@ -83,10 +83,31 @@ flowchart TD
 
 El alta puede declarar `versionSucesos: 1`. Se conserva la compatibilidad con salas v11. Cada conexión que lo pide recibe hasta 32 avisos pendientes junto con la foto o diferencia. Los paquetes de juego siguen usando transporte fiable y ordenado. El receptor descarta identificadores ya vistos, avisos de otra sala y avisos con más de un segundo de desfase. Una desconexión larga puede hacer que se pierda un sonido. La foto sigue siendo la autoridad para vidas, puntos y posiciones.
 
-[Sucesos](../src/red/sucesos.ts) enumera los tipos admitidos. Para añadir uno, define sus argumentos en [Eventos](../src/motor/eventos.ts), asigna el identificador del actor si procede, conecta el receptor y prueba que el reenvío no repita el sonido. [El invitado](../src/red/invitado.js) conserva la inferencia anterior para anfitriones antiguos. [Pruebas de red](../tests/red.js).
+[Sucesos](../src/red/sucesos.ts) enumera los tipos admitidos. Para añadir uno, define sus argumentos en [Eventos](../src/motor/eventos.ts), asigna el identificador del actor si procede, conecta el receptor y prueba que el reenvío no repita el sonido. [El invitado](../src/red/invitado.ts) conserva la inferencia anterior para anfitriones antiguos. [Pruebas de red](../tests/red.js).
 
-### 17 · TypeScript progresivo
+### 17 · TypeScript estricto
 
-Los modelos, estado de sesión, simulación, equipo, entrada de órdenes, participantes, conductas, reglas de modalidad, geometría del agua, sucesos y herramientas tienen tipos estrictos. [tsconfig.json](../tsconfig.json) deja que esbuild y TypeScript resuelvan los módulos JavaScript que aún existen. `allowJs` no equivale a comprobar cada línea de JavaScript. Las reglas restantes, la presentación y varios adaptadores se siguen migrando por módulo.
+En la versión 3.1.0 se completó la migración de los 72 módulos JavaScript restantes. Los 100 módulos del juego y las herramientas del laboratorio pasan por [TypeScript](../tsconfig.json) con `strict` activo y `allowJs` desactivado. Las pruebas, los scripts de Node y [la API de récords](../api/records.js) conservan sus formatos de ejecución.
 
-Para continuar, tipa primero los datos que cruzan el límite, cambia la extensión y las importaciones, revisa el catálogo de módulos y ejecuta `npm run check`. Al cambiar el contrato de las grabaciones actualiza `versionMotor` en [repeticion.ts](../src/motor/repeticion.ts). Ese valor también se muestra en la portada.
+```mermaid
+flowchart LR
+    E["entidades.ts · Jugador y Vecino"] --> S["estado.ts · sesión e Instantanea"]
+    S --> M["simulacion.ts · reglas"]
+    S --> P["protocolo.ts · Mensaje"]
+    M --> F["mensajes.ts · foto y diferencias"]
+    P --> F
+    F --> R["replica.ts · validar y aplicar"]
+    R --> V["vista · dibujo"]
+    D["recursos.d.ts · imágenes, audio y PeerJS"] -.-> V
+```
+
+Las flechas indican cómo se usan los datos. En el navegador desaparecen las anotaciones de tipos. Un mensaje externo entra como `unknown`. [El protocolo](../src/red/protocolo.ts) comprueba la estructura inicial, [mensajes](../src/red/mensajes.ts) reconstruye la foto y [la réplica](../src/red/replica.ts) comprueba la sala y el jugador antes de cambiar la base. [La prueba de red](../tests/red.js) incluye diferencias inválidas y verifica que se conserve la foto anterior.
+
+#### Añadir una propiedad a un jugador
+
+1. Define su tipo en [Jugador](../src/motor/entidades.ts). Si siempre existe, dale un valor inicial en [crearJugador](../src/motor/estado.ts). Si es temporal, declara cuándo puede faltar.
+2. Actualízala en la regla correspondiente y decide si se reinicia al [entrar en una sala](../src/juego/salas.ts). Importa los tipos con `import type` y escribe la extensión `.ts` en las rutas.
+3. La foto incluye a los jugadores salvo las claves filtradas por `omitir`. Para datos exclusivos del anfitrión revisa ese filtro. Añade una prueba que compare la copia de un invitado con lo que debe ver.
+4. Ejecuta `npm run tipos` mientras editas. `npm run check` verifica formato, tipos, dependencias y comportamiento. Regenera el HTML con `npm run build`.
+
+Al cambiar el contrato de las grabaciones actualiza `versionMotor` en [repeticion.ts](../src/motor/repeticion.ts). Ese valor también se muestra en la portada. La versión del protocolo v11 se gestiona por separado.

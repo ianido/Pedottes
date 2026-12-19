@@ -2,7 +2,7 @@
 
 [← Parámetros y configuración](04-parametros.md) · [Índice](README.md) · [Multijugador y sincronización →](06-red.md)
 
-Los enlaces abren los **104 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
+Los enlaces abren los **106 archivos de src** (100 módulos TypeScript, un archivo de declaraciones, cuatro estilos y una configuración JSON) y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
 
 [Base](#entrada-y-estado) · [Interfaz](#interfaz-y-estilos) · [Juego](#reglas-de-la-partida) · [Mundo](#espacio-y-entorno) · [Red](#red) · [Vista y audio](#dibujo-y-sonido) · [C#](#generador-en-c) · [Herramientas](#herramientas-y-servicios)
 
@@ -16,9 +16,9 @@ Los enlaces abren los **104 archivos de src** y las piezas externas que los acom
 | [motor/sesion.ts](../src/motor/sesion.ts) | `SesionJuego`, `Entrada` | Contenedor del estado aislado, fuentes de tiempo, azar e intenciones. |
 | [motor/reloj.ts](../src/motor/reloj.ts) | `simularIntervalo` | Subdivide los segundos suministrados en pasos de hasta 10 ms. |
 | [motor/eventos.ts](../src/motor/eventos.ts) | `Eventos`, `Notificaciones` | Contrato de efectos y suscripciones cancelables por sesión. |
-| [principal.js](../src/principal.js) | `cuadro`, `simular`, `dibujarSala` | Coordina reloj, red, audio y representación. |
-| [base/parametros.js](../src/base/parametros.js) | `datos`, `Paso` | Parámetros JSON sin cargar imágenes ni audio. |
-| [base/estado.js](../src/base/estado.js) | `EstadoSonidoLocal`, `EstadoInterfazLocal` | Estado de la pestaña. |
+| [principal.ts](../src/principal.ts) | `cuadro`, `simular`, `dibujarSala` | Coordina reloj, red, audio y representación. |
+| [base/parametros.ts](../src/base/parametros.ts) | `datos`, `Paso` | Parámetros JSON sin cargar imágenes ni audio. |
+| [base/estado.ts](../src/base/estado.ts) | `EstadoSonidoLocal`, `EstadoInterfazLocal` | Estado de la pestaña. |
 | [motor/entidades.ts](../src/motor/entidades.ts) | `RegistroEntidades`, `componer` | Identidades, capacidades y tipos de actores. |
 | [motor/arbol.ts](../src/motor/arbol.ts) | `selector`, `secuencia`, `accion` | Composición de decisiones. |
 | [motor/efectos.ts](../src/motor/efectos.ts) | `aplicar`, `vigente` | Políticas de duración e intensidad. |
@@ -27,31 +27,32 @@ Los enlaces abren los **104 archivos de src** y las piezas externas que los acom
 | [modalidades/reglas.ts](../src/modalidades/reglas.ts) | `ModalidadJuego` | Metas, puntos y salida. |
 | [red/sucesos.ts](../src/red/sucesos.ts) | `observar`, `ReceptorSucesos` | Entrega de avisos una vez. |
 | [Cocodrilos](../src/funcionalidades/cocodrilos/comportamiento.ts) | `actividadLago`, `nuevoCoco` | Persecución acuática según [configuración](../src/funcionalidades/cocodrilos/configuracion.json). |
-| [Vista del cocodrilo](../src/funcionalidades/cocodrilos/vista.js) | `dibujarCocodrilos`, `avisoLago` | Animación y cuenta atrás. |
+| [Vista del cocodrilo](../src/funcionalidades/cocodrilos/vista.ts) | `dibujarCocodrilos`, `avisoLago` | Animación y cuenta atrás. |
 | [motor/estado.ts](../src/motor/estado.ts) | `EstadoPartida`, `EstadoEnlace` | Clases de estado. Cada sesión crea sus propias instancias. |
-| [base/recursos.js](../src/base/recursos.js) | `datos`, `Paso` | Integra JSON, fondos, figuras y grabaciones para ambos destinos de compilación. |
-| [base/pantalla.js](../src/base/pantalla.js) | `canvas`, `g`, `nombreValido` | Referencias del DOM, imágenes y validación del nombre. |
-| [entrada/comandos.js](../src/entrada/comandos.js) | `mandar` | Ejecución local o envío y predicción del sonido. |
-| [entrada/zonas.js](../src/entrada/zonas.js) | `sobreAvance` | Zona interactiva del botón de avance. |
-| [entrada/respuestas.js](../src/entrada/respuestas.js) | `contestar` | Entrada de respuesta y envío o validación local. |
-| [entrada/palancas.js](../src/entrada/palancas.js) | `marcha`, `miraMovil`, `soltarMandos` | Estado por dedo y liberación de los mandos. |
-| [entrada/escritorio.js](../src/entrada/escritorio.js) | `orientar`, `disparar`, `solicitarSalida` | Combina teclas y puntero, transforma coordenadas y gestiona salida. |
-| [entrada/tactil.js](../src/entrada/tactil.js) | `montarPalanca`, `procesarDisparo`, `actualizarMandos` | Captura dedos independientes, asistencia, pantalla completa y teclado de retos. |
+| [recursos.d.ts](../src/recursos.d.ts) | `Peer`, `Window`, `Navigator` | Tipos del navegador, PeerJS, audio WAV e imágenes PNG. Las declaraciones no cargan los recursos. |
+| [base/recursos.ts](../src/base/recursos.ts) | `datos`, `Paso` | Integra JSON, fondos, figuras y grabaciones para ambos destinos de compilación. |
+| [base/pantalla.ts](../src/base/pantalla.ts) | `canvas`, `g`, `nombreValido` | Referencias del DOM, imágenes y validación del nombre. |
+| [entrada/comandos.ts](../src/entrada/comandos.ts) | `mandar` | Ejecución local o envío y predicción del sonido. |
+| [entrada/zonas.ts](../src/entrada/zonas.ts) | `sobreAvance` | Zona interactiva del botón de avance. |
+| [entrada/respuestas.ts](../src/entrada/respuestas.ts) | `contestar` | Entrada de respuesta y envío o validación local. |
+| [entrada/palancas.ts](../src/entrada/palancas.ts) | `marcha`, `miraMovil`, `soltarMandos` | Estado por dedo y liberación de los mandos. |
+| [entrada/escritorio.ts](../src/entrada/escritorio.ts) | `orientar`, `disparar`, `solicitarSalida` | Combina teclas y puntero, transforma coordenadas y gestiona salida. |
+| [entrada/tactil.ts](../src/entrada/tactil.ts) | `montarPalanca`, `procesarDisparo`, `actualizarMandos` | Captura dedos independientes, asistencia, pantalla completa y teclado de retos. |
 
 ## Interfaz y estilos
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
-| [interfaz/vestuario.js](../src/interfaz/vestuario.js) | `tienda`, `probarVestuario`, `preferencias` | Selector, saldo local y previsualización. |
-| [interfaz/sesion.js](../src/interfaz/sesion.js) | `sesion`, `teclas` | Crea la sesión de la pestaña y conserva el estado propio del dispositivo. |
+| [interfaz/vestuario.ts](../src/interfaz/vestuario.ts) | `tienda`, `probarVestuario`, `preferencias` | Selector, saldo local y previsualización. |
+| [interfaz/sesion.ts](../src/interfaz/sesion.ts) | `sesion`, `teclas` | Crea la sesión de la pestaña y conserva el estado propio del dispositivo. |
 | [interfaz/presentacion.ts](../src/interfaz/presentacion.ts) | `suscribir`, `orientar` | Conecta entradas y efectos del navegador a la sesión. |
-| [interfaz/inicio.js](../src/interfaz/inicio.js) | `pedirNombre` | Restaura el formulario al arrancar y al salir. |
-| [interfaz/portada.js](../src/interfaz/portada.js) | `formulario`, `comenzar` | Monta el menú, valida la elección e inicia la partida. |
-| [interfaz/menu.js](../src/interfaz/menu.js) | `montarInicio`, `mostrarPaso`, `elegirPerfil` | Construye tarjetas, navegación entre opciones y pie con versión. |
-| [interfaz/ilustraciones.js](../src/interfaz/ilustraciones.js) | `img`, `icon`, `park` | Ilustraciones y miniaturas de portada usadas también por la tabla. |
-| [interfaz/marcador-movil.js](../src/interfaz/marcador-movil.js) | `MarcadorMovil`, `textoSiCambia` | Refleja datos esenciales y despliega detalle sin reescribir texto idéntico. |
-| [interfaz/resolucion.js](../src/interfaz/resolucion.js) | `rendimientoFeria`, `ajustarLienzo` | Convierte las muestras de FPS en resolución física para la feria. |
-| [interfaz/records.js](../src/interfaz/records.js) | `registrarMarca`, `verTabla` | Gestiona mejores marcas locales y comunicación opcional con la API. |
+| [interfaz/inicio.ts](../src/interfaz/inicio.ts) | `pedirNombre` | Restaura el formulario al arrancar y al salir. |
+| [interfaz/portada.ts](../src/interfaz/portada.ts) | `formulario`, `comenzar` | Monta el menú, valida la elección e inicia la partida. |
+| [interfaz/menu.ts](../src/interfaz/menu.ts) | `montarInicio`, `mostrarPaso`, `elegirPerfil` | Construye tarjetas, navegación entre opciones y pie con versión. |
+| [interfaz/ilustraciones.ts](../src/interfaz/ilustraciones.ts) | `img`, `icon`, `park` | Ilustraciones y miniaturas de portada usadas también por la tabla. |
+| [interfaz/marcador-movil.ts](../src/interfaz/marcador-movil.ts) | `MarcadorMovil`, `textoSiCambia` | Refleja datos esenciales y despliega detalle sin reescribir texto idéntico. |
+| [interfaz/resolucion.ts](../src/interfaz/resolucion.ts) | `rendimientoFeria`, `ajustarLienzo` | Convierte las muestras de FPS en resolución física para la feria. |
+| [interfaz/records.ts](../src/interfaz/records.ts) | `registrarMarca`, `verTabla` | Gestiona mejores marcas locales y comunicación opcional con la API. |
 | [estilos/juego.css](../src/estilos/juego.css) | `@import` | Punto de entrada del CSS. El orden de importación determina la cascada. |
 | [estilos/base.css](../src/estilos/base.css) | `CSS` | Distribución del tablero, formularios, diálogos y reglas generales. |
 | [estilos/inicio.css](../src/estilos/inicio.css) | `CSS` | Portada, tarjetas y diseño de los pasos de configuración. |
@@ -61,41 +62,41 @@ Los enlaces abren los **104 archivos de src** y las piezas externas que los acom
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
-| [juego/transiciones.js](../src/juego/transiciones.js) | `iniciarCierre` | Cierre común de sala y derrota. |
+| [juego/transiciones.ts](../src/juego/transiciones.ts) | `iniciarCierre` | Cierre común de sala y derrota. |
 | [juego/participantes.ts](../src/juego/participantes.ts) | `admitir`, `nombreValido` | Validación del nombre, cupo, perfil de policía y alta de invitados o bots. |
 | [juego/comportamientos.ts](../src/juego/comportamientos.ts) | `seguirRuta`, `avanzarAtaque`, `reaccionarAlImpacto` | Conductas compartidas entre enemigos. |
 | [juego/ordenes.ts](../src/juego/ordenes.ts) | `ejecutarComando`, `orden`, `moverLocal`, `moverInvitados` | Normalización de intenciones, marcha remota y validación de recarga. |
-| [juego/historial.js](../src/juego/historial.js) | `registrarPosiciones` | Ventana por sesión para compensar disparos. |
+| [juego/historial.ts](../src/juego/historial.ts) | `registrarPosiciones` | Ventana por sesión para compensar disparos. |
 | [juego/estadisticas.ts](../src/juego/estadisticas.ts) | `nuevaFicha`, `precision`, `bonificacion` | Reglas numéricas de puntuación en TypeScript. |
-| [juego/actividad.js](../src/juego/actividad.js) | `activo`, `eventos` | Consulta de eventos temporales sin importar a sus productores. |
+| [juego/actividad.ts](../src/juego/actividad.ts) | `activo`, `eventos` | Consulta de eventos temporales sin importar a sus productores. |
 | [juego/simulacion.ts](../src/juego/simulacion.ts) | `avanzar`, `actualizarJugadores`, `avanzarNube` | Orquesta un paso, decide contactos y detiene la lógica cuando cambia la fase. |
 | [juego/equipo.ts](../src/juego/equipo.ts) | `equipo`, `prepararEquipo`, `masCercano` | Identidad, aparición y selección de objetivos. |
-| [juego/salas.js](../src/juego/salas.js) | `iniciar`, `premiar`, `completar` | Reinicio de sala, objetivo, puntos y apertura de la salida. |
-| [juego/vidas.js](../src/juego/vidas.js) | `tumbarJugador`, `reaparecer`, `recogerYReanimar` | Daño, corazones, posiciones seguras, recuperación y donación. |
-| [juego/proyectiles.js](../src/juego/proyectiles.js) | `lanzar`, `desplazar`, `consumirNube` | Creación, viento, rebotes y registro de objetivos ya alcanzados. |
-| [juego/vecinos.js](../src/juego/vecinos.js) | `caminar`, `visitar`, `apuntar` | Paseo, visitas al ventilador y preparación de contraataques. |
-| [juego/jefes.js](../src/juego/jefes.js) | `entrada`, `doble`, `perseguir`, `huir` | Encuentros, patrulla, capturas del policía humano y retirada del jefe. |
-| [juego/peligros.js](../src/juego/peligros.js) | `peste`, `resbalar`, `eructosTaller` | Charco, rastro de mascotas y eructos espontáneos. |
-| [juego/botines.js](../src/juego/botines.js) | `poderDe`, `instanteContacto`, `recogerComida` | Catálogo de poderes, adjudicación exclusiva y explosiones de jefe. |
-| [juego/eventos.js](../src/juego/eventos.js) | `nuevaAventura`, `ocupar`, `actividadExtra` | Misiones, baño, cofre, onda especial, abuela y eventos temporales. |
-| [juego/retos.js](../src/juego/retos.js) | `abrirReto`, `revisarReto`, `resolver` | Operaciones, preguntas, validación, plazo y liberación. |
-| [juego/resumen.js](../src/juego/resumen.js) | `registrarImpacto`, `cerrarSala`, `relojResumen` | Puntuación de sala y habilitación del avance. |
-| [juego/minijuegos.js](../src/juego/minijuegos.js) | `siguiente`, `pasoMini`, `rondaLava` | Selección, lógica y premio de intermedios. |
-| [juego/vestuario.js](../src/juego/vestuario.js) | `trajes`, `precios`, `tintes` | Catálogo de trajes y umbrales de puntos. |
+| [juego/salas.ts](../src/juego/salas.ts) | `iniciar`, `premiar`, `completar` | Reinicio de sala, objetivo, puntos y apertura de la salida. |
+| [juego/vidas.ts](../src/juego/vidas.ts) | `tumbarJugador`, `reaparecer`, `recogerYReanimar` | Daño, corazones, posiciones seguras, recuperación y donación. |
+| [juego/proyectiles.ts](../src/juego/proyectiles.ts) | `lanzar`, `desplazar`, `consumirNube` | Creación, viento, rebotes y registro de objetivos ya alcanzados. |
+| [juego/vecinos.ts](../src/juego/vecinos.ts) | `caminar`, `visitar`, `apuntar` | Paseo, visitas al ventilador y preparación de contraataques. |
+| [juego/jefes.ts](../src/juego/jefes.ts) | `entrada`, `doble`, `perseguir`, `huir` | Encuentros, patrulla, capturas del policía humano y retirada del jefe. |
+| [juego/peligros.ts](../src/juego/peligros.ts) | `peste`, `resbalar`, `eructosTaller` | Charco, rastro de mascotas y eructos espontáneos. |
+| [juego/botines.ts](../src/juego/botines.ts) | `poderDe`, `instanteContacto`, `recogerComida` | Catálogo de poderes, adjudicación exclusiva y explosiones de jefe. |
+| [juego/eventos.ts](../src/juego/eventos.ts) | `nuevaAventura`, `ocupar`, `actividadExtra` | Misiones, baño, cofre, onda especial, abuela y eventos temporales. |
+| [juego/retos.ts](../src/juego/retos.ts) | `abrirReto`, `revisarReto`, `resolver` | Operaciones, preguntas, validación, plazo y liberación. |
+| [juego/resumen.ts](../src/juego/resumen.ts) | `registrarImpacto`, `cerrarSala`, `relojResumen` | Puntuación de sala y habilitación del avance. |
+| [juego/minijuegos.ts](../src/juego/minijuegos.ts) | `siguiente`, `pasoMini`, `rondaLava` | Selección, lógica y premio de intermedios. |
+| [juego/vestuario.ts](../src/juego/vestuario.ts) | `trajes`, `precios`, `tintes` | Catálogo de trajes y umbrales de puntos. |
 
 ## Espacio y entorno
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
-| [mundo/planos.js](../src/mundo/planos.js) | `feria`, `ala`, `parque` | Rectángulos compartidos por dibujo y colisiones. |
+| [mundo/planos.ts](../src/mundo/planos.ts) | `feria`, `ala`, `parque` | Rectángulos compartidos por dibujo y colisiones. |
 | [mundo/agua.ts](../src/mundo/agua.ts) | `dentroAgua`, `enLago`, `tierra` | Geometría de lago, crecida y margen de tierra firme. |
-| [mundo/escenarios.js](../src/mundo/escenarios.js) | `destinos`, `generarMundo`, `prepararMundo` | Catálogo de temas, semilla reproducible e itinerario. |
-| [mundo/clima.js](../src/mundo/clima.js) | `actividadMundo`, `actualizarSolidos` | Viento, tormentas, crecida, sismo, ovni y objetos desplazados. |
-| [mundo/colisiones.js](../src/mundo/colisiones.js) | `libre`, `transitable`, `mover`, `visible` | Límites, sólidos, cuerpos y líneas de visión. |
-| [mundo/rutas.js](../src/mundo/rutas.js) | `BuscadorRutas`, `ruta` | Búsqueda en anchura con cola y cuadrícula reutilizables. |
-| [mundo/ventiladores.js](../src/mundo/ventiladores.js) | `distribuir`, `colocar`, `tocar` | Ubicación de sólidos, alcance de la corriente y conmutación. |
+| [mundo/escenarios.ts](../src/mundo/escenarios.ts) | `destinos`, `generarMundo`, `prepararMundo`, `crearClima` | Catálogo de temas, semilla reproducible, itinerario y clima inicial compartido con el laboratorio. |
+| [mundo/clima.ts](../src/mundo/clima.ts) | `actividadMundo`, `actualizarSolidos` | Viento, tormentas, crecida, sismo, ovni y objetos desplazados. |
+| [mundo/colisiones.ts](../src/mundo/colisiones.ts) | `libre`, `transitable`, `mover`, `visible` | Límites, sólidos, cuerpos y líneas de visión. |
+| [mundo/rutas.ts](../src/mundo/rutas.ts) | `BuscadorRutas`, `ruta` | Búsqueda en anchura con cola y cuadrícula reutilizables. |
+| [mundo/ventiladores.ts](../src/mundo/ventiladores.ts) | `distribuir`, `colocar`, `tocar` | Ubicación de sólidos, alcance de la corriente y conmutación. |
 | [mundo/lago.ts](../src/mundo/lago.ts) | `velocidad`, `nuevoCoco`, `actividadLago` | Velocidad y persecución acuática. |
-| [mundo/patinodromo.js](../src/mundo/patinodromo.js) | `actividadParque`, `objetivoPolicia` | Comportamiento especial de la quinta sala, peleas y patrulla. |
+| [mundo/patinodromo.ts](../src/mundo/patinodromo.ts) | `actividadParque`, `objetivoPolicia` | Comportamiento especial de la quinta sala, peleas y patrulla. |
 
 ## Red
 
@@ -104,40 +105,41 @@ Los enlaces abren los **104 archivos de src** y las piezas externas que los acom
 | [red/transporte.ts](../src/red/transporte.ts) | `Transporte`, `Canal` | Envío, recepción, suscripciones, bytes pendientes y cierre. |
 | [red/webrtc.ts](../src/red/webrtc.ts) | `CanalWebRTC` | Adaptador del canal de datos de PeerJS para navegador. |
 | [red/memoria.ts](../src/red/memoria.ts) | `EnlaceMemoria` | Dos extremos, colas FIFO, latencia, corte y reanudación con reloj virtual. |
-| [red/sala.js](../src/red/sala.js) | `SalaRed` | Admisión, identificación del emisor, publicación y retirada. |
-| [red/replica.js](../src/red/replica.js) | `leerInstantanea`, `aplicarInstantanea` | Reconstrucción y actualización del mundo del invitado. |
-| [red/medidas.js](../src/red/medidas.js) | `medir`, `transmitir` | Medición de tráfico JSON, ping y pong. |
-| [red/canal.js](../src/red/canal.js) | `enlaces`, `salir`, `enviar` | Canales abiertos, envío de órdenes y salida. |
-| [red/conexion.js](../src/red/conexion.js) | `comenzar`, `conectar` | Carga PeerJS, negocia el canal y conecta el adaptador. |
-| [red/anfitrion.js](../src/red/anfitrion.js) | `sincronizar` | Distribuye cambios por conexión y controla la vigencia de la réplica. |
-| [red/invitado.js](../src/red/invitado.js) | `controles`, `recibir`, `reconciliar` | Predice movimiento, reconstruye el mundo y corrige discrepancias. |
-| [red/mensajes.js](../src/red/mensajes.js) | `foto`, `paquete`, `reconstruir` | Define instantáneas, diferencias por campos y reconstrucción. |
-| [red/latencia.js](../src/red/latencia.js) | `visual`, `interpolar`, `compensacion` | Interpolación y cálculo del adelanto del disparo. |
-| [red/diagnostico.js](../src/red/diagnostico.js) | `diagnostico` | Panel F3 y muestreo de FPS, cola y latencia. |
+| [red/sala.ts](../src/red/sala.ts) | `SalaRed` | Admisión, identificación del emisor, publicación y retirada. |
+| [red/replica.ts](../src/red/replica.ts) | `leerInstantanea`, `aplicarInstantanea` | Reconstrucción y actualización del mundo del invitado. |
+| [red/medidas.ts](../src/red/medidas.ts) | `medir`, `transmitir` | Medición de tráfico JSON, ping y pong. |
+| [red/canal.ts](../src/red/canal.ts) | `enlaces`, `salir`, `enviar` | Canales abiertos, envío de órdenes y salida. |
+| [red/conexion.ts](../src/red/conexion.ts) | `comenzar`, `conectar` | Carga PeerJS, negocia el canal y conecta el adaptador. |
+| [red/anfitrion.ts](../src/red/anfitrion.ts) | `sincronizar` | Distribuye cambios por conexión y controla la vigencia de la réplica. |
+| [red/invitado.ts](../src/red/invitado.ts) | `controles`, `recibir`, `reconciliar` | Predice movimiento, reconstruye el mundo y corrige discrepancias. |
+| [red/protocolo.ts](../src/red/protocolo.ts) | `Alta`, `Mensaje`, `esAlta`, `esMensaje` | Valida altas y la estructura inicial de los mensajes v11 y describe las diferencias por fila. |
+| [red/mensajes.ts](../src/red/mensajes.ts) | `foto`, `paquete`, `reconstruir` | Define instantáneas, diferencias por campos y reconstrucción. |
+| [red/latencia.ts](../src/red/latencia.ts) | `visual`, `interpolar`, `compensacion` | Interpolación y cálculo del adelanto del disparo. |
+| [red/diagnostico.ts](../src/red/diagnostico.ts) | `diagnostico` | Panel F3 y muestreo de FPS, cola y latencia. |
 
 ## Dibujo y sonido
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
-| [vista/resumen.js](../src/vista/resumen.js) | `dibujarResumen` | Tabla, clasificación y botón de avance. |
-| [vista/pista.js](../src/vista/pista.js) | `pistaPatines`, `baliza` | Pista, patines y luces policiales. |
-| [vista/intermedios.js](../src/vista/intermedios.js) | `pintarMini` | Representación de los tres minijuegos. |
-| [vista/explosiones.js](../src/vista/explosiones.js) | `dibujarExplosiones` | Partículas de derrota de jefes. |
-| [vista/disfraces.js](../src/vista/disfraces.js) | `vestir` | Dibuja accesorios sobre el personaje. |
-| [vista/corazones.js](../src/vista/corazones.js) | `dibujarCorazones` | Indicadores de vida y animación al caducar. |
-| [vista/animacion.js](../src/vista/animacion.js) | `faseResumen` | Curvas del conteo y opción de movimiento reducido. |
-| [vista/lienzo.js](../src/vista/lienzo.js) | `texto`, `barra`, `oval` | Primitivas Canvas y estilo común. |
-| [vista/escena.js](../src/vista/escena.js) | `pintar`, `pintarPersonajes`, `pintarMira` | Compone fondo, ventiladores, personajes, nubes y puntero. |
-| [vista/actores.js](../src/vista/actores.js) | `personaje`, `avatar`, `dibujarJefe` | Poses, disfraces, nombres y representación de jefes. |
-| [vista/entorno.js](../src/vista/entorno.js) | `sueloNuevo`, `efectosMundo`, `ondasNado` | Decorado, agua, viento, fauna y peligros climáticos. |
-| [vista/avisos.js](../src/vista/avisos.js) | `bocadillo`, `destellar`, `velo` | Alertas de peligro, destellos, frases y puerta del jefe. |
-| [vista/objetos.js](../src/vista/objetos.js) | `dibujarComidas`, `indicadorPoder`, `avisosExtra` | Objetos interactivos, símbolos de poderes y efectos de aventura. |
-| [vista/marcador.js](../src/vista/marcador.js) | `panel`, `final`, `bienvenida` | Puntuación, fase final y anuncio de incorporaciones. |
-| [audio/tono.js](../src/audio/tono.js) | `tono` | Primitiva de síntesis compartida por música y efectos. |
-| [audio/premios.js](../src/audio/premios.js) | `victoriaJefe`, `sonidoComida`, `avisoRescate` | Sonidos de recompensas y rescate. |
-| [audio/voces.js](../src/audio/voces.js) | `precargarVoces`, `reaccion`, `cancelarVoz` | Bocadillos, frases locales y respaldo de la síntesis del navegador. |
-| [audio/efectos.js](../src/audio/efectos.js) | `activar`, `sonido`, `actualizarSirena`, `vigilarAudio` | Grabaciones, síntesis, voces, ambiente y recuperación del audio. |
-| [audio/musica.js](../src/audio/musica.js) | `musica`, `persecucion`, `pararMusica` | Programa notas, música por escenario y tensión del jefe. |
+| [vista/resumen.ts](../src/vista/resumen.ts) | `dibujarResumen` | Tabla, clasificación y botón de avance. |
+| [vista/pista.ts](../src/vista/pista.ts) | `pistaPatines`, `baliza` | Pista, patines y luces policiales. |
+| [vista/intermedios.ts](../src/vista/intermedios.ts) | `pintarMini` | Representación de los tres minijuegos. |
+| [vista/explosiones.ts](../src/vista/explosiones.ts) | `dibujarExplosiones` | Partículas de derrota de jefes. |
+| [vista/disfraces.ts](../src/vista/disfraces.ts) | `vestir` | Dibuja accesorios sobre el personaje. |
+| [vista/corazones.ts](../src/vista/corazones.ts) | `dibujarCorazones` | Indicadores de vida y animación al caducar. |
+| [vista/animacion.ts](../src/vista/animacion.ts) | `faseResumen` | Curvas del conteo y opción de movimiento reducido. |
+| [vista/lienzo.ts](../src/vista/lienzo.ts) | `texto`, `barra`, `oval` | Primitivas Canvas y estilo común. |
+| [vista/escena.ts](../src/vista/escena.ts) | `pintar`, `pintarPersonajes`, `pintarMira` | Compone fondo, ventiladores, personajes, nubes y puntero. |
+| [vista/actores.ts](../src/vista/actores.ts) | `personaje`, `avatar`, `dibujarJefe` | Poses, disfraces, nombres y representación de jefes. |
+| [vista/entorno.ts](../src/vista/entorno.ts) | `sueloNuevo`, `efectosMundo`, `ondasNado` | Decorado, agua, viento, fauna y peligros climáticos. |
+| [vista/avisos.ts](../src/vista/avisos.ts) | `bocadillo`, `destellar`, `velo` | Alertas de peligro, destellos, frases y puerta del jefe. |
+| [vista/objetos.ts](../src/vista/objetos.ts) | `dibujarComidas`, `indicadorPoder`, `avisosExtra` | Objetos interactivos, símbolos de poderes y efectos de aventura. |
+| [vista/marcador.ts](../src/vista/marcador.ts) | `panel`, `final`, `bienvenida` | Puntuación, fase final y anuncio de incorporaciones. |
+| [audio/tono.ts](../src/audio/tono.ts) | `tono` | Primitiva de síntesis compartida por música y efectos. |
+| [audio/premios.ts](../src/audio/premios.ts) | `victoriaJefe`, `sonidoComida`, `avisoRescate` | Sonidos de recompensas y rescate. |
+| [audio/voces.ts](../src/audio/voces.ts) | `precargarVoces`, `reaccion`, `cancelarVoz` | Bocadillos, frases locales y respaldo de la síntesis del navegador. |
+| [audio/efectos.ts](../src/audio/efectos.ts) | `activar`, `sonido`, `actualizarSirena`, `vigilarAudio` | Grabaciones, síntesis, voces, ambiente y recuperación del audio. |
+| [audio/musica.ts](../src/audio/musica.ts) | `musica`, `persecucion`, `pararMusica` | Programa notas, música por escenario y tensión del jefe. |
 
 ## Generador en C#
 

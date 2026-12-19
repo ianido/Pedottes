@@ -3,7 +3,7 @@ import { validar, ejemplo } from '../herramientas/planos.ts';
 import { jugar } from './campana.js';
 import { writeFile } from 'node:fs/promises';
 import { readFile } from 'node:fs/promises';
-import { foto } from '../src/red/mensajes.js';
+import { foto } from '../src/red/mensajes.ts';
 import assert from 'node:assert/strict';
 
 function verificar(cinta) {
@@ -40,6 +40,11 @@ if (archivo === '--campana') {
   aislado.piezas.at(-1).x = 1430;
   assert.throws(() => validar(aislado), /ruta/);
   const partida = simular(caso);
+  const climaEditor = partida.s.terreno.clima;
+  const climaParque = simular({ ...caso, plano: undefined }).s.terreno.clima;
+  assert.deepEqual(Object.keys(climaEditor).sort(), Object.keys(climaParque).sort());
+  assert.notEqual(climaEditor.volando, climaParque.volando);
+  assert.notEqual(climaEditor.quitados, climaParque.quitados);
   for (const tipo of [
     'jefe',
     'policia',

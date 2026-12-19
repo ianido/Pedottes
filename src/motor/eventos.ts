@@ -1,5 +1,5 @@
 // Cada sesión entrega notificaciones en orden. La física no espera a la interfaz.
-type Actor = { tipo: number; idEntidad?: number };
+type Actor = import('./entidades.ts').Vecino;
 export interface Notificaciones {
   salaIniciada: [];
   limpiarEntrada: [];

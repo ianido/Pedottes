@@ -1,12 +1,12 @@
 import { selector, secuencia, accion } from '../motor/arbol.ts';
 import type { SesionJuego } from '../motor/sesion.ts';
-import { distancia } from '../mundo/colisiones.js';
+import { distancia } from '../mundo/colisiones.ts';
 import type { Vecino } from '../motor/entidades.ts';
 import { avanzarAtaque } from './comportamientos.ts';
-import { rival, perseguir } from './jefes.js';
-import { objetivoPolicia } from '../mundo/patinodromo.js';
+import { rival, perseguir } from './jefes.ts';
+import { objetivoPolicia } from '../mundo/patinodromo.ts';
 import { masCercano } from './equipo.ts';
-import { apuntar, caminar } from './vecinos.js';
+import { apuntar, caminar } from './vecinos.ts';
 
 type Paso = { s: SesionJuego; v: Vecino; dt: number };
 const enJuego = ({ s }: Paso) => s.partida.modo === 'juego';

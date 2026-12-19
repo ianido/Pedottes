@@ -1,14 +1,15 @@
-import { ajustes } from '../src/base/parametros.js';
+import { ajustes } from '../src/base/parametros.ts';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { crearMesa } from './mesa.js';
 import { simularIntervalo } from '../src/motor/reloj.ts';
 import { codificar } from '../src/motor/comandos.ts';
-import { foto } from '../src/red/mensajes.js';
-import { medidas } from '../src/red/medidas.js';
+import { foto, reconstruir } from '../src/red/mensajes.ts';
+import { esAlta, esMensaje } from '../src/red/protocolo.ts';
+import { medidas } from '../src/red/medidas.ts';
 import { CanalWebRTC } from '../src/red/webrtc.ts';
 import { EnlaceMemoria } from '../src/red/memoria.ts';
-import { compensacion } from '../src/red/latencia.js';
+import { compensacion } from '../src/red/latencia.ts';
 import { equipo } from '../src/juego/equipo.ts';
 
 // Mismo formato v11 incluso con clientes que no conocen el contrato nuevo.
@@ -78,6 +79,40 @@ simularIntervalo(anfitrion, 0.25);
 publicar();
 avanzarRed(500);
 const estado = foto(anfitrion);
+
+// Un cliente antiguo puede omitir la versión de sucesos. El JSON recibido no tiene tipos.
+const alta = { nombre: 'Azul', perfil: 1 };
+assert(esAlta(alta));
+assert(esMensaje({ entrada: alta }));
+assert(esMensaje({ numero: 2, estado }));
+assert(esMensaje({ numero: 2, delta: {}, filas: [] }));
+for (const dato of [
+  null,
+  [],
+  {},
+  { numero: '2', estado },
+  { numero: 2, delta: {} },
+  { entrada: { ...alta, perfil: 6 } },
+  { numero: 2, estado, sucesos: 'ruido' },
+]) {
+  assert(!esMensaje(dato));
+}
+for (const fila of [
+  ['jugadores', 10, {}],
+  ['otro', 0, {}],
+  ['nubes', 0, null],
+]) {
+  assert.equal(reconstruir(estado, { numero: 2, delta: {}, filas: [fila] }), null);
+}
+const puntos = estado.jugadores[0].tantos;
+const copiaModificada = reconstruir(estado, {
+  numero: 2,
+  delta: {},
+  filas: [['jugadores', 0, { tantos: puntos + 10 }]],
+});
+assert.equal(copiaModificada.jugadores[0].tantos, puntos + 10);
+assert.equal(estado.jugadores[0].tantos, puntos);
+console.log('OK altas, mensajes incompletos y reconstrucción sin mutar la base');
 for (const [i, c] of clientes.entries()) {
   const copia = c.sesion.enlace.baseRecibida;
   assert(c.entradas > 0 && c.completas >= 7 && c.deltas > 60);

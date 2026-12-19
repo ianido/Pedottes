@@ -5,7 +5,7 @@ import { componer } from '../src/motor/entidades.ts';
 import { velocidadPersecucion } from '../src/juego/comportamientos.ts';
 import { actividadLago } from '../src/funcionalidades/cocodrilos/comportamiento.ts';
 import reglas from '../src/funcionalidades/cocodrilos/configuracion.json';
-import { iniciar } from '../src/juego/salas.js';
+import { iniciar } from '../src/juego/salas.ts';
 const s = new SesionJuego({ azar: () => 0.42 });
 iniciar(s, 5);
 const actor = { componentes: componer('mascota', 'perroPolicia') };

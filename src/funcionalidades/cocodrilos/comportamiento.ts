@@ -2,9 +2,9 @@ import type { SesionJuego } from '../../motor/sesion.ts';
 import type { Jugador, Cocodrilo } from '../../motor/entidades.ts';
 import reglas from './configuracion.json';
 import { lagoActual, enLago } from '../../mundo/agua.ts';
-import { distancia } from '../../mundo/colisiones.js';
+import { distancia } from '../../mundo/colisiones.ts';
 import { equipo } from '../../juego/equipo.ts';
-import { tumbarJugador } from '../../juego/vidas.js';
+import { tumbarJugador } from '../../juego/vidas.ts';
 export function nuevoCoco(sesion: SesionJuego, p: Jugador): Cocodrilo {
   const lago = lagoActual(sesion);
   let sitio = { x: lago.x, y: lago.y };

@@ -3,9 +3,9 @@ import type { Jugador, Vecino, Posicion } from '../motor/entidades.ts';
 /** Identidad, aparición inicial y selección de participantes. */
 
 import { nivelActual } from '../motor/catalogo.ts';
-import { ajustes } from '../base/parametros.js';
+import { ajustes } from '../base/parametros.ts';
 import { tierra } from '../mundo/agua.ts';
-import { transitable, distancia } from '../mundo/colisiones.js';
+import { transitable, distancia } from '../mundo/colisiones.ts';
 
 const perfiles = ['Nico', 'Luna', 'Leo', 'Rosa', 'Policía'];
 const finalistas = [
@@ -118,3 +118,27 @@ const crearVecinos = (sesion: SesionJuego, lista: number[][]): Vecino[] =>
   }));
 
 export { policia, perfiles, equipo, jefes, crearVecinos, finalistas };
+
+/** Las variantes de jefe comparten la parte móvil sin consumir números aleatorios. */
+export function crearJefe(
+  datos: Pick<Vecino, 'x' | 'y' | 'dir' | 'entrada' | 'alerta' | 'brillo'> & Partial<Vecino>,
+): Vecino {
+  return {
+    tipo: 6,
+    jefe: true,
+    d: 0,
+    pasos: [],
+    recalcular: 0,
+    rumbo: 0,
+    cambio: 0,
+    caza: false,
+    enojo: false,
+    objetivo: null,
+    mordida: 0,
+    toques: 0,
+    aviso: 0,
+    pelea: 0,
+    mira: 0,
+    ...datos,
+  };
+}

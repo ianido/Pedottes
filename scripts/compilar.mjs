@@ -13,7 +13,7 @@ const web = process.argv.includes('--web');
 const destino = web ? 'publicacion/web' : '.';
 const cargar = web ? 'file' : 'dataurl';
 const resultado = await build({
-  entryPoints: { juego: 'src/principal.js', estilos: 'src/estilos/juego.css' },
+  entryPoints: { juego: 'src/principal.ts', estilos: 'src/estilos/juego.css' },
   outdir: 'assets',
   publicPath: web ? './assets' : '',
   bundle: true,

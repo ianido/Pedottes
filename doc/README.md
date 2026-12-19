@@ -1,6 +1,6 @@
 # Atlas de Pedottes
 
-**Versión 3.0.0** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
+**Versión 3.1.0** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
 
 **[Segundo plan · fases 9 a 18](../plans/evolucion-del-motor.md)** · [Arquitectura del motor](14-evolucion.md) · [Editor y laboratorio](15-laboratorio.md)
 
@@ -33,7 +33,7 @@ flowchart TD
 | ¿Qué se rompería si crecemos? | [10 · Escalabilidad](10-escalabilidad.md) | Límites actuales, medición y evolución propuesta |
 | ¿Cómo añado comandos, poderes o niveles? | [12 · Extensiones](12-extensiones.md) | Estados compatibles, catálogos y un ejemplo ejecutable |
 | ¿Cómo ejecuto la campaña sin navegador? | [11 · Motor](11-motor.md) | Sesiones, eventos y pruebas de aislamiento |
-| ¿Cómo agrego una conducta o un efecto? | [14 · Evolución](14-evolucion.md) | Entidades, modalidades, sucesos y migración a TypeScript |
+| ¿Cómo agrego una conducta o un efecto? | [14 · Evolución](14-evolucion.md) | Entidades, modalidades, sucesos y contratos TypeScript |
 | ¿Cómo edito una sala o reproduzco una partida? | [15 · Laboratorio](15-laboratorio.md) | Escenarios, simulador y grabaciones |
 
 **Lectura de los dibujos.** GitHub muestra los bloques Mermaid en la vista de Markdown. Las flechas de los mapas indican flujo de información o ejecución según el título. Los diagramas de estados usan nombres del código. Los enlaces a archivos siguen la rama que estás leyendo. El plan enlaza con la revisión anterior al cambio.

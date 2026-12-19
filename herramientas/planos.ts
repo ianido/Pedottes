@@ -1,9 +1,11 @@
+import { crearClima } from '../src/mundo/escenarios.ts';
+import type { Mundo } from '../src/motor/estado.ts';
 import type { Posicion, Vecino } from '../src/motor/entidades.ts';
 import type { SesionJuego } from '../src/motor/sesion.ts';
 import { crearVecinos, equipo } from '../src/juego/equipo.ts';
-import { colocar } from '../src/mundo/ventiladores.js';
-import { nuevaAventura } from '../src/juego/eventos.js';
-import { girarViento } from '../src/mundo/clima.js';
+import { colocar } from '../src/mundo/ventiladores.ts';
+import { nuevaAventura } from '../src/juego/eventos.ts';
+import { girarViento } from '../src/mundo/clima.ts';
 
 export const medidas = {
   arbol: [62, 58],
@@ -126,7 +128,7 @@ export function instalar(s: SesionJuego, plano: Plano) {
   validar(plano);
   const piezas = plano.piezas;
   const agua = piezas.find((p) => p.tipo === 'lago');
-  const mundo = {
+  const mundo: Mundo = {
     tema: 'taller',
     nombre: 'MI ESCENARIO',
     aire: plano.exterior,
@@ -140,18 +142,8 @@ export function instalar(s: SesionJuego, plano: Plano) {
       return [p.x - w / 2, p.y - h / 2, w, h, p.tipo];
     }),
   };
-  Object.assign(s.terreno, {
-    mundo,
-    clima: {
-      reloj: 0,
-      proximo: 7,
-      proximoGiro: 10,
-      ciclo: 0,
-      volando: [],
-      quitados: [],
-      crecida: 0,
-    },
-  });
+  s.terreno.mundo = mundo;
+  s.terreno.clima = crearClima();
   if (mundo.aire) girarViento(s);
   colocar(s, []);
   const inicio = piezas.find((p) => p.tipo === 'inicio')!;
@@ -171,5 +163,5 @@ export function instalar(s: SesionJuego, plano: Plano) {
   nuevaAventura(s);
 }
 export function jugadores(s: SesionJuego) {
-  return equipo(s) as import('../src/motor/entidades.ts').Jugador[];
+  return equipo(s);
 }

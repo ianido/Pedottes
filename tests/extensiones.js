@@ -5,10 +5,10 @@ import { simularIntervalo } from '../src/motor/reloj.ts';
 import { estadoJugador, admiteTransicion } from '../src/motor/estados.ts';
 import { codificar, decodificar } from '../src/motor/comandos.ts';
 import { ejecutarComando, orden } from '../src/juego/ordenes.ts';
-import { iniciar, premiar, meta } from '../src/juego/salas.js';
-import { abrirReto, solucion } from '../src/juego/retos.js';
-import { tumbarJugador } from '../src/juego/vidas.js';
-import { recogerComida, soltarComida } from '../src/juego/botines.js';
+import { iniciar, premiar, meta } from '../src/juego/salas.ts';
+import { abrirReto, solucion } from '../src/juego/retos.ts';
+import { tumbarJugador } from '../src/juego/vidas.ts';
+import { recogerComida, soltarComida } from '../src/juego/botines.ts';
 import { admitir } from '../src/juego/participantes.ts';
 
 function escenario() {

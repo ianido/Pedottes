@@ -6,7 +6,7 @@ import {
   EstadoControlesLocales,
   EstadoPremios,
 } from './estado.ts';
-import { BuscadorRutas } from '../mundo/rutas.js';
+import { BuscadorRutas } from '../mundo/rutas.ts';
 import { catalogoBase, type Catalogo } from './catalogo.ts';
 import { Eventos } from './eventos.ts';
 

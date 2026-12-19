@@ -74,4 +74,6 @@ sequenceDiagram
 
 El [grabador](../src/motor/repeticion.ts) anota el paso de cada entrada, incluidas altas, bajas e intervenciones. El reloj de preguntas también avanza en tiempo simulado. Las marcas verifican la foto de red redondeada y la configuración del motor. Las pruebas comparan además la foto final completa. Con cambios de reglas o diferencias de cálculo entre motores JavaScript puede haber divergencias. El formato admite hasta una hora por cinta y el importador visual acepta archivos de hasta 32 MB.
 
+La versión 3.1.0 comprueba la versión exacta del motor. Para revisar una cinta 3.0.0 usa el laboratorio de esa versión. Para generar una campaña nueva ejecuta `npm run grabar:campana`.
+
 Las grabaciones son locales y usan nombres de prueba. Las partidas públicas de las familias no se graban. Los controles de desarrollo están en [principal.ts](../herramientas/principal.ts), la simulación en [simulador.ts](../herramientas/simulador.ts), el editor y las validaciones en [planos.ts](../herramientas/planos.ts), y el dibujo en [vista.ts](../herramientas/vista.ts).

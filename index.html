@@ -1980,7 +1980,7 @@ body.tactil {
     }
   ];
 
-  // src/base/parametros.js
+  // src/base/parametros.ts
   var { balance, participantes, combate, clima, puntuacion } = juego_default2;
   var datos = {
     ...juego_default,
@@ -2137,7 +2137,7 @@ body.tactil {
   var enLago = (sesion2, p) => !!sesion2.terreno.mundo?.agua && sesion2.partida.modo !== "mini" && dentroAgua(sesion2, p.x, p.y);
   var tierra = (sesion2, x, y) => !sesion2.terreno.mundo?.agua || !dentroAgua(sesion2, x, y, 42);
 
-  // src/mundo/colisiones.js
+  // src/mundo/colisiones.ts
   var rumbos = [
     [1, 0],
     [0, 1],
@@ -2158,7 +2158,7 @@ body.tactil {
   }
   var separacion = 43.2;
   function invade(q, p, x, y, objetivo) {
-    return q !== p && q !== objetivo && !q.reto && (x - q.x) ** 2 + (y - q.y) ** 2 < separacion ** 2;
+    return q !== p && q !== objetivo && !("reto" in q && q.reto) && (x - q.x) ** 2 + (y - q.y) ** 2 < separacion ** 2;
   }
   function bloqueador(sesion2, p, x, y, objetivo) {
     const primero = sesion2.partida.heroe;
@@ -2331,6 +2331,26 @@ body.tactil {
     aviso: 0,
     brillo: -10
   }));
+  function crearJefe(datos3) {
+    return {
+      tipo: 6,
+      jefe: true,
+      d: 0,
+      pasos: [],
+      recalcular: 0,
+      rumbo: 0,
+      cambio: 0,
+      caza: false,
+      enojo: false,
+      objetivo: null,
+      mordida: 0,
+      toques: 0,
+      aviso: 0,
+      pelea: 0,
+      mira: 0,
+      ...datos3
+    };
+  }
 
   // src/juego/estadisticas.ts
   var nuevaFicha = () => ({
@@ -2341,7 +2361,10 @@ body.tactil {
     perros: 0,
     capturas: 0,
     puntos: 0,
-    bono: 0
+    bono: 0,
+    preguntas: 0,
+    rescates: 0,
+    viento: false
   });
   var precision = (f) => f.tiros ? 100 * f.aciertos / f.tiros : 0;
   function bonificacion(f) {
@@ -2370,7 +2393,18 @@ body.tactil {
       traje: 0,
       ficha: nuevaFicha(),
       poder: null,
-      espera: 0
+      espera: 0,
+      tantosMini: 0,
+      wc: 0,
+      carga: 0,
+      cofreListo: false,
+      curso: "cuentas",
+      superFin: 0,
+      intocableDesde: 0,
+      mision: 0,
+      hecha: false,
+      racha: 0,
+      aciertoPrevio: 0
     };
   }
   var EstadoPartida = class {
@@ -2386,7 +2420,7 @@ body.tactil {
     restante = 0;
     baseSala = 0;
     inicioResumen = 0;
-    aventura = {};
+    aventura = { proximo: Infinity, abuela: Infinity, fin: 0 };
     heroe = crearJugador(1, "", 0);
     perfil = 0;
     jugador = "";
@@ -2401,7 +2435,7 @@ body.tactil {
     itinerario = [];
     fondoFeria = null;
     decorado = null;
-    fondoLago = void 0;
+    fondoLago;
     proximaAgua = 0;
     sonabaAgua = false;
   };
@@ -2419,9 +2453,9 @@ body.tactil {
     proximoHipo = Infinity;
     turno = 0;
     ola = 0;
-    proximaPatrulla = void 0;
-    proximoTiro = void 0;
-    proximaPelea = void 0;
+    proximaPatrulla = Infinity;
+    proximoTiro = Infinity;
+    proximaPelea = Infinity;
   };
   var EstadoEnlace = class {
     codigo = "";
@@ -2481,7 +2515,7 @@ body.tactil {
     return estado === "activo" || estado === "bano" && tipo === "interactuar";
   }
 
-  // src/juego/vestuario.js
+  // src/juego/vestuario.ts
   var trajes = [
     "Sin disfraz",
     "Dinosaurio",
@@ -2557,7 +2591,7 @@ body.tactil {
     );
   }
 
-  // src/juego/retos.js
+  // src/juego/retos.ts
   function operacion(sesion2) {
     const min = sesion2.azar() < 0.5 ? 10 : 100;
     const numero = () => min + Math.floor(sesion2.azar() * 9 * min);
@@ -2640,7 +2674,7 @@ body.tactil {
     if (!q) {
       return false;
     }
-    const real = (sesion2.limitesReto.get(q) - sesion2.ahora()) / 1e3;
+    const real = ((sesion2.limitesReto.get(q) ?? Infinity) - sesion2.ahora()) / 1e3;
     if (real < q.vence - sesion2.partida.tiempo - 0.1) {
       q.vence = sesion2.partida.tiempo + real;
     }
@@ -2651,7 +2685,7 @@ body.tactil {
     return true;
   }
   function resolver(sesion2, jugador, respuesta) {
-    if (sesion2.partida.modo !== "juego" || !revisarReto(sesion2, jugador) || respuesta !== solucion(jugador.reto)) {
+    if (sesion2.partida.modo !== "juego" || !revisarReto(sesion2, jugador) || !jugador.reto || respuesta !== solucion(jugador.reto)) {
       return false;
     }
     cerrarReto(sesion2, jugador, true);
@@ -2680,16 +2714,16 @@ body.tactil {
     if (jugador.curso === "cuentas" || !jugador.curso || sesion2.azar() < 0.25) {
       return operacion(sesion2);
     }
-    const [titulo, ...resto] = elegir(sesion2, temas[Number(jugador.curso === "reto")]);
+    const [titulo, a, b, c, correcta] = elegir(sesion2, temas[Number(jugador.curso === "reto")]);
     return {
       titulo,
-      correcta: resto.pop(),
-      opciones: resto
+      correcta,
+      opciones: [a, b, c]
     };
   }
   var solucion = (q) => q.correcta ?? (q.suma ? q.a + q.b : q.a - q.b);
 
-  // src/mundo/planos.js
+  // src/mundo/planos.ts
   var parque = [
     [190, 240, 225, 72],
     [575, 416, 380, 86],
@@ -2710,7 +2744,7 @@ body.tactil {
     [1030, 740, 120, 80]
   ];
 
-  // src/juego/actividad.js
+  // src/juego/actividad.ts
   var eventos = [
     "Apag\xF3n",
     "Ventiladores a tope",
@@ -2721,9 +2755,9 @@ body.tactil {
   ];
   var activo = (sesion2, i) => sesion2.partida.modo === "juego" && sesion2.partida.aventura.evento === i && sesion2.partida.tiempo < sesion2.partida.aventura.fin;
 
-  // src/mundo/ventiladores.js
+  // src/mundo/ventiladores.ts
   function colocar(sesion2, sitios) {
-    sesion2.terreno.muebles = sesion2.terreno.mundo ? sesion2.terreno.mundo.objetos.map((a) => a.slice(0, 4)) : nivelActual(sesion2).plano === 4 ? parque.map((rectangulo) => rectangulo.slice()) : nivelActual(sesion2).plano === 3 ? feria.map((rectangulo) => rectangulo.slice()) : [datos.muebles, datos.Arcade, datos.Taller][nivelActual(sesion2).plano].map(
+    sesion2.terreno.muebles = sesion2.terreno.mundo ? sesion2.terreno.mundo.objetos.map(([x, y, w, h]) => [x, y, w, h]) : nivelActual(sesion2).plano === 4 ? parque.map((rectangulo) => rectangulo.slice()) : nivelActual(sesion2).plano === 3 ? feria.map((rectangulo) => rectangulo.slice()) : [datos.muebles, datos.Arcade, datos.Taller][nivelActual(sesion2).plano ?? 0].map(
       ([x, y, w, h], i) => nivelActual(sesion2).plano === 2 && i === 0 ? [x, y, w, h] : [x + w * 0.05, y + h * 0.05, w * 0.9, h * 0.9]
     ).concat(ala.map((rectangulo) => rectangulo.slice()));
     sesion2.terreno.muebles.push([1380, 110, 150, 120]);
@@ -2756,7 +2790,7 @@ body.tactil {
       [395, 389, 1],
       [980, 620, -1],
       [1122, 389, -1]
-    ] : datos.Sitios[nivelActual(sesion2).plano];
+    ] : datos.Sitios[nivelActual(sesion2).plano ?? 0];
     const primero = opciones2[Math.floor(sesion2.azar() * opciones2.length)];
     const otros = opciones2.filter((a) => Math.hypot(a[0] - primero[0], a[1] - primero[1]) >= 290);
     const sitios = [primero];
@@ -2770,7 +2804,7 @@ body.tactil {
   }
   var cerca = (sesion2, p, f = cercano(sesion2, p)) => !!f && distancia(p, f) <= 78;
   function tocar(sesion2, p, fan = cercano(sesion2, p)) {
-    if (activo(sesion2, 1) || p.reto || p.d || !cerca(sesion2, p, fan)) {
+    if (!fan || activo(sesion2, 1) || "reto" in p && p.reto || p.d || !cerca(sesion2, p, fan)) {
       return;
     }
     fan.activo = !fan.activo;
@@ -2818,7 +2852,7 @@ body.tactil {
     return s.partida.competitivo ? competitivo : s.enlace.codigo ? cooperativo : individual;
   }
 
-  // src/juego/transiciones.js
+  // src/juego/transiciones.ts
   function iniciarCierre(sesion2, fin) {
     if (sesion2.partida.modo !== "puerta" && sesion2.partida.modo !== "juego") {
       return false;
@@ -2837,7 +2871,7 @@ body.tactil {
     return true;
   }
 
-  // src/juego/vidas.js
+  // src/juego/vidas.ts
   function tumbarJugador(sesion2, jugador, duracion = datos.CaidaNino, causante = null) {
     if (!admiteTransicion(jugador, "caido") || jugador.escudo || sesion2.partida.modo !== "juego") {
       return;
@@ -2874,7 +2908,7 @@ body.tactil {
       sesion2.riesgos.patin = null;
     }
   }
-  function lugarLejano(sesion2, p) {
+  function lugarLejano(sesion2, p = null) {
     const lugares = [];
     for (let y2 = 165; y2 < 860; y2 += 65) {
       for (let x2 = 90; x2 < 1490; x2 += 65) {
@@ -3034,7 +3068,7 @@ body.tactil {
     }
   }
 
-  // src/mundo/rutas.js
+  // src/mundo/rutas.ts
   var PASO = 16;
   var COLUMNAS = 100;
   var FILAS = 64;
@@ -3044,8 +3078,8 @@ body.tactil {
   var BuscadorRutas = class {
     #cola = new Uint16Array(COLUMNAS * FILAS);
     #padres = new Int16Array(COLUMNAS * FILAS);
-    #origenX;
-    #origenY;
+    #origenX = 0;
+    #origenY = 0;
     #x(celda) {
       return this.#origenX + celda % COLUMNAS * PASO;
     }
@@ -3098,7 +3132,7 @@ body.tactil {
     return destino ? sesion2.buscador.buscar(sesion2, personaje2, destino, radio) : [];
   }
 
-  // src/juego/vecinos.js
+  // src/juego/vecinos.ts
   function visitar(sesion2, p, fan = cercano(sesion2, p)) {
     if (!fan || activo(sesion2, 1)) {
       return;
@@ -3125,7 +3159,7 @@ body.tactil {
     }
     const s = (vecino.tipo >= 3 ? 99 : 74) * dt;
     const fan = sesion2.terreno.ventiladores.find((f) => f.visitante?.p === vecino);
-    if (fan) {
+    if (fan?.visitante) {
       const camino = fan.visitante.camino;
       const a2 = camino.at(-1);
       if (!a2) {
@@ -3209,7 +3243,7 @@ body.tactil {
     p.recalcular = 0;
   }
 
-  // src/juego/eventos.js
+  // src/juego/eventos.ts
   var tareas = [
     "3 personas",
     "2 mascotas",
@@ -3225,8 +3259,8 @@ body.tactil {
       opciones2.push(5);
     }
     Object.assign(jugador, {
-      curso: ["mixto", "reto"].includes(o.curso) ? o.curso : "cuentas",
-      traje: Number.isInteger(o.traje) && trajes[o.traje] ? o.traje : 0,
+      curso: o.curso && ["mixto", "reto"].includes(o.curso) ? o.curso : "cuentas",
+      traje: o.traje !== void 0 && Number.isInteger(o.traje) && trajes[o.traje] ? o.traje : 0,
       mision: elegir(sesion2, opciones2),
       carga: 0,
       wc: 0,
@@ -3262,6 +3296,7 @@ body.tactil {
     sesion2.partida.aventura = {
       wc,
       cofre: sitio(wc),
+      fin: 0,
       fiestero: sesion2.entrada.fiesta(),
       proximo: sesion2.partida.tiempo + 25 + sesion2.azar() * 15,
       abuela: sesion2.partida.tiempo + 5
@@ -3306,7 +3341,7 @@ body.tactil {
       return tocar(sesion2, p);
     }
     const cercaDe = (q) => q && distancia(q, p) < 75 && visible(sesion2, p, q);
-    if (cercaDe(sesion2.partida.aventura.wc)) {
+    if (sesion2.partida.aventura.wc && cercaDe(sesion2.partida.aventura.wc)) {
       const dentro = equipo(sesion2).find((q) => q.wc);
       if (dentro) {
         sesion2.partida.aventura.golpe = sesion2.partida.tiempo + 0.7;
@@ -3328,7 +3363,7 @@ body.tactil {
       if (p === sesion2.partida.heroe) {
         sesion2.riesgos.patin = null;
       }
-    } else if (!p.cofreListo && cercaDe(sesion2.partida.aventura.cofre)) {
+    } else if (!p.cofreListo && sesion2.partida.aventura.cofre && cercaDe(sesion2.partida.aventura.cofre)) {
       abrirReto(sesion2, p, true);
     } else {
       tocar(sesion2, p);
@@ -3446,6 +3481,9 @@ body.tactil {
           y: p.y,
           autor: p.numero,
           radio: 0,
+          u: 0,
+          v: 0,
+          viento: 0,
           poder: "refresco",
           legendario: true,
           vida: 0.85
@@ -3459,7 +3497,7 @@ body.tactil {
       }
     }
     if (hayPeligro(sesion2, "abuela") && sesion2.partida.tiempo >= sesion2.partida.aventura.abuela && !sesion2.riesgos.jefe) {
-      const a = {
+      const a = crearJefe({
         tipo: 6,
         jefe: true,
         abuela: true,
@@ -3473,7 +3511,7 @@ body.tactil {
         proxima: sesion2.partida.tiempo + 3,
         x: 1150,
         y: 800
-      };
+      });
       if (!transitable(sesion2, a, a.x, a.y)) {
         posicion(sesion2, a);
       }
@@ -3502,7 +3540,7 @@ body.tactil {
         continue;
       }
       const v = p.mov;
-      if (!v || !v.resto || !Math.hypot(v.u, v.v) || sesion2.partida.tiempo - p.orden > juego_default2.red.caducidadMovimientoMs / 1e3)
+      if (!v || !v.resto || !Math.hypot(v.u, v.v) || sesion2.partida.tiempo - (p.orden ?? -Infinity) > juego_default2.red.caducidadMovimientoMs / 1e3)
         continue;
       p.patin = {
         u: v.u,
@@ -3622,7 +3660,7 @@ body.tactil {
   // recursos/figura-6-suelo.png
   var figura_6_suelo_default = "data:image/png;base64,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";
 
-  // src/base/recursos.js
+  // src/base/recursos.ts
   var datos2 = {
     ...datos,
     sonidos: [Fart_default, Burp_default].map((url) => url.replace("data:audio/wave;", "data:audio/wav;")),
@@ -3639,7 +3677,7 @@ body.tactil {
   };
   var { Paso: Paso2, Caida: Caida2, Recarga: Recarga2, Duracion: Duracion2, Premio: Premio2, inicio: inicio2, Viento: Viento2 } = datos;
 
-  // src/base/pantalla.js
+  // src/base/pantalla.ts
   var canvas = document.querySelector("canvas");
   var g = canvas.getContext("2d");
   function imagen(src) {
@@ -3649,21 +3687,26 @@ body.tactil {
   }
   var fondos = datos2.fondos.map(imagen);
   var figuras = datos2.figuras.map((f) => f.map(imagen));
-  var botonSalir = document.querySelector("#salir");
-  var dialogoSalida = document.querySelector("#salida");
-  var elemento = (id) => document.querySelector("#" + id);
-  var portada = document.querySelector("#inicio");
-  var campo = document.querySelector("#nombre");
-  var avisoNombre = document.querySelector("#aviso");
+  function elemento(id) {
+    return document.querySelector("#" + id);
+  }
+  var botonSalir = elemento("salir");
+  var dialogoSalida = elemento("salida");
+  var portada = elemento("inicio");
+  var campo = elemento("nombre");
+  var avisoNombre = elemento("aviso");
   var formulario = document.querySelector("form");
   var manual = elemento("manual");
   var mandos = elemento("mandos");
   var tactil = !!mandos && (window.navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches);
 
-  // src/entrada/palancas.js
+  // src/entrada/palancas.ts
   var palanca = (id) => ({
     el: elemento(id),
     dedo: null,
+    x: 0,
+    y: 0,
+    radio: 0,
     u: 0,
     v: 0
   });
@@ -3762,11 +3805,11 @@ body.tactil {
     }
   };
 
-  // src/base/estado.js
+  // src/base/estado.ts
   var EstadoSonidoLocal = class {
     mudo = false;
-    contexto = void 0;
-    bus = void 0;
+    contexto;
+    bus;
     ultimoPedo = -1;
     ultimaVoz = -5;
     fraseActiva = null;
@@ -3792,7 +3835,7 @@ body.tactil {
     ultimoDestello = -10;
   };
 
-  // src/interfaz/sesion.js
+  // src/interfaz/sesion.ts
   var teclas = /* @__PURE__ */ new Set();
   var sesion = new SesionJuego();
   var {
@@ -3810,7 +3853,7 @@ body.tactil {
   var sonidoLocal = new EstadoSonidoLocal();
   var interfazLocal = new EstadoInterfazLocal();
 
-  // src/vista/lienzo.js
+  // src/vista/lienzo.ts
   var tinta = "#322442";
   function circulo(x, y, r, c, b = 0) {
     g.beginPath();
@@ -3830,10 +3873,10 @@ body.tactil {
     if (b) {
       g.strokeStyle = tinta;
       g.lineWidth = b;
-      g.strokeText(s, x, y);
+      g.strokeText(String(s), x, y);
     }
     g.fillStyle = c;
-    g.fillText(s, x, y);
+    g.fillText(String(s), x, y);
   }
   function etiqueta(s, x, y, w, color) {
     g.fillStyle = tinta;
@@ -3860,7 +3903,7 @@ body.tactil {
     }
   }
 
-  // src/juego/botines.js
+  // src/juego/botines.ts
   var { menu, habilidades: comidas } = catalogoBase;
   var poderDe = (sesion2, p) => vigente(p.poder, sesion2.partida.tiempo)?.tipo ?? null;
   var recargaDe = (sesion2, p) => habilidad(sesion2, poderDe(sesion2, p))?.segundosRecarga ?? Recarga;
@@ -3951,9 +3994,9 @@ body.tactil {
     sesion2.eventos.emitir("jefeDerrotado", e);
   }
 
-  // src/audio/tono.js
+  // src/audio/tono.ts
   function tono(frecuencias, tipo, volumen, duracion, retraso = 0, destino = sonidoLocal.bus) {
-    if (sonidoLocal.mudo || !sonidoLocal.bus) {
+    if (sonidoLocal.mudo || !sonidoLocal.bus || !sonidoLocal.contexto || !destino) {
       return;
     }
     const o = sonidoLocal.contexto.createOscillator();
@@ -3969,7 +4012,7 @@ body.tactil {
     o.stop(a + duracion + 0.01);
   }
 
-  // src/audio/musica.js
+  // src/audio/musica.ts
   var mayor = [0, 2, 4, 5, 7, 9, 11];
   var menor = [0, 2, 3, 5, 7, 8, 10];
   var canciones = [
@@ -4132,7 +4175,7 @@ body.tactil {
   ];
   [119, 128, 114, 134, 142].forEach((bpm, i) => {
     const base = canciones[i];
-    const frases2 = base.frases.map((f, j) => base.frases[(j * 5 + i + 1) % 16]);
+    const frases2 = base.frases.map((_, j) => base.frases[(j * 5 + i + 1) % 16]);
     canciones.push({
       ...base,
       bpm,
@@ -4199,7 +4242,7 @@ body.tactil {
       }
     }
     const ritmo = ["04", "036", "025", "046", "0", "035", "0246", "0346"][parte];
-    if (ritmo.includes(i)) {
+    if (ritmo.includes(String(i))) {
       const b = hz(acorde - 14 + (i === 4 || i === 5 ? 4 : 0));
       tocar2(b, "sine", 0.105, pulso * (suave ? 4 : 2.1), 1.05);
     }
@@ -4272,7 +4315,7 @@ body.tactil {
     return pulso;
   }
   function musica() {
-    if (sonidoLocal.mudo || !sonidoLocal.conMusica || !sonidoLocal.bus || partida.modo !== "juego") {
+    if (!sonidoLocal.contexto || sonidoLocal.mudo || !sonidoLocal.conMusica || !sonidoLocal.bus || partida.modo !== "juego") {
       if (sonidoLocal.pista) {
         pararMusica();
       }
@@ -4369,7 +4412,7 @@ body.tactil {
     ]
   };
 
-  // src/audio/voces.js
+  // src/audio/voces.ts
   var voz = window.speechSynthesis;
   var buffers = /* @__PURE__ */ new WeakMap();
   var reproduccion = null;
@@ -4406,7 +4449,8 @@ body.tactil {
   }
   function reproducirClip(texto2, i) {
     if (sonidoLocal.mudo || !sonidoLocal.bus || reproduccion) return;
-    const marca = voces_default2[texto2];
+    const marcasPorFrase = voces_default2;
+    const marca = marcasPorFrase[texto2];
     const carga = marca && precargarVoces();
     if (!carga) return balbuceo(i);
     const salida = sonidoLocal.bus;
@@ -4420,6 +4464,7 @@ body.tactil {
         return;
       }
       const contexto = sonidoLocal.contexto;
+      if (!contexto) return;
       const fuente = contexto.createBufferSource();
       solicitud.fuente = fuente;
       fuente.buffer = buffer;
@@ -4482,21 +4527,23 @@ body.tactil {
       pendiente = null;
       sonidoLocal.limiteVoz = performance.now() + 4200;
     };
-    frase.onend = () => {
+    const terminar = () => {
       if (sonidoLocal.fraseActiva !== frase) return;
       pendiente = null;
       sonidoLocal.fraseActiva = null;
     };
-    frase.onerror = () => {
+    const fallar = () => {
       if (sonidoLocal.fraseActiva !== frase) return;
       const recuperar = pendiente;
-      frase.onend();
+      terminar();
       recuperar?.();
     };
     try {
+      frase.onend = terminar;
+      frase.onerror = fallar;
       voz.speak(frase);
     } catch {
-      frase.onerror();
+      fallar();
     }
   }
   function balbuceo(i) {
@@ -4513,7 +4560,7 @@ body.tactil {
     tono([420, 210], "sine", 0.09, 0.19, 0.21);
   }
 
-  // src/audio/efectos.js
+  // src/audio/efectos.ts
   function desconectarAudio() {
     pararSirena();
     pararMusica();
@@ -4663,7 +4710,7 @@ body.tactil {
     }
     const salida = sonidoLocal.bus;
     clips[i].then((b) => {
-      if (sonidoLocal.mudo || sonidoLocal.bus !== salida) {
+      if (sonidoLocal.mudo || !sonidoLocal.contexto || sonidoLocal.bus !== salida) {
         return;
       }
       if (!b) {
@@ -4723,7 +4770,7 @@ body.tactil {
     tono([225, 305, 258, 129], "triangle", 0.09, 0.25, 0.05);
   }
   function aplausos() {
-    if (!sonidoLocal.bus || sonidoLocal.mudo) {
+    if (!sonidoLocal.contexto || !sonidoLocal.bus || sonidoLocal.mudo) {
       return;
     }
     [392, 494, 587, 784].forEach((f, i) => tono([f, f], "triangle", 0.25, 0.53, 0.13 * i));
@@ -4749,7 +4796,7 @@ body.tactil {
   var reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   function aguaSonora() {
     const nadando = enLago(sesion, partida.heroe) && !partida.heroe.d && !partida.heroe.reto && partida.modo === "juego";
-    if (!nadando || sonidoLocal.mudo || !sonidoLocal.bus) {
+    if (!nadando || !sonidoLocal.contexto || sonidoLocal.mudo || !sonidoLocal.bus) {
       terreno.sonabaAgua = false;
       return;
     }
@@ -4787,7 +4834,7 @@ body.tactil {
   }
   function actualizarSirena() {
     const objetivo = partida.modo === "juego" && riesgos.jefe?.agente && riesgos.jefe.busca;
-    if (!objetivo || !sonidoLocal.bus || sonidoLocal.mudo) {
+    if (!objetivo || !sonidoLocal.contexto || !sonidoLocal.bus || sonidoLocal.mudo) {
       if (sonidoLocal.canalSirena) {
         pararSirena();
       }
@@ -4831,7 +4878,7 @@ body.tactil {
     }
   }
 
-  // src/red/medidas.js
+  // src/red/medidas.ts
   var medidas = /* @__PURE__ */ new WeakMap();
   var codificador = new TextEncoder();
   var red = {
@@ -4850,13 +4897,14 @@ body.tactil {
   }
   function medir(canal, mensaje, ahora = performance.now()) {
     red.entrada += codificador.encode(JSON.stringify(mensaje)).length;
-    if (Number.isFinite(mensaje?.ping)) {
+    if (!mensaje || typeof mensaje !== "object") return false;
+    if ("ping" in mensaje && Number.isFinite(mensaje.ping)) {
       transmitir(canal, {
         pong: mensaje.ping
       });
       return true;
     }
-    if (Number.isFinite(mensaje?.pong)) {
+    if ("pong" in mensaje && Number.isFinite(mensaje.pong)) {
       const m = medidas.get(canal);
       if (m && m.enviado === mensaje.pong && m.pendiente) {
         const ms = ahora - m.enviado;
@@ -4889,7 +4937,7 @@ body.tactil {
     }
   }
 
-  // src/red/latencia.js
+  // src/red/latencia.ts
   var transiciones2 = /* @__PURE__ */ new WeakMap();
   var intervaloVisual = 55;
   function visual(personaje2, ahora = performance.now()) {
@@ -4904,7 +4952,7 @@ body.tactil {
     };
   }
   function interpolar(personaje2, anterior2, ms) {
-    if (!anterior2 || personaje2.tipo !== anterior2.tipo || personaje2.d || anterior2.d || personaje2.reto || anterior2.reto || personaje2.aparicion?.inicio !== anterior2.aparicion?.inicio || distancia(personaje2, anterior2) > 60) {
+    if (!anterior2 || ("tipo" in personaje2 ? personaje2.tipo : null) !== ("tipo" in anterior2 ? anterior2.tipo : null) || personaje2.d || anterior2.d || "reto" in personaje2 && personaje2.reto || "reto" in anterior2 && anterior2.reto || ("aparicion" in personaje2 ? personaje2.aparicion?.inicio : void 0) !== ("aparicion" in anterior2 ? anterior2.aparicion?.inicio : void 0) || distancia(personaje2, anterior2) > 60) {
       return;
     }
     const { x, y } = visual(anterior2, ms);
@@ -4918,7 +4966,7 @@ body.tactil {
     return Math.min(juego_default2.red.compensacionMaximaMs, (medidas.get(c)?.rtt || 0) / 2);
   }
 
-  // src/vista/objetos.js
+  // src/vista/objetos.ts
   function insignia(tipo, x, y, escala) {
     g.save();
     g.translate(x, y);
@@ -5001,7 +5049,7 @@ body.tactil {
     }
     for (const p of equipo(sesion)) {
       const tipo = poderDe(sesion, p);
-      if (!tipo) {
+      if (!tipo || !p.poder) {
         continue;
       }
       const pos = visual(p);
@@ -5012,6 +5060,7 @@ body.tactil {
   }
   function indicadorPoder() {
     const poder = partida.heroe.poder;
+    if (!poder) return;
     const tipo = poder.tipo;
     insignia(tipo, 1105, 956, 0.8);
     texto(
@@ -5034,7 +5083,7 @@ body.tactil {
     g.save();
     g.globalAlpha = Math.min(1, n.vida * 5);
     g.beginPath();
-    g.arc(n.x, n.y, n.radio, 0, 2 * Math.PI);
+    g.arc(n.x, n.y, n.radio ?? 0, 0, 2 * Math.PI);
     g.strokeStyle = "#ffcf3f";
     g.lineWidth = 7;
     g.stroke();
@@ -5044,7 +5093,7 @@ body.tactil {
     g.restore();
   }
   function dibujarAbuela(p) {
-    if (p.aerosol > partida.tiempo) {
+    if ((p.aerosol ?? 0) > partida.tiempo) {
       circulo(0, -14, 46, "#88eaffad", 3);
     }
     barra(-23, -7, 46, 32, "#69296f");
@@ -5080,7 +5129,7 @@ body.tactil {
     barra(w.x - 28, w.y - 29, 56, 59, "#55d3db");
     barra(w.x - 21, w.y - 21, 42, 44, "#fff3d4");
     texto("WC", w.x, w.y, 21, tinta);
-    if (!partida.heroe.cofreListo) {
+    if (c && !partida.heroe.cofreListo) {
       barra(c.x - 30, c.y - 22, 60, 46, tinta, 12);
       barra(c.x - 26, c.y - 18, 52, 38, "#c36642");
       barra(c.x - 26, c.y - 3, 52, 7, "#ffd54a");
@@ -5103,8 +5152,8 @@ body.tactil {
       g.restore();
     }
     const { wc, cofre, evento } = partida.aventura;
-    if (evento != null && activo(sesion, evento) || partida.aventura.aviso > partida.tiempo) {
-      const s = partida.aventura.aviso > partida.tiempo ? "\xA1La abuela se quit\xF3 la chancleta!" : eventos[evento];
+    if (evento != null && activo(sesion, evento) || (partida.aventura.aviso ?? 0) > partida.tiempo) {
+      const s = (partida.aventura.aviso ?? 0) > partida.tiempo ? "\xA1La abuela se quit\xF3 la chancleta!" : eventos[evento ?? 0];
       if (interfazLocal.anunciado !== s) {
         interfazLocal.anunciado = s;
         reaccion(
@@ -5123,14 +5172,14 @@ body.tactil {
     const uso = tactil ? "" : "E \u2022 ";
     if (dentro || distancia(partida.heroe, wc) < 75) {
       etiqueta(
-        partida.aventura.golpe > partida.tiempo ? "\xA1Toc, toc!" : partida.heroe.wc ? uso + "Salir " + Math.ceil(partida.heroe.wc - partida.tiempo) + " s" : dentro ? uso + "Llamar" : uso + "Ba\xF1o",
+        (partida.aventura.golpe ?? 0) > partida.tiempo ? "\xA1Toc, toc!" : partida.heroe.wc ? uso + "Salir " + Math.ceil(partida.heroe.wc - partida.tiempo) + " s" : dentro ? uso + "Llamar" : uso + "Ba\xF1o",
         wc.x,
         wc.y - 58,
         147,
         "#99faff"
       );
     }
-    if (!partida.heroe.cofreListo && distancia(partida.heroe, cofre) < 75) {
+    if (cofre && !partida.heroe.cofreListo && distancia(partida.heroe, cofre) < 75) {
       etiqueta(uso + "Pregunta", cofre.x, cofre.y - 50, 148, "#ffdd60");
     }
     for (const p of equipo(sesion)) {
@@ -5166,7 +5215,7 @@ body.tactil {
     }
   }
 
-  // src/vista/pista.js
+  // src/vista/pista.ts
   function pistaPatines() {
     barra(66, 144, 1427, 718, "#596dcd", 225);
     barra(84, 162, 1391, 682, "#b8f9f4", 205);
@@ -5195,7 +5244,7 @@ body.tactil {
     barra(1, -50, 15, 10, !par || reducido?.matches ? "#6cf4ff" : "#2f68af", 4);
   }
 
-  // src/vista/disfraces.js
+  // src/vista/disfraces.ts
   function vestir(p) {
     if (!p.traje || p.d) {
       return;
@@ -5288,7 +5337,7 @@ body.tactil {
     g.restore();
   }
 
-  // src/vista/actores.js
+  // src/vista/actores.ts
   function personaje(tipo, X, Y, dir, d = 0, avatarDuracion = 0) {
     const animal = tipo >= 3;
     const paso = Math.sin(partida.tiempo * 13 + tipo);
@@ -5406,7 +5455,7 @@ body.tactil {
       const aviso = !p.recuperando && p.donacion && partida.tiempo - p.donacion.inicio < 1.4;
       const x = Math.max(175, Math.min(1385, pos.x));
       const y = Math.max(142, pos.y - 72);
-      if (aviso) {
+      if (aviso && p.donacion) {
         const gana = p.donacion.deltaVida > 0;
         etiqueta(
           gana ? "\u2665 +1  \xA1Salvado!" : "\u2665 \u22121  \xA1Vida cedida!",
@@ -5468,7 +5517,7 @@ body.tactil {
     barra(-4, 7, 5, 4, "white");
   }
 
-  // src/interfaz/vestuario.js
+  // src/interfaz/vestuario.ts
   function tienda() {
     try {
       premios.saldo = Number(localStorage.getItem("pedottes.estrellas")) || premios.saldo;
@@ -5481,7 +5530,7 @@ body.tactil {
     const moverTraje = (paso) => {
       const libres = precios.filter((p) => p <= premios.saldo).length;
       const i = (Number(lista.value) + paso + libres) % libres;
-      lista.value = i;
+      lista.value = String(i);
       elemento("trajeActual").textContent = trajes[i];
     };
     moverTraje(0);
@@ -5511,6 +5560,7 @@ body.tactil {
       });
       g.restore();
       const ctx = im.getContext("2d");
+      if (!ctx) return;
       ctx.clearRect(0, 0, 200, 220);
       ctx.drawImage(canvas, 0, 0, 200, 220, 0, 0, 200, 220);
     });
@@ -5536,9 +5586,9 @@ body.tactil {
   });
 
   // src/motor/repeticion.ts
-  var versionMotor = "3.0.0";
+  var versionMotor = "3.1.0";
 
-  // src/interfaz/ilustraciones.js
+  // src/interfaz/ilustraciones.ts
   var sprites = datos2.figuras.map((f) => f[0]);
   var img = (i, h) => '<img height="' + h + '" src="' + sprites[i] + '" alt="">';
   var order = [0, 2, 1, 3, 1];
@@ -5584,7 +5634,7 @@ body.tactil {
     return svg + "</svg>";
   }
 
-  // src/interfaz/records.js
+  // src/interfaz/records.ts
   var modalidades = ["Individual", "Colaborativo", "Competitivo"];
   var publicarMarca = false;
   var marcaAnterior = "";
@@ -5592,14 +5642,14 @@ body.tactil {
   var remota = false;
   var consulta = 0;
   var claveMarcas = "pedottes.marcas.v1";
+  function esMarca(m) {
+    if (!m || typeof m !== "object") return false;
+    return "apodo" in m && nombreValido(m.apodo) && "pts" in m && Number.isInteger(m.pts) && "perfil" in m && typeof m.perfil === "number" && Number.isInteger(m.perfil) && order[m.perfil] != null && "sala" in m && Number.isInteger(m.sala) && "modo" in m && Number.isInteger(m.modo);
+  }
   function marcasLocales() {
     try {
-      const a = JSON.parse(localStorage.getItem(claveMarcas));
-      if (Array.isArray(a)) {
-        return a.filter(
-          (m) => m && nombreValido(m.apodo) && Number.isInteger(m.pts) && order[m.perfil] != null
-        );
-      }
+      const datos3 = JSON.parse(localStorage.getItem(claveMarcas) ?? "[]");
+      if (Array.isArray(datos3)) return datos3.filter(esMarca);
     } catch {
     }
     return [];
@@ -5615,7 +5665,7 @@ body.tactil {
     if (!Array.isArray(a)) {
       throw Error();
     }
-    return a;
+    return a.map((m) => ({ ...typeof m === "object" && m ? m : {}, modo: tipo })).filter(esMarca);
   }
   if (elemento("pantalla") && location.protocol === "https:") {
     leerServidor(0).then(() => {
@@ -5678,7 +5728,7 @@ body.tactil {
       lista2.forEach((s, i) => {
         const b = document.createElement("button");
         b.textContent = s;
-        b.setAttribute("aria-pressed", i === valor);
+        b.setAttribute("aria-pressed", String(i === valor));
         b.onclick = () => {
           cambio(i);
           verTabla();
@@ -5722,7 +5772,7 @@ body.tactil {
     });
   }
 
-  // src/interfaz/menu.js
+  // src/interfaz/menu.ts
   var keys = ["solo", "multi", "cup", "book"];
   var labels = ["Un jugador", "Multijugador", "R\xE9cords", "C\xF3mo jugar"];
   var descs = [
@@ -5789,7 +5839,7 @@ body.tactil {
   }
   function montarInicio() {
     formulario.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && e.target.classList.contains("pick") && e.target.getAttribute("aria-pressed") === "true") {
+      if (e.key === "Enter" && e.target instanceof Element && e.target.classList.contains("pick") && e.target.getAttribute("aria-pressed") === "true") {
         e.preventDefault();
         formulario.requestSubmit();
       }
@@ -5835,7 +5885,7 @@ body.tactil {
     elemento("tabla").hidden = !tabla;
     avisoNombre.textContent = "";
     if (tabla) {
-      elemento("tabla").querySelector(".close").focus();
+      elemento("tabla").querySelector(".close")?.focus();
     }
   }
   function inicioMenu() {
@@ -5869,7 +5919,7 @@ body.tactil {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "pick";
-        b.setAttribute("aria-pressed", elemento(id).value === valor);
+        b.setAttribute("aria-pressed", String(elemento(id).value === valor));
         b.innerHTML = art(dibujo, 114) + "<b>" + etiqueta2 + "</b><small>" + info + "</small>";
         b.onclick = () => {
           elemento(id).value = valor;
@@ -5936,14 +5986,14 @@ body.tactil {
       grupo.append(b);
       b.onclick = () => {
         partida.perfil = i;
-        Array.from(grupo.children).forEach((c, k) => c.setAttribute("aria-pressed", k === i));
+        Array.from(grupo.children).forEach((c, k) => c.setAttribute("aria-pressed", String(k === i)));
         opciones();
       };
     });
     grupo.children[0].click();
   }
 
-  // src/interfaz/inicio.js
+  // src/interfaz/inicio.ts
   function pedirNombre() {
     soltarMandos();
     if (tactil) {
@@ -6009,28 +6059,32 @@ body.tactil {
     return { tipo: "mover", x, y, distancia: distancia2, secuencia: m.seq };
   }
 
-  // src/mundo/clima.js
+  // src/mundo/clima.ts
   function girarViento(sesion2) {
-    const anterior2 = sesion2.terreno.clima.direccion;
-    sesion2.terreno.clima.direccion = anterior2 == null ? Math.floor(sesion2.azar() * 8) : (anterior2 + 1 + Math.floor(sesion2.azar() * 7)) % 8;
-    const a = sesion2.terreno.clima.direccion * Math.PI / 4;
-    sesion2.terreno.clima.u = Math.cos(a);
-    sesion2.terreno.clima.v = Math.sin(a);
-    sesion2.terreno.clima.fuerza = anterior2 == null ? 1 + Math.floor(sesion2.azar() * 3) : 1 + (sesion2.terreno.clima.fuerza + Math.floor(sesion2.azar() * 2)) % 3;
+    const clima2 = sesion2.terreno.clima;
+    if (!clima2) return;
+    const anterior2 = clima2.direccion;
+    clima2.direccion = anterior2 == null ? Math.floor(sesion2.azar() * 8) : (anterior2 + 1 + Math.floor(sesion2.azar() * 7)) % 8;
+    const a = clima2.direccion * Math.PI / 4;
+    clima2.u = Math.cos(a);
+    clima2.v = Math.sin(a);
+    clima2.fuerza = anterior2 == null ? 1 + Math.floor(sesion2.azar() * 3) : 1 + (clima2.fuerza + Math.floor(sesion2.azar() * 2)) % 3;
   }
   var tormenta = (sesion2) => sesion2.terreno.clima?.tipo === "ciclon" && sesion2.terreno.clima.reloj >= sesion2.terreno.clima.inicio;
-  var intensidad = (sesion2) => tormenta(sesion2) ? 4 : sesion2.terreno.clima.fuerza;
+  var intensidad = (sesion2) => tormenta(sesion2) ? 4 : sesion2.terreno.clima?.fuerza ?? 0;
   function soplar(sesion2, n, dt) {
+    const clima2 = sesion2.terreno.clima;
+    if (!clima2) return;
     const k = 1 - Math.exp(-4.2 * dt);
     const f = [0, 45, 86, 132, 205][intensidad(sesion2)];
-    n.viento += (sesion2.terreno.clima.u * f - n.viento) * k;
-    n.vertical = (n.vertical || 0) * (1 - k) + sesion2.terreno.clima.v * f * k;
+    n.viento += (clima2.u * f - n.viento) * k;
+    n.vertical = (n.vertical || 0) * (1 - k) + clima2.v * f * k;
     n.vientoUsado = true;
   }
-  var llueve = (sesion2, p) => sesion2.partida.modo === "juego" && (tormenta(sesion2) || sesion2.terreno.clima?.tipo === "lluvia" && sesion2.terreno.clima.reloj >= sesion2.terreno.clima.inicio) && (!sesion2.terreno.clima.mitad || (p.x < 780 ? -1 : 1) === sesion2.terreno.clima.mitad);
+  var llueve = (sesion2, p) => sesion2.partida.modo === "juego" && !!sesion2.terreno.clima && (tormenta(sesion2) || sesion2.terreno.clima?.tipo === "lluvia" && sesion2.terreno.clima.reloj >= sesion2.terreno.clima.inicio) && (!sesion2.terreno.clima.mitad || (p.x < 780 ? -1 : 1) === sesion2.terreno.clima.mitad);
   var peligroso = (p) => !p.d && !p.reto && !p.wc && !p.escudo;
   function provocar(sesion2, tipo) {
-    if (!sesion2.terreno.mundo?.riesgos.includes(tipo)) {
+    if (!sesion2.terreno.clima || !sesion2.terreno.mundo?.riesgos.includes(tipo)) {
       return false;
     }
     const inicio3 = sesion2.terreno.clima.reloj + 2.2;
@@ -6060,9 +6114,11 @@ body.tactil {
   }
   function moverEscombros(sesion2, dt) {
     const c = sesion2.terreno.clima;
+    if (!c || !sesion2.terreno.mundo) return;
     if (c.reloj >= c.lanzar) {
       c.lanzar = c.reloj + 0.96;
-      const candidatos = sesion2.terreno.mundo.objetos.map((a, i) => i).filter((i) => !c.quitados.includes(i) && sesion2.terreno.mundo.objetos[i][4] !== "muro");
+      const objetos = sesion2.terreno.mundo.objetos;
+      const candidatos = objetos.map((_, i) => i).filter((i) => !c.quitados.includes(i) && objetos[i][4] !== "muro");
       let x;
       let y;
       let tipo;
@@ -6084,7 +6140,7 @@ body.tactil {
         );
         x = px - c.u * d;
         y = py - c.v * d;
-        tipo = elegir(sesion2, sesion2.terreno.mundo.carga);
+        tipo = elegir(sesion2, sesion2.terreno.mundo.carga ?? ["caja"]);
       }
       c.volando.push({
         x,
@@ -6130,12 +6186,15 @@ body.tactil {
     }
   }
   function actualizarSolidos(sesion2) {
-    sesion2.terreno.muebles = sesion2.terreno.mundo.objetos.filter((a, i) => !sesion2.terreno.clima.quitados.includes(i)).map((a) => a.slice(0, 4));
+    const clima2 = sesion2.terreno.clima;
+    if (!clima2 || !sesion2.terreno.mundo) return;
+    sesion2.terreno.muebles = sesion2.terreno.mundo.objetos.filter((_, i) => !clima2.quitados.includes(i)).map(([x, y, w, h]) => [x, y, w, h]);
     sesion2.terreno.muebles.push([1380, 110, 150, 120]);
     sesion2.terreno.fondoLago = null;
   }
   function sacudir(sesion2) {
     const c = sesion2.terreno.clima;
+    if (!c || !sesion2.terreno.mundo) return;
     for (const p of equipo(sesion2)) {
       if (!peligroso(p) || c.sacudidas.includes(p.numero)) {
         continue;
@@ -6165,9 +6224,7 @@ body.tactil {
   }
   function actividadMundo(sesion2, dt) {
     const c = sesion2.terreno.clima;
-    if (!c) {
-      return;
-    }
+    if (!c || !sesion2.terreno.mundo) return;
     c.reloj += dt;
     if (sesion2.terreno.mundo.aire && c.reloj >= c.proximoGiro - 1e-8) {
       c.proximoGiro += juego_default2.clima.segundosGiro;
@@ -6307,7 +6364,7 @@ body.tactil {
     sesion2.partida.tiempo
   );
 
-  // src/juego/peligros.js
+  // src/juego/peligros.ts
   var radioPeste = 84;
   var avisoPeste = 2;
   var expansion = 0.55;
@@ -6378,7 +6435,7 @@ body.tactil {
         continue;
       }
       p2.historia ??= [];
-      if (!p2.historia.length || distancia(p2, p2.historia.at(-1)) >= 17) {
+      if (!p2.historia.length || distancia(p2, p2.historia[p2.historia.length - 1]) >= 17) {
         p2.historia.push({
           x: p2.x,
           y: p2.y
@@ -6391,11 +6448,14 @@ body.tactil {
     if (sesion2.riesgos.rastro || sesion2.partida.tiempo < sesion2.riesgos.siguienteRastro) {
       return;
     }
-    const candidatos = sesion2.vecinos.filter((p2) => !p2.d && !p2.caza && p2.historia?.length >= 6);
+    const candidatos = sesion2.vecinos.filter(
+      (p2) => !p2.d && !p2.caza && (p2.historia?.length ?? 0) >= 6
+    );
     if (!candidatos.length) {
       return;
     }
     const p = candidatos[Math.floor(sesion2.azar() * candidatos.length)];
+    if (!p.historia) return;
     sesion2.riesgos.rastro = {
       tiles: p.historia.slice(0, -1),
       fin: sesion2.partida.tiempo + 7,
@@ -6474,12 +6534,12 @@ body.tactil {
     sesion2.eventos.emitir("avisoEructo");
   }
 
-  // src/juego/proyectiles.js
+  // src/juego/proyectiles.ts
   function desplazar(sesion2, nube, dt) {
     const efecto = habilidad(sesion2, nube.poder);
     if (efecto?.area === "onda") {
       nube.vida -= dt;
-      nube.radio = Math.min(nube.legendario ? 300 : 175, nube.radio + 385 * dt);
+      nube.radio = Math.min(nube.legendario ? 300 : 175, (nube.radio ?? 0) + 385 * dt);
       return nube.vida > 0;
     }
     if (nube.chancleta) {
@@ -6581,7 +6641,7 @@ body.tactil {
       return false;
     }
     if (habilidad(sesion2, n.poder)?.area) {
-      const alcance = habilidad(sesion2, n.poder)?.area === "onda" ? n.radio + 15 : radio - 10 + 32 * (n.estrella ? 1 : escalaNube);
+      const alcance = habilidad(sesion2, n.poder)?.area === "onda" ? (n.radio ?? 0) + 15 : radio - 10 + 32 * (n.estrella ? 1 : escalaNube);
       return distancia(lugar, n) < alcance && !sesion2.alcanzados.get(n)?.has(q) && visible(sesion2, n, lugar);
     }
     return distancia(lugar, n) < radio - 10 + radioNube(n);
@@ -6591,7 +6651,7 @@ body.tactil {
       if (!sesion2.alcanzados.has(n)) {
         sesion2.alcanzados.set(n, /* @__PURE__ */ new WeakSet());
       }
-      sesion2.alcanzados.get(n).add(q);
+      sesion2.alcanzados.get(n)?.add(q);
     } else {
       sesion2.nubes.splice(i, 1);
     }
@@ -6691,7 +6751,7 @@ body.tactil {
     return true;
   }
 
-  // src/mundo/patinodromo.js
+  // src/mundo/patinodromo.ts
   var patinadores = [
     [260, 390],
     [630, 242],
@@ -6723,7 +6783,7 @@ body.tactil {
   }
   function actividadParque(sesion2, dt) {
     if (sesion2.partida.tiempo >= sesion2.riesgos.proximaPatrulla && !jefes(sesion2).length && equipo(sesion2).some((q) => !policia(q))) {
-      const agente = {
+      const agente = crearJefe({
         tipo: 6,
         jefe: true,
         agente: true,
@@ -6737,7 +6797,7 @@ body.tactil {
         pasos: [],
         recalcular: 0,
         brillo: sesion2.partida.tiempo
-      };
+      });
       if (!transitable(sesion2, agente, agente.x, agente.y)) {
         posicion(sesion2, agente);
       }
@@ -6806,7 +6866,7 @@ body.tactil {
         sesion2.eventos.emitir("grunido", p);
       }
       p.dir = Math.sign(q.x - p.x) || 1;
-      p.grunir -= dt;
+      p.grunir = (p.grunir ?? 0) - dt;
       if (p.grunir <= 0) {
         p.mira = 0;
         p.caza = true;
@@ -6817,7 +6877,7 @@ body.tactil {
     }
   }
 
-  // src/juego/resumen.js
+  // src/juego/resumen.ts
   function registrarImpacto(sesion2, n, blanco) {
     const autor = equipo(sesion2).find((p) => p.numero === n.autor);
     const f = autor?.ficha;
@@ -6831,13 +6891,13 @@ body.tactil {
       f.aciertos++;
       n.acerto = true;
     }
-    if (blanco.tipo < 3) {
+    if ("tipo" in blanco && blanco.tipo < 3) {
       f.gente++;
     }
-    if (blanco.tipo === 3) {
+    if ("tipo" in blanco && blanco.tipo === 3) {
       f.gatos++;
     }
-    if (blanco.tipo === 4) {
+    if ("tipo" in blanco && blanco.tipo === 4) {
       f.perros++;
     }
     avanceMision(sesion2, autor, n);
@@ -6872,7 +6932,7 @@ body.tactil {
     }
   }
 
-  // src/mundo/escenarios.js
+  // src/mundo/escenarios.ts
   var { destinos } = catalogoBase;
   var ultimaSala = catalogoBase.niveles.length - 1;
   var campistas = [
@@ -6892,9 +6952,16 @@ body.tactil {
       return {
         ...d,
         tema,
-        objetos: arboles.map((a) => [...a, "arbol"])
+        objetos: arboles.map(([x, y, w, h]) => [
+          x,
+          y,
+          w,
+          h,
+          "arbol"
+        ])
       };
     }
+    if (!d.piezas?.length) throw Error("Destino sin piezas");
     for (const x of [228, 490, 752, 1014, 1260]) {
       for (const y of [263, 506, 733]) {
         if (d.agua && x > 300 && x < 1150) {
@@ -6926,6 +6993,30 @@ body.tactil {
     sesion2.terreno.mundo = p ? generarMundo(p, sesion2.catalogo.destinos) : null;
     sesion2.terreno.decorado = sesion2.terreno.fondoLago = null;
   }
+  function crearClima() {
+    return {
+      reloj: 0,
+      inicio: 0,
+      fin: 0,
+      mitad: 0,
+      u: 0,
+      v: 0,
+      fuerza: 0,
+      lanzar: 0,
+      proximoRayo: 0,
+      arranque: false,
+      atrapados: [],
+      sacudidas: [],
+      foco: { x: 0, y: 0 },
+      rayo: null,
+      proximo: 7,
+      proximoGiro: juego_default2.clima.segundosGiro,
+      ciclo: 0,
+      volando: [],
+      quitados: [],
+      crecida: 0
+    };
+  }
   function prepararMundo(sesion2, n, reintento) {
     const nivel = sesion2.catalogo.niveles[n];
     if (!n) {
@@ -6952,21 +7043,13 @@ body.tactil {
     } else {
       montarPlano(sesion2, sesion2.terreno.plano);
     }
-    sesion2.terreno.clima = sesion2.terreno.mundo ? {
-      reloj: 0,
-      proximo: 7,
-      proximoGiro: juego_default2.clima.segundosGiro,
-      ciclo: 0,
-      volando: [],
-      quitados: [],
-      crecida: 0
-    } : null;
+    sesion2.terreno.clima = sesion2.terreno.mundo ? crearClima() : null;
     if (sesion2.terreno.mundo?.aire) {
       girarViento(sesion2);
     }
   }
 
-  // src/juego/salas.js
+  // src/juego/salas.ts
   var meta = (sesion2) => modalidad(sesion2).meta(sesion2);
   var tiempo = (sesion2) => Math.floor(Math.ceil(sesion2.partida.restante) / 60) + ":" + String(Math.ceil(sesion2.partida.restante) % 60).padStart(2, "0");
   function anotar(sesion2, p, duelo) {
@@ -7142,8 +7225,9 @@ body.tactil {
     }
   }
 
-  // src/vista/avisos.js
+  // src/vista/avisos.ts
   function bocadillo(p, y) {
+    if (!p.frase) return;
     g.font = "900 17px Arial Black, sans-serif";
     const ancho = Math.min(520, Math.ceil(g.measureText(p.frase).width) + 30);
     const x = Math.max(ancho / 2 + 18, Math.min(1542 - ancho / 2, p.x));
@@ -7186,7 +7270,7 @@ body.tactil {
           g.stroke();
         }
       }
-      if (p.hasta > partida.tiempo && !p.objetivo) {
+      if ((p.hasta ?? 0) > partida.tiempo && !p.objetivo) {
         bocadillo(p, p.y < 202 ? p.y + 60 : p.y - 84);
       }
       if (p.objetivo) {
@@ -7206,7 +7290,7 @@ body.tactil {
         const x = Math.max(104, Math.min(1456, p.x));
         const y = p.y < 178 ? p.y + 59 : p.y - 64;
         etiqueta("\xA1ESQUIVA!", x, y, 134, "#ffbad1");
-        if (p.hasta > partida.tiempo) {
+        if ((p.hasta ?? 0) > partida.tiempo) {
           bocadillo(p, p.y < 178 ? y + 34 : y - 34);
         }
         if (hayPeligro(sesion, "guia")) {
@@ -7383,7 +7467,7 @@ body.tactil {
     }
   }
 
-  // src/vista/animacion.js
+  // src/vista/animacion.ts
   function faseResumen(sesion2) {
     const reloj = relojResumen(sesion2);
     const { edad } = reloj;
@@ -7394,7 +7478,7 @@ body.tactil {
     return { ...reloj, base, bonus, pulso };
   }
 
-  // src/vista/resumen.js
+  // src/vista/resumen.ts
   function dibujarResumen() {
     const fin = partida.modo !== "resumen";
     const perdio = partida.modo === "derrota" || partida.modo === "reintento";
@@ -7501,7 +7585,7 @@ body.tactil {
     );
   }
 
-  // src/funcionalidades/cocodrilos/vista.js
+  // src/funcionalidades/cocodrilos/vista.ts
   function dibujarCocodrilos() {
     for (const c of terreno.cocodrilos) {
       g.save();
@@ -7550,9 +7634,11 @@ body.tactil {
     );
   }
 
-  // src/vista/entorno.js
+  // src/vista/entorno.ts
   function sueloNuevo() {
-    const { tema, suelo, acento } = terreno.mundo;
+    if (!terreno.mundo || !terreno.clima) return;
+    const clima2 = terreno.clima;
+    const { tema, suelo = "#ffdc99", acento = "#328484" } = terreno.mundo;
     if (!terreno.decorado) {
       barra(16, 92, 1528, 824, acento, 30);
       barra(30, 110, 1500, 790, suelo, 24);
@@ -7626,7 +7712,7 @@ body.tactil {
       terreno.decorado = document.createElement("canvas");
       terreno.decorado.width = 1560;
       terreno.decorado.height = 1e3;
-      terreno.decorado.getContext("2d").drawImage(canvas, 0, 0);
+      terreno.decorado.getContext("2d")?.drawImage(canvas, 0, 0);
     } else {
       g.drawImage(terreno.decorado, 0, 0);
     }
@@ -7634,11 +7720,11 @@ body.tactil {
       aguaVariable();
     }
     terreno.mundo.objetos.forEach(([x, y, w, h, k], i) => {
-      if (terreno.clima.quitados.includes(i)) {
+      if (clima2.quitados.includes(i)) {
         return;
       }
       const [u, v] = temblor(sesion, i);
-      if (terreno.clima.tipo === "sismo") {
+      if (clima2.tipo === "sismo") {
         barra(x - 54, y - 54, w + 108, h + 108, "#ff384951", 39);
       }
       g.save();
@@ -7783,7 +7869,7 @@ body.tactil {
     }
   }
   function aguaVariable() {
-    const r = terreno.clima.crecida;
+    const r = terreno.clima?.crecida ?? 0;
     for (const [a, b, c] of [
       [329, 196, "#ffedb3"],
       [322, 190, "#78ebe1"],
@@ -7804,6 +7890,7 @@ body.tactil {
   }
   function molinillo() {
     const c = terreno.clima;
+    if (!c || c.direccion == null) return;
     const n = intensidad(sesion);
     g.save();
     g.translate(1214, 954);
@@ -7854,7 +7941,7 @@ body.tactil {
   var ultimoAvisoMundo = "";
   function efectosMundo() {
     const c = terreno.clima;
-    if (!c || partida.modo !== "juego") {
+    if (!c || !terreno.mundo || partida.modo !== "juego") {
       return;
     }
     if (terreno.mundo.aire) {
@@ -7896,10 +7983,10 @@ body.tactil {
         g.lineWidth = 2.4;
         g.beginPath();
         for (let i = 0; i < ancho * 0.15; i++) {
-          const x = izq + (i * 247 + reloj * (130 + terreno.clima.u * 112)) % ancho;
+          const x = izq + (i * 247 + reloj * (130 + c.u * 112)) % ancho;
           const y = 110 + (i * 121 + reloj * 710) % 790;
           g.moveTo(x, y);
-          g.lineTo(x + terreno.clima.u * 10, y + 17);
+          g.lineTo(x + c.u * 10, y + 17);
         }
         g.stroke();
       }
@@ -7977,7 +8064,7 @@ body.tactil {
     );
   }
   function flotarOvni(p) {
-    const falta = p.abducido - partida.tiempo;
+    const falta = (p.abducido ?? 0) - partida.tiempo;
     const arriba = p.y < 275 ? 1 : -1;
     g.translate(0, arriba * (reducido?.matches ? 0 : 127 * (1 - falta / 1.65)));
     const tam = Math.min(1, 0.25 + falta * 0.68);
@@ -8005,6 +8092,8 @@ body.tactil {
     }
   }
   function dibujarParque() {
+    const clima2 = terreno.clima;
+    if (!clima2) return;
     if (!terreno.fondoLago) {
       barra(16, 92, 1528, 824, "#41734e", 30);
       barra(30, 110, 1500, 790, "#96d96b", 24);
@@ -8039,7 +8128,7 @@ body.tactil {
         barra(x + 3, 111, 10, 40, "#f7c487", 4);
       }
       barra(36, 122, 1350, 12, "#b1684e", 4);
-      for (const [x, y, w, h] of arboles.filter((a, i) => !terreno.clima.quitados.includes(i))) {
+      for (const [x, y, w, h] of arboles.filter((_, i) => !clima2.quitados.includes(i))) {
         tronco(x + w / 2, y + h / 2);
       }
       for (const [x, y] of [
@@ -8055,11 +8144,11 @@ body.tactil {
       terreno.fondoLago = document.createElement("canvas");
       terreno.fondoLago.width = 1560;
       terreno.fondoLago.height = 1e3;
-      terreno.fondoLago.getContext("2d").drawImage(canvas, 0, 0);
+      terreno.fondoLago.getContext("2d")?.drawImage(canvas, 0, 0);
     } else {
       g.drawImage(terreno.fondoLago, 0, 0);
     }
-    if (terreno.clima.crecida > 0) {
+    if (clima2.crecida > 0) {
       aguaVariable();
       return;
     }
@@ -8075,7 +8164,7 @@ body.tactil {
       );
     }
   }
-  function ondasNado(p) {
+  function ondasNado() {
     oval(0, 0, 29, 6, "#acffffba");
     oval(0, -2, 22, 4, "#269fcf");
     for (const i of [-1, 1]) {
@@ -8083,11 +8172,11 @@ body.tactil {
     }
   }
 
-  // src/vista/marcador.js
+  // src/vista/marcador.ts
   function cabeceraEscritorio(abierta) {
     texto("PEDOTTES!", 120, 31, 33, "#ffda43");
     texto(
-      partida.sala >= 6 ? partida.sala + 1 + " \u2022 " + terreno.mundo.nombre : [
+      partida.sala >= 6 ? partida.sala + 1 + " \u2022 " + (terreno.mundo?.nombre ?? "") : [
         "1 \u2022 LA CASA",
         "2 \u2022 SAL\xD3N ARCADE",
         "3 \u2022 EL TALLER",
@@ -8319,7 +8408,7 @@ body.tactil {
       );
     }
     if ((tactil || terreno.mundo?.aire) && partida.modo === "juego") {
-      if (poderDe(sesion, partida.heroe)) {
+      if (partida.heroe.poder && poderDe(sesion, partida.heroe)) {
         etiqueta(
           comidas[partida.heroe.poder.tipo].nombre + " " + Math.ceil(partida.heroe.poder.fin - partida.tiempo) + " s",
           1195,
@@ -8370,11 +8459,27 @@ body.tactil {
     g.translate(570, 177);
     avatar({
       ...p,
+      traje: 0,
       dir: 1,
       d: 0
     });
     g.restore();
     texto("Se uni\xF3 " + p.nombre, 820, 167, 28, "#fff4a7");
+  }
+
+  // src/red/protocolo.ts
+  var listas = ["jugadores", "vecinos", "nubes", "ventiladores"];
+  function objeto2(dato) {
+    return !!dato && typeof dato === "object" && !Array.isArray(dato);
+  }
+  function esAlta(o) {
+    return objeto2(o) && nombreValido(o.nombre) && typeof o.perfil === "number" && Number.isInteger(o.perfil) && o.perfil >= 0 && o.perfil <= 4 && (o.traje === void 0 || Number.isInteger(o.traje)) && (o.curso === void 0 || typeof o.curso === "string") && (o.versionSucesos === void 0 || Number.isInteger(o.versionSucesos));
+  }
+  function esMensaje(m) {
+    if (!objeto2(m)) return false;
+    if (m.entrada !== void 0) return esAlta(m.entrada);
+    if (m.error !== void 0) return typeof m.error === "string";
+    return Number.isInteger(m.numero) && (m.aplicado === void 0 || Number.isFinite(m.aplicado)) && (objeto2(m.estado) || objeto2(m.delta) && Array.isArray(m.filas)) && (m.sucesos === void 0 || Array.isArray(m.sucesos));
   }
 
   // src/red/sucesos.ts
@@ -8443,7 +8548,7 @@ body.tactil {
     }
   };
 
-  // src/red/mensajes.js
+  // src/red/mensajes.ts
   var omitir = /* @__PURE__ */ new Set([
     "padre",
     "pasos",
@@ -8501,7 +8606,10 @@ body.tactil {
       )
     );
   }
-  var listas = ["jugadores", "vecinos", "nubes", "ventiladores"];
+  var grupoListado = (clave) => listas.some((k) => k === clave);
+  function copiar(destino, fuente, k) {
+    destino[k] = fuente[k];
+  }
   function cambios(previo, actual) {
     const delta = {};
     for (const k of Object.keys(actual)) {
@@ -8529,7 +8637,7 @@ body.tactil {
       const a = base[grupo];
       const b = estado[grupo];
       if (a.length !== b.length) {
-        delta[grupo] = b;
+        copiar(delta, estado, grupo);
         continue;
       }
       b.forEach((p, i) => {
@@ -8540,8 +8648,8 @@ body.tactil {
       });
     }
     for (const k of Object.keys(estado)) {
-      if (!listas.includes(k) && JSON.stringify(base[k]) !== JSON.stringify(estado[k])) {
-        delta[k] = estado[k];
+      if (!grupoListado(k) && JSON.stringify(base[k]) !== JSON.stringify(estado[k])) {
+        copiar(delta, estado, k);
       }
     }
     return {
@@ -8562,13 +8670,13 @@ body.tactil {
     };
     for (const k of listas) {
       if (!mensaje.delta[k]) {
-        estado[k] = base[k].slice();
+        Object.assign(estado, { [k]: base[k].slice() });
       }
     }
     for (const fila of mensaje.filas) {
       if (!Array.isArray(fila) || fila.length !== 3) return null;
       const [k, i, d] = fila;
-      if (!listas.includes(k) || !Number.isInteger(i) || !estado[k]?.[i] || !d || typeof d !== "object") {
+      if (!grupoListado(k) || !Number.isInteger(i) || !estado[k]?.[i] || !d || typeof d !== "object") {
         return null;
       }
       estado[k][i] = {
@@ -8579,26 +8687,28 @@ body.tactil {
     return estado;
   }
 
-  // src/red/sala.js
+  // src/red/sala.ts
   var SalaRed = class {
-    enlaces = /* @__PURE__ */ new Map();
-    canales = /* @__PURE__ */ new Set();
-    colas = /* @__PURE__ */ new Map();
-    bases = /* @__PURE__ */ new WeakMap();
-    ultimoEnvio = -Infinity;
     constructor(sesion2, avisarEntrada2 = () => {
     }, ahora = () => performance.now()) {
       this.sesion = sesion2;
+      this.avisarEntrada = avisarEntrada2;
+      this.ahora = ahora;
       observar(sesion2, (e) => {
         for (const cola of this.colas.values()) {
           if (cola.length >= 32) cola.shift();
           cola.push(e);
         }
       });
-      this.avisarEntrada = avisarEntrada2;
-      this.ahora = ahora;
     }
-    /** @param {import('./transporte.ts').Transporte} canal */
+    sesion;
+    avisarEntrada;
+    ahora;
+    enlaces = /* @__PURE__ */ new Map();
+    canales = /* @__PURE__ */ new Set();
+    colas = /* @__PURE__ */ new Map();
+    bases = /* @__PURE__ */ new WeakMap();
+    ultimoEnvio = -Infinity;
     aceptar(canal) {
       if (this.canales.has(canal)) return;
       this.canales.add(canal);
@@ -8613,8 +8723,7 @@ body.tactil {
       });
     }
     darAlta(canal, o) {
-      if (!nombreValido(o.nombre) || !Number.isInteger(o.perfil) || o.perfil < 0 || o.perfil > 4)
-        return;
+      if (!esAlta(o)) return;
       const p = admitir(this.sesion, o);
       if (!p) {
         transmitir(canal, { error: "La partida est\xE1 llena o ya tiene polic\xEDa." });
@@ -8661,7 +8770,7 @@ body.tactil {
     }
   };
 
-  // src/red/canal.js
+  // src/red/canal.ts
   var salaRed = new SalaRed(sesion, avisarEntrada);
   var enlaces = salaRed.enlaces;
   function salir(mensaje = "") {
@@ -8688,7 +8797,7 @@ body.tactil {
     }
   }
 
-  // src/entrada/comandos.js
+  // src/entrada/comandos.ts
   function mandar(comando) {
     if (!enlace.invitado) return ejecutarComando(sesion, partida.heroe, comando);
     if (comando.tipo === "disparar") {
@@ -8698,7 +8807,7 @@ body.tactil {
     enviar(codificar(comando));
   }
 
-  // src/entrada/respuestas.js
+  // src/entrada/respuestas.ts
   function contestar(evento) {
     evento.preventDefault();
     if (evento.repeat) {
@@ -8721,10 +8830,10 @@ body.tactil {
     }
   }
 
-  // src/entrada/zonas.js
+  // src/entrada/zonas.ts
   var sobreAvance = (x, y) => x >= 389 && x <= 1171 && y >= 735 && y <= 797;
 
-  // src/juego/minijuegos.js
+  // src/juego/minijuegos.ts
   function siguiente(sesion2) {
     if (!puedeAvanzar(sesion2)) {
       return;
@@ -8826,8 +8935,8 @@ body.tactil {
       }
     }
     const giro = 1 - Math.exp(-dt * 10);
-    m.vx = (m.vx || 0) * (1 - giro) + m.ux * giro;
-    m.vy = (m.vy || 0) * (1 - giro) + m.uy * giro;
+    m.vx = (m.vx || 0) * (1 - giro) + (m.ux ?? 0) * giro;
+    m.vy = (m.vy || 0) * (1 - giro) + (m.uy ?? 0) * giro;
     m.x = Math.max(75, Math.min(1485, m.x + m.vx * dt));
     m.y = Math.max(162, Math.min(841, m.y + m.vy * dt));
   }
@@ -8887,6 +8996,7 @@ body.tactil {
   }
   function pasoMini(sesion2, dt) {
     const m = sesion2.partida.aventura.mini;
+    if (!m) return;
     if (sesion2.partida.tiempo >= m.fin) {
       if (!m.ganadores) {
         const max = Math.max(
@@ -8940,7 +9050,7 @@ body.tactil {
     }
   }
 
-  // src/entrada/escritorio.js
+  // src/entrada/escritorio.ts
   function disparar(u = controlesLocales.direccionX, v = controlesLocales.direccionY) {
     mandar({ tipo: "disparar", x: u, y: v });
   }
@@ -8959,8 +9069,8 @@ body.tactil {
   }
   if (botonSalir) {
     botonSalir.onclick = solicitarSalida;
-    document.querySelector("#volver").onclick = () => dialogoSalida.close();
-    document.querySelector("#confirmarSalida").onclick = () => salir();
+    elemento("volver").onclick = () => dialogoSalida.close();
+    elemento("confirmarSalida").onclick = () => salir();
     dialogoSalida.onclose = () => botonSalir.blur();
   }
   window.onkeydown = (e) => {
@@ -9166,7 +9276,7 @@ body.tactil {
       }
       return Infinity;
     }
-    const pulsa = (a, b) => teclas.has(a) || teclas.has(b);
+    const pulsa = (a, b) => Number(teclas.has(a) || teclas.has(b));
     const u = pulsa("ArrowRight", "KeyD") - pulsa("ArrowLeft", "KeyA");
     const v = pulsa("ArrowDown", "KeyS") - pulsa("ArrowUp", "KeyW");
     if (u || v) {
@@ -9194,7 +9304,7 @@ body.tactil {
     return teclas.has("KeyF") ? l - 5 : 0;
   }
 
-  // src/entrada/tactil.js
+  // src/entrada/tactil.ts
   var ultimoModo = "";
   var inicioToque = 0;
   var tiroEnToque = false;
@@ -9209,7 +9319,7 @@ body.tactil {
           let objetivo = null;
           let mejor = Caida2 * 2.5;
           for (const q of grupo) {
-            if (q.d || q.entrada || q.reto || q.escudo || q.wc || q.recuperando) {
+            if (q.d || ("numero" in q ? q.reto || q.escudo || q.wc || q.recuperando : q.entrada)) {
               continue;
             }
             const d = distancia(q, partida.heroe);
@@ -9327,7 +9437,7 @@ body.tactil {
       return "Salir WC";
     }
     if (cerca(sesion, partida.heroe)) {
-      return activo(sesion, 1) ? "" : cercano(sesion, partida.heroe).activo ? "Apagar" : "Encender";
+      return activo(sesion, 1) ? "" : cercano(sesion, partida.heroe)?.activo ? "Apagar" : "Encender";
     }
     const cercaDe = (q) => q && distancia(partida.heroe, q) < 75 && visible(sesion, partida.heroe, q);
     if (cercaDe(partida.aventura.wc)) {
@@ -9563,7 +9673,7 @@ body.tactil {
     }
   };
 
-  // src/red/replica.js
+  // src/red/replica.ts
   function leerInstantanea(sesion2, mensaje) {
     const { enlace: enlace2 } = sesion2;
     const siguiente2 = reconstruir(enlace2.baseRecibida, mensaje);
@@ -9573,7 +9683,7 @@ body.tactil {
     const estado = structuredClone(siguiente2);
     if (!estado || !Array.isArray(estado.jugadores) || !Array.isArray(estado.vecinos) || !Array.isArray(estado.nubes) || !Array.isArray(estado.ventiladores) || !["juego", "puerta", "reintento", "victoria", "mini", "resumen", "derrota"].includes(
       estado.modo
-    ) || !Number.isInteger(estado.sala) || estado.sala < 0 || estado.sala >= sesion2.catalogo.niveles.length || sesion2.catalogo.niveles[estado.sala].generador !== "fijo" && !Object.hasOwn(sesion2.catalogo.destinos, estado.plano?.tema)) {
+    ) || !Number.isInteger(estado.sala) || estado.sala < 0 || estado.sala >= sesion2.catalogo.niveles.length || sesion2.catalogo.niveles[estado.sala].generador !== "fijo" && (!estado.plano || !Object.hasOwn(sesion2.catalogo.destinos, estado.plano.tema))) {
       return;
     }
     const jugadorLocal = estado.jugadores.find((p) => p.numero === mensaje.numero);
@@ -9643,7 +9753,7 @@ body.tactil {
     riesgos2.jefe = jefes(sesion2)[0] ?? null;
   }
 
-  // src/audio/premios.js
+  // src/audio/premios.ts
   function sonidoComida() {
     [523, 659, 784, 1046].forEach((f, i) => tono([f * 0.9, f, f], "sine", 0.15, 0.21, i * 0.065));
   }
@@ -9660,7 +9770,7 @@ body.tactil {
     tono([440, 660, 990], "triangle", 0.2, 0.4);
   }
 
-  // src/red/invitado.js
+  // src/red/invitado.ts
   var receptor = new ReceptorSucesos();
   function predecir(movimiento, dt) {
     let pasos = Math.min(movimiento.resto, velocidad(sesion, partida.heroe) * dt);
@@ -9677,7 +9787,7 @@ body.tactil {
     }
   }
   function recibir(mensaje) {
-    if (!mensaje || typeof mensaje !== "object") return;
+    if (!esMensaje(mensaje)) return;
     if (mensaje.entrada) {
       avisarEntrada(mensaje.entrada);
       return;
@@ -9692,11 +9802,11 @@ body.tactil {
     if (!enlace.ultimoEstado) receptor.ultimo = 0;
     if (!moderno) reproducirCambios(estado, jugadorLocal);
     else {
-      if (estado.modo === "mini" && jugadorLocal.quemado > estado.t && partida.heroe.quemado !== jugadorLocal.quemado)
+      if (estado.modo === "mini" && (jugadorLocal.quemado ?? 0) > estado.t && partida.heroe.quemado !== jugadorLocal.quemado)
         sonido(false);
       for (const p of estado.vecinos) {
         const previo = vecinos.find((q) => q.idEntidad === p.idEntidad);
-        if (previo?.hasta > estado.t) {
+        if (previo?.hasta !== void 0 && previo.hasta > estado.t) {
           p.frase = previo.frase;
           p.hasta = previo.hasta;
         }
@@ -9705,17 +9815,17 @@ body.tactil {
     prepararInterpolacion(estado, jugadorLocal);
     const reinicio = prepararTransicion(estado, jugadorLocal);
     aplicarInstantanea(sesion, estado, jugadorLocal);
-    if (moderno) receptor.recibir(sesion, mensaje.sucesos);
+    if (moderno) receptor.recibir(sesion, mensaje.sucesos ?? []);
     if (!reinicio) {
       reconciliar(jugadorLocal.seq || 0, mensaje.aplicado || 0);
     }
     enlace.ultimoEstado = performance.now();
   }
   function reproducirCambios(estado, jugadorLocal) {
-    if (estado.modo === "mini" && jugadorLocal.quemado > estado.t && partida.heroe.quemado !== jugadorLocal.quemado) {
+    if (estado.modo === "mini" && (jugadorLocal.quemado ?? 0) > estado.t && partida.heroe.quemado !== jugadorLocal.quemado) {
       sonido(false);
     }
-    if (estado.modo === "mini" && estado.aventura.mini.ganadores && !partida.aventura.mini?.ganadores) {
+    if (estado.modo === "mini" && estado.aventura.mini?.ganadores && !partida.aventura.mini?.ganadores) {
       aplausos();
     }
     if (enlace.ultimoEstado && estado.modo === "puerta" && partida.modo !== "puerta" || estado.modo === "victoria" && partida.modo !== "victoria") {
@@ -9740,7 +9850,7 @@ body.tactil {
         reaccion(p, estado.puntos % 20 ? 1 : 0);
       } else if (p.objetivo && !prev.objetivo) {
         reaccion(p, 2);
-      } else if (prev.hasta > estado.t) {
+      } else if ((prev.hasta ?? 0) > estado.t) {
         p.frase = prev.frase;
         p.hasta = prev.hasta;
       }
@@ -9852,6 +9962,7 @@ body.tactil {
     }
     if (l) {
       const m = enlace.movimientos.at(-1);
+      if (!m) return;
       const resto = Math.max(0, m.resto - velocidad(sesion, partida.heroe) * m.dt);
       predecir(
         {
@@ -9864,7 +9975,7 @@ body.tactil {
     }
   }
 
-  // src/red/conexion.js
+  // src/red/conexion.ts
   function conectar(intentos = 0) {
     const unir = elemento("accion").value === "unir";
     enlace.codigo = unir ? elemento("codigo").value : String(1e4 + crypto.getRandomValues(new Uint32Array(1))[0] % 9e4);
@@ -10021,7 +10132,7 @@ body.tactil {
     finSirena: () => pararSirena()
   });
 
-  // src/interfaz/portada.js
+  // src/interfaz/portada.ts
   if (elemento("pantalla")) {
     montarInicio();
   }
@@ -10067,7 +10178,7 @@ body.tactil {
     elemento("tipo").onchange = elemento("accion").onchange = opciones;
   }
 
-  // src/interfaz/resolucion.js
+  // src/interfaz/resolucion.ts
   var limiteFeria = 10;
   var lentos = 0;
   var fluidos = 0;
@@ -10154,11 +10265,11 @@ body.tactil {
     }
   }
 
-  // src/juego/historial.js
+  // src/juego/historial.ts
   function registrarPosiciones(sesion2) {
     const cuerpos = /* @__PURE__ */ new Map();
     for (const q of [...equipo(sesion2), ...sesion2.vecinos]) {
-      if (!q.d && !q.reto && !q.escudo && !q.entrada) {
+      if (!q.d && ("numero" in q ? !q.reto && !q.escudo : !q.entrada)) {
         cuerpos.set(q, {
           x: q.x,
           y: q.y
@@ -10174,7 +10285,7 @@ body.tactil {
     }
   }
 
-  // src/juego/jefes.js
+  // src/juego/jefes.ts
   function agenteHumano(sesion2, p) {
     if (p.wc || p.reto || !policia(p) || p.d || sesion2.partida.modo !== "juego") {
       return;
@@ -10224,7 +10335,7 @@ body.tactil {
       [102, false],
       [1410, true]
     ]) {
-      const p = {
+      const p = crearJefe({
         x,
         y: 451,
         jefe: true,
@@ -10238,7 +10349,7 @@ body.tactil {
         alerta: 1,
         brillo: sesion2.partida.tiempo,
         recarga: 2
-      };
+      });
       if (!transitable(sesion2, p, p.x, p.y)) {
         posicion(sesion2, p);
       }
@@ -10252,7 +10363,7 @@ body.tactil {
       return abuela(sesion2, p, dt, blanco);
     }
     if (p.lanza && !blanco.d && !blanco.reto) {
-      p.recarga -= dt;
+      p.recarga = (p.recarga ?? 0) - dt;
       if (p.objetivo) {
         if (avanzarAtaque(sesion2, p, dt)) p.recarga = 3;
         return;
@@ -10283,7 +10394,7 @@ body.tactil {
     sesion2.riesgos.pendientes--;
     sesion2.riesgos.anuncio = 0;
     sesion2.eventos.emitir("destello");
-    sesion2.riesgos.jefe = {
+    sesion2.riesgos.jefe = crearJefe({
       jefe: true,
       agente: ++sesion2.riesgos.turno % 2 === 0 && equipo(sesion2).some((q) => !policia(q)),
       x: 717,
@@ -10296,11 +10407,12 @@ body.tactil {
       entrada: 0.4,
       alerta: 0.55,
       brillo: sesion2.partida.tiempo
-    };
+    });
     sesion2.entidades.identificar(sesion2.riesgos.jefe);
     sesion2.vecinos.push(sesion2.riesgos.jefe);
   }
   function huir(sesion2, p = sesion2.riesgos.jefe, autor) {
+    if (!p) return;
     const indice = sesion2.vecinos.indexOf(p);
     if (indice < 0) {
       return;
@@ -10358,7 +10470,7 @@ body.tactil {
     );
   }
   function abuela(sesion2, p, dt, blanco = sesion2.partida.heroe) {
-    if (sesion2.partida.tiempo >= p.proxima) {
+    if (sesion2.partida.tiempo >= (p.proxima ?? 0)) {
       p.proxima = sesion2.partida.tiempo + 4.5;
       p.aerosol = sesion2.partida.tiempo + 1.2;
       sesion2.nubes.push({
@@ -10611,8 +10723,8 @@ body.tactil {
     }
   }
   function avanzarNube(sesion2, nube, dt) {
-    let blanco = null;
-    let vecino = null;
+    let blanco;
+    let vecino;
     let bloqueada = false;
     let vuelo = dt + (nube.adelanto || 0);
     if (nube.adelanto) {
@@ -10703,7 +10815,7 @@ body.tactil {
     }
   }
 
-  // src/red/anfitrion.js
+  // src/red/anfitrion.ts
   function sincronizar() {
     const ahora = performance.now();
     if (enlace.invitado && enlace.ultimoEstado && ahora - enlace.ultimoEstado > 3e4)
@@ -10711,9 +10823,10 @@ body.tactil {
     if (!enlace.invitado) salaRed.publicar(ahora);
   }
 
-  // src/vista/intermedios.js
+  // src/vista/intermedios.ts
   function pintarMini() {
     const m = partida.aventura.mini;
+    if (!m) return;
     g.fillStyle = "#322242";
     g.fillRect(0, 0, 1560, 1e3);
     barra(30, 110, 1500, 790, m.tipo === 1 ? "#df5545" : "#347596", 22);
@@ -10729,7 +10842,7 @@ body.tactil {
     texto(enlace.codigo, 1180, 54, 24);
     if (m.tipo === 1) {
       const queda = Math.min(m.cambio, m.fin) - partida.tiempo;
-      if (m.ultimoCentro?.hasta > partida.tiempo) {
+      if (m.ultimoCentro && m.ultimoCentro.hasta > partida.tiempo) {
         const { x, y, hasta } = m.ultimoCentro;
         g.save();
         g.globalAlpha = (hasta - partida.tiempo) * 1.2;
@@ -10748,7 +10861,7 @@ body.tactil {
     if (!m.tipo) {
       g.save();
       g.translate(m.x, m.y);
-      g.scale(m.vx < 0 ? -1 : 1, 1);
+      g.scale((m.vx ?? 0) < 0 ? -1 : 1, 1);
       oval(0, 19, 28, 7, "#14264066");
       const brinco = reducido?.matches ? 0 : Math.sin(partida.tiempo * 24) * 4;
       for (const i of [-1, 1]) {
@@ -10772,7 +10885,7 @@ body.tactil {
       if (m.tipo === 2 && p.numero === m.portador) {
         etiqueta("\xA1Patata!", pos.x, pos.y - 78, 132, "#ffbd6b");
       }
-      if (m.tipo === 1 && (p.quemado > partida.tiempo || !p.vidas)) {
+      if (m.tipo === 1 && ((p.quemado ?? 0) > partida.tiempo || !p.vidas)) {
         etiqueta(p.vidas ? "\xA1Ay!  \u22121 \u2665" : "Fuera de la prueba", pos.x, pos.y - 72, 200, "#ffcf55");
       }
       texto(
@@ -10796,7 +10909,7 @@ body.tactil {
     );
     if (m.ganadores) {
       etiqueta(
-        m.ganadores.length ? "\u2665 +1    " + equipo(sesion).filter((p) => m.ganadores.includes(p.numero)).map((p) => p.nombre).join("  \u2022  ") : "\xA1Buen intento!",
+        m.ganadores.length ? "\u2665 +1    " + equipo(sesion).filter((p) => m.ganadores?.includes(p.numero)).map((p) => p.nombre).join("  \u2022  ") : "\xA1Buen intento!",
         780,
         458,
         1210,
@@ -10806,7 +10919,7 @@ body.tactil {
   }
   var juegosCortos = ["\xA1Atrapa al pollo!", "\xA1El suelo es lava!", "\xA1Pasa la patata!"];
 
-  // src/vista/corazones.js
+  // src/vista/corazones.ts
   function dibujarCorazones() {
     if (partida.modo !== "juego" && partida.modo !== "puerta") {
       return;
@@ -10848,7 +10961,7 @@ body.tactil {
     }
   }
 
-  // src/vista/escena.js
+  // src/vista/escena.ts
   function ventilador(fan) {
     if (fan.activo) {
       g.save();
@@ -10922,18 +11035,18 @@ body.tactil {
       const pos = visual(p);
       g.save();
       g.translate(pos.x, pos.y);
-      if (p.d && p.hielo > partida.tiempo) {
+      if (p.d && (p.hielo ?? 0) > partida.tiempo) {
         barra(-29, -43, 58, 61, "#7cdeffb0", 12);
         texto("\u2744", 0, -51, 33, "#c2faff", 4);
       }
-      if (p.jefe) {
+      if ("jefe" in p && p.jefe) {
         halo(p);
         dibujarJefe(p);
         g.restore();
         continue;
       }
-      if (p.perfil != null) {
-        if (p.abducido > partida.tiempo) {
+      if ("perfil" in p) {
+        if ((p.abducido ?? 0) > partida.tiempo) {
           flotarOvni(p);
         } else if (enLago(sesion, pos) && !p.d) {
           g.save();
@@ -10943,7 +11056,7 @@ body.tactil {
           g.translate(0, 9);
           avatar(p);
           g.restore();
-          ondasNado(p);
+          ondasNado();
         } else {
           avatar(p);
         }
@@ -10958,7 +11071,7 @@ body.tactil {
         p.tipo >= 3 ? 21 : 31,
         p.dir,
         p.d,
-        p.hielo > partida.tiempo ? Duracion2 + 1.5 : 0
+        (p.hielo ?? 0) > partida.tiempo ? Duracion2 + 1.5 : 0
       );
       g.restore();
     }
@@ -10981,7 +11094,7 @@ body.tactil {
       }
       const tam = (nube.poder === "brocoli" ? 1.18 : 0.585) * (nube.estrella ? 1 : escalaNube);
       g.scale(tam, tam);
-      const color = comidas[nube.poder]?.color || tintes[nube.traje];
+      const color = nube.poder && comidas[nube.poder]?.color || tintes[nube.traje ?? 0];
       if (nube.estrella) {
         texto("\u2605", 0, 0, 67, color, 6);
         g.restore();
@@ -11106,11 +11219,11 @@ body.tactil {
       terreno.fondoFeria.height = canvas.height;
       terreno.fondoFeria.getContext("2d", {
         alpha: false
-      }).drawImage(canvas, 0, 0);
+      })?.drawImage(canvas, 0, 0);
     }
   }
 
-  // src/vista/explosiones.js
+  // src/vista/explosiones.ts
   function dibujarExplosiones() {
     if (!premios.explosiones.length) {
       return;
@@ -11183,7 +11296,7 @@ body.tactil {
     g.restore();
   }
 
-  // src/red/diagnostico.js
+  // src/red/diagnostico.ts
   function diagnostico() {
     const ahora = performance.now();
     const lapso = ahora - red.inicio;
@@ -11201,7 +11314,7 @@ body.tactil {
     if (!enlace.mostrarRed) {
       return;
     }
-    const lista = canales.filter((c) => c?.abierto);
+    const lista = canales.filter((c) => !!c?.abierto);
     const lineas = [
       "F3   \u2022   " + (enlace.invitado ? "Invitado" : enlace.codigo ? "Anfitri\xF3n" : "Individual") + "   \u2022   " + red.fps + " FPS" + (partida.sala === 3 ? "   \u2022   " + canvas.width + "\xD7" + canvas.height : ""),
       "Audio   " + estadoAudio() + "   \u2022   R para reiniciar",
@@ -11209,7 +11322,7 @@ body.tactil {
       enlace.invitado ? "\xDAltima foto hace " + Math.round(ahora - enlace.ultimoEstado) + " ms   \u2022   Suavizado " + intervaloVisual + " ms" : "Historial de posiciones   " + historial.length + " muestras",
       ...lista.map((c) => {
         const ms = medidas.get(c)?.rtt;
-        return (enlace.invitado ? "Host" : "J" + enlaces.get(c).numero) + "   Ping " + (ms == null ? "\u2026" : Math.round(ms) + " ms") + "   \u2022   " + (enlace.invitado ? "Cola " + c.pendientes + " B" : "Compensa " + Math.round(compensacion(c)) + " ms");
+        return (enlace.invitado ? "Host" : "J" + enlaces.get(c)?.numero) + "   Ping " + (ms == null ? "\u2026" : Math.round(ms) + " ms") + "   \u2022   " + (enlace.invitado ? "Cola " + c.pendientes + " B" : "Compensa " + Math.round(compensacion(c)) + " ms");
       })
     ];
     const y = partida.heroe.recuperando && partida.heroe.y >= 450 ? 340 : 119;
@@ -11217,7 +11330,7 @@ body.tactil {
     lineas.forEach((s, i) => texto(s, 279, y + 28 + i * 30, 18, i ? "white" : "#ffdf74"));
   }
 
-  // src/interfaz/marcador-movil.js
+  // src/interfaz/marcador-movil.ts
   var MarcadorMovil = class {
     #nivel = elemento("nivelMovil");
     #vidas = elemento("vidasMovil");
@@ -11234,7 +11347,7 @@ body.tactil {
       this.#opciones.onclick = () => this.#alternar(this.#sonido, this.#opciones);
       this.#tabla.onclick = () => this.#cerrarPaneles();
       elemento("mandos").addEventListener("pointerdown", (evento) => {
-        if (evento.target.closest(".palanca")) {
+        if (evento.target instanceof Element && evento.target.closest(".palanca")) {
           this.#cerrarPaneles();
         }
       });
@@ -11300,7 +11413,7 @@ body.tactil {
     }
   }
 
-  // src/principal.js
+  // src/principal.ts
   var marcador = tactil ? new MarcadorMovil() : null;
   var MAXIMO_RETRASO = 0.08;
   var anterior = performance.now();
@@ -11328,7 +11441,7 @@ body.tactil {
     simular(dt);
     if (tactil) {
       actualizarMandos();
-      marcador.actualizar();
+      marcador?.actualizar();
     }
     if (partida.modo === "resumen") {
       canvas.style.cursor = puntero.dentro && sobreAvance(puntero.x, puntero.y) && puedeAvanzar(sesion) ? "pointer" : "default";

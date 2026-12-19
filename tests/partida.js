@@ -5,7 +5,7 @@ import './evolucion.js';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
-import { iniciar } from '../src/juego/salas.js';
+import { iniciar } from '../src/juego/salas.ts';
 import { admitir } from '../src/juego/participantes.ts';
 import { orden } from '../src/juego/ordenes.ts';
 

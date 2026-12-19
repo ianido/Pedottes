@@ -1,10 +1,10 @@
 import type { SesionJuego } from '../motor/sesion.ts';
-import { ajustes } from '../base/parametros.js';
+import { ajustes } from '../base/parametros.ts';
 import { equipo, policia, posicion } from './equipo.ts';
 import { crearJugador } from '../motor/estado.ts';
 import type { Jugador } from '../motor/entidades.ts';
-import { prepararMision } from './eventos.js';
-import { reaparecer } from './vidas.js';
+import { prepararMision } from './eventos.ts';
+import { reaparecer } from './vidas.ts';
 
 /** Aplica las mismas reglas de cupo y aparición con transporte real o simulado. */
 export function admitir(

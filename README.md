@@ -8,7 +8,9 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.0.0
+## Versión 3.1.0
+
+Los 100 módulos del juego en `src/` están en TypeScript estricto. [Cómo añadir una regla y comprobar sus tipos](doc/14-evolucion.md#17--typescript-estricto). El navegador ejecuta el JavaScript que genera esbuild.
 
 [Segundo plan · fases 9 a 18](plans/evolucion-del-motor.md) · [Arquitectura del motor](doc/14-evolucion.md) · [Editor y laboratorio](doc/15-laboratorio.md)
 
@@ -66,7 +68,7 @@ Después del parque se visitan cinco lugares sin repetir. El anfitrión baraja e
 
 En exteriores el molinillo indica la dirección e intensidad del viento que desvía las nubes. Cambia cada 10 segundos. La lluvia de media pantalla reduce un 30 % la velocidad dentro de la zona mojada. Un ciclón moja todo el tablero, arranca objetos y lanza otros desde el borde. Aléjate de las señales de peligro y de los círculos de rayos. Si un OVNI te atrapa, te deja en otro lugar sin quitarte vidas.
 
-En `mundos.js`, el catálogo `destinos` define los objetos, el entorno y los fenómenos compatibles. `generarMundo` crea el plano, `actividadMundo` resuelve el clima y los impactos y `efectosMundo` dibuja los avisos.
+En [config/destinos.json](config/destinos.json), el catálogo `destinos` define los objetos, el entorno y los fenómenos compatibles. `generarMundo` crea el plano, `actividadMundo` resuelve el clima y los impactos y `efectosMundo` dibuja los avisos.
 
 ## Comidas con superpoderes
 
@@ -132,13 +134,15 @@ Los récords locales conservan el apodo en el navegador. Solo se pronuncia con u
 
 ## Editar el juego
 
-Abre la carpeta del repositorio en tu editor. **index.html es un resultado generado**. Cualquier edición directa se pierde al volver a compilar. Para trabajar con JavaScript, HTML y CSS basta con Node.js (probado con 24). En la raíz ejecuta una vez `npm ci` y repítelo cuando cambie el archivo de dependencias.
+Abre la carpeta del repositorio en tu editor. **index.html es un resultado generado**. Cualquier edición directa se pierde al volver a compilar. Para trabajar con TypeScript, HTML y CSS basta con Node.js (probado con 24). En la raíz ejecuta una vez `npm ci` y repítelo cuando cambie el archivo de dependencias.
 
 | Tarea | Comando |
 | --- | --- |
 | Regenerar el juego local y luego recargar el navegador | `npm run build` |
 | Probar tres invitados con retardo variable, cortes y cierre | `npm run prueba:red` |
 | Medir el coste de simulación y envío en nueve escenarios | `npm run medir:infraestructura` |
+| Comprobar los tipos del juego y el laboratorio | `npm run tipos` |
+| Detectar ciclos y dependencias del motor | `npm run arquitectura` |
 | Ejecutar las pruebas de regresión | `npm test` |
 | Aplicar el formato del proyecto | `npm run format` |
 | Comprobar formato y comportamiento | `npm run check` |
@@ -146,11 +150,11 @@ Abre la carpeta del repositorio en tu editor. **index.html es un resultado gener
 
 ### Dónde empezar a leer
 
-1. `plantilla.html` define los controles y el lienzo. `src/principal.js` coordina cada cuadro. El tiempo se mide en segundos. El anfitrión divide el avance de la física en pasos de hasta 10 ms y limita a 80 ms el tiempo que intenta recuperar tras una pausa.
+1. `plantilla.html` define los controles y el lienzo. `src/principal.ts` coordina cada cuadro. El tiempo se mide en segundos. El anfitrión divide el avance de la física en pasos de hasta 10 ms y limita a 80 ms el tiempo que intenta recuperar tras una pausa.
 2. `src/entrada/` traduce teclado, ratón y gestos. `src/motor/sesion.ts` crea el estado de cada mundo. Las clases de estado están en `src/motor/estado.ts`. Los controles del invitado viajan al anfitrión, que decide los impactos, vidas y premios.
-3. `src/juego/simulacion.ts` organiza el avance de la partida. Para cambiar una regla ve al módulo correspondiente, por ejemplo `vidas.js`, `proyectiles.js` o `minijuegos.js`. En `src/mundo/` están los obstáculos, la búsqueda de rutas, el clima y el lago.
+3. `src/juego/simulacion.ts` organiza el avance de la partida. Para cambiar una regla ve al módulo correspondiente, por ejemplo `vidas.ts`, `proyectiles.ts` o `minijuegos.ts`. En `src/mundo/` están los obstáculos, la búsqueda de rutas, el clima y el lago.
 4. `src/red/` gestiona conexión, mensajes, latencia y diagnóstico. Si agregas un dato que debe ver el invitado, revisa tanto el envío como la restauración del estado y añade un caso en `tests/regresion.js`.
-5. `src/vista/` dibuja el tablero. `src/interfaz/` organiza la portada y el marcador móvil. Para ajustar el teléfono empieza por `marcador-movil.js`, `resolucion.js` y `src/estilos/movil.css`. La música y los efectos están en `src/audio/`, las grabaciones en `audio/`.
+5. `src/vista/` dibuja el tablero. `src/interfaz/` organiza la portada y el marcador móvil. Para ajustar el teléfono empieza por `marcador-movil.ts`, `resolucion.ts` y `src/estilos/movil.css`. La música y los efectos están en `src/audio/`, las grabaciones en `audio/`.
 
 ### Configurar el juego
 

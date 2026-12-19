@@ -17,6 +17,10 @@ export interface Inventario {
   modificadores?: Efecto[];
 }
 export type Movimiento = { u: number; v: number; resto?: number };
+export type Pregunta =
+  | { a: number; b: number; suma: boolean; titulo?: never; correcta?: never; opciones?: never }
+  | { titulo: string; correcta: number; opciones: string[]; a?: never; b?: never; suma?: never };
+export type Reto = Pregunta & { cofre: boolean; vence: number };
 export interface Jugador extends Cuerpo, Salud, Inventario {
   numero: number;
   perfil: number;
@@ -24,21 +28,30 @@ export interface Jugador extends Cuerpo, Salud, Inventario {
   tantos: number;
   aciertos: number;
   espera: number;
-  wc?: number;
+  wc: number;
   patin?: (Movimiento & { fin: number }) | null;
   mov?: Movimiento | null;
   orden?: number;
   seq?: number;
   ultimoToque?: number;
-  aparicion?: Posicion | null;
-  donacion?: object | null;
+  aparicion?: (Posicion & { inicio: number }) | null;
+  donacion?: { inicio: number; deltaVida: number } | null;
   hielo?: number;
-  reto:
-    | ({ cofre: boolean; vence: number } & (
-        | { a: number; b: number; suma: boolean }
-        | { titulo: string; opciones: string[]; correcta: number }
-      ))
-    | null;
+  reto: Reto | null;
+  carga: number;
+  cofreListo: boolean;
+  curso: string;
+  superFin: number;
+  intocableDesde: number;
+  mision: number;
+  hecha: boolean;
+  racha: number;
+  aciertoPrevio: number;
+  abducido?: number;
+  duracion?: number;
+  esperaJabon?: number;
+  quemado?: number;
+  tantosMini: number;
   nado: number;
   mordisco: number;
   traje: number;
@@ -48,6 +61,16 @@ export interface Nube extends Posicion {
   u: number;
   v: number;
   vida: number;
+  viento: number;
+  vertical?: number;
+  vientoUsado?: boolean;
+  legendario?: boolean;
+  chancleta?: number;
+  turno?: number;
+  traje?: number;
+  rebotes?: number;
+  giro?: number;
+  acerto?: boolean;
   rival?: boolean;
   autor?: number;
   poder?: string;
@@ -64,6 +87,17 @@ export interface Capacidades {
 }
 export interface Vecino extends Cuerpo {
   tipo: number;
+  abuela?: boolean;
+  busca?: number | null;
+  frase?: string;
+  hasta?: number;
+  grunir?: number;
+  historia?: Posicion[];
+  intruso?: boolean;
+  lanza?: boolean;
+  proxima?: number;
+  recarga?: number;
+  sonidoPelea?: 'gatos' | 'perros' | 'mixta' | null;
   jefe?: boolean;
   aerosol?: number;
   hielo?: number;
@@ -93,7 +127,9 @@ export interface Cocodrilo extends Posicion {
 }
 
 export function componer(...clases: (keyof typeof definiciones)[]): Capacidades {
-  return structuredClone(Object.assign({}, ...clases.map((clase) => definiciones[clase])));
+  const resultado: Capacidades = {};
+  for (const clase of clases) Object.assign(resultado, definiciones[clase]);
+  return structuredClone(resultado);
 }
 // Durante la transición los actores antiguos pueden cambiar de tipo al preparar la sala.
 export function capacidades(p: Vecino): Capacidades {

@@ -30,7 +30,7 @@ Abre **F3** en el anfitrión y un invitado. Compara la misma sala, la misma dura
 | Pico al aparecer clima o un jefe | Rutas, objetos y diferencias grandes | Comparar el mismo escenario antes y después del evento |
 | Las marcas no se actualizan | Caché, límite global o servicio opcional | Esperar el intervalo de caché y revisar estado HTTP sin exponer credenciales |
 
-La [feria](../src/interfaz/resolucion.js) ya usa una defensa local. Dos muestras consecutivas por debajo de 40 FPS reducen el límite de resolución. Ocho muestras a 55 FPS o más permiten recuperarlo por etapas. Esto no reduce el número de entidades simuladas.
+La [feria](../src/interfaz/resolucion.ts) ya usa una defensa local. Dos muestras consecutivas por debajo de 40 FPS reducen el límite de resolución. Ocho muestras a 55 FPS o más permiten recuperarlo por etapas. Esto no reduce el número de entidades simuladas.
 
 ### Presupuesto de red ilustrativo
 
@@ -42,11 +42,11 @@ Con `N` participantes hay `N − 1` invitados. Si cada mensaje ocupa en promedio
 | 3 | 2 | 60 kB/s |
 | 4 | 3 | 90 kB/s |
 
-La fórmula omite transporte y retransmisiones. Además, al crecer la lista de jugadores puede crecer el propio mensaje. [`foto`](../src/red/mensajes.js) se construye una vez por ronda de publicación y las diferencias se calculan por canal. Mide ambos costes antes de cambiar el protocolo.
+La fórmula omite transporte y retransmisiones. Además, al crecer la lista de jugadores puede crecer el propio mensaje. [`foto`](../src/red/mensajes.ts) se construye una vez por ronda de publicación y las diferencias se calculan por canal. Mide ambos costes antes de cambiar el protocolo.
 
 ## 2 · Evolución incremental propuesta
 
-La versión 3.0.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
+La versión 3.1.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
 
 1. **Establecer una referencia.** Repetir sesiones de 90 s en casa, feria y un exterior con 1, 2 y 4 jugadores. Registrar tiempos de cuadro p50 y p95, bytes y pausas largas. Un p95 de 30 ms significa que el 95 % de los cuadros tardó como máximo 30 ms. F3 muestra promedios, los percentiles requieren instrumentación adicional.
 2. **Repetir la prueba de transporte.** `npm run prueba:red` ejercita conexiones, órdenes, interrupción, reanudación en memoria y convergencia. [La decisión de infraestructura](13-infraestructura.md) recoge los costes y los criterios para reconsiderarla.

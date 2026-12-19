@@ -8,6 +8,9 @@ const nuevaFicha = () => ({
   capturas: 0,
   puntos: 0,
   bono: 0,
+  preguntas: 0,
+  rescates: 0,
+  viento: false,
 });
 
 type Punteria = Pick<ReturnType<typeof nuevaFicha>, 'tiros' | 'aciertos'>;

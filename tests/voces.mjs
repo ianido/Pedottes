@@ -10,10 +10,10 @@ globalThis.document = { querySelector: () => ({ getContext: () => ({}) }) };
 await build({
   stdin: {
     contents: [
-      "export * from './src/audio/voces.js';",
-      "export {sonidoLocal, partida} from './src/interfaz/sesion.js';",
+      "export * from './src/audio/voces.ts';",
+      "export {sonidoLocal, partida} from './src/interfaz/sesion.ts';",
       "export {default as marcas} from './audio/voces.json';",
-      "export {eventos} from './src/juego/actividad.js';",
+      "export {eventos} from './src/juego/actividad.ts';",
     ].join('\n'),
     resolveDir: process.cwd(),
   },

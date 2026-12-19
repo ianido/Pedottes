@@ -3,16 +3,16 @@ import type { Jugador, Movimiento } from '../motor/entidades.ts';
 /** Punto de entrada común de mandos, bots y mensajes WebRTC. */
 import { decodificar } from '../motor/comandos.ts';
 import { admiteComando } from '../motor/estados.ts';
-import { ajustes } from '../base/parametros.js';
+import { ajustes } from '../base/parametros.ts';
 import { policia } from '../juego/equipo.ts';
-import { reaparecer } from '../juego/vidas.js';
+import { reaparecer } from '../juego/vidas.ts';
 import { velocidad } from '../mundo/lago.ts';
-import { mover } from '../mundo/colisiones.js';
-import { resbalar } from '../juego/peligros.js';
-import { resolver } from '../juego/retos.js';
-import { ocupar, legendario } from '../juego/eventos.js';
-import { poderDe, recargaDe } from '../juego/botines.js';
-import { lanzar } from '../juego/proyectiles.js';
+import { mover } from '../mundo/colisiones.ts';
+import { resbalar } from '../juego/peligros.ts';
+import { resolver } from '../juego/retos.ts';
+import { ocupar, legendario } from '../juego/eventos.ts';
+import { poderDe, recargaDe } from '../juego/botines.ts';
+import { lanzar } from '../juego/proyectiles.ts';
 
 export function moverInvitados(sesion: SesionJuego, dt: number) {
   for (const p of sesion.extras) {
@@ -74,7 +74,6 @@ export function orden(sesion: SesionJuego, jugador: Jugador, mensaje: unknown, l
   return comando !== null && ejecutarComando(sesion, jugador, comando, latenciaMs);
 }
 
-/** @param {import('../motor/comandos.ts').Comando} comando */
 export function ejecutarComando(
   sesion: SesionJuego,
   jugador: Jugador,

@@ -1,5 +1,5 @@
 /** Tiempo fijo en pasos de 10 ms. Las entradas se anotan al llegar a la autoridad. */
-export const versionMotor = '3.0.0';
+export const versionMotor = '3.1.0';
 export function aleatorio(semilla: number) {
   return () => (semilla = (Math.imul(1664525, semilla) + 1013904223) >>> 0) / 4294967296;
 }

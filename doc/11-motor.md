@@ -56,7 +56,7 @@ Ejemplo para un módulo dentro de `tests/`, empaquetado con esbuild como en el e
 ```js
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
-import { iniciar } from '../src/juego/salas.js';
+import { iniciar } from '../src/juego/salas.ts';
 
 const sesion = new SesionJuego();
 sesion.partida.jugador = 'Nube';
@@ -71,7 +71,7 @@ simularIntervalo(sesion, 0.05);
 cancelar();
 ```
 
-El navegador crea su sesión en [interfaz/sesion.js](../src/interfaz/sesion.js). En Node crea una instancia por partida. Las opciones de [SesionJuego](../src/motor/sesion.ts) aceptan una función de azar que devuelve valores entre 0 incluido y 1 excluido, un reloj en milisegundos y un adaptador de entrada. Una fuente de azar constante puede dejar sin solución el sorteo de preguntas. Usa la función con semilla de la prueba para repetir casos.
+El navegador crea su sesión en [interfaz/sesion.ts](../src/interfaz/sesion.ts). En Node crea una instancia por partida. Las opciones de [SesionJuego](../src/motor/sesion.ts) aceptan una función de azar que devuelve valores entre 0 incluido y 1 excluido, un reloj en milisegundos y un adaptador de entrada. Una fuente de azar constante puede dejar sin solución el sorteo de preguntas. Usa la función con semilla de la prueba para repetir casos.
 
 ## Añadir un efecto sin acoplarlo al dibujo
 
@@ -92,11 +92,11 @@ sequenceDiagram
 1. Declara la carga de la señal en [Notificaciones](../src/motor/eventos.ts).
 2. Emite el hecho en la regla mediante `sesion.eventos.emitir`. Las decisiones de combate, victoria y puntuación siguen en funciones explícitas del motor.
 3. Conecta la respuesta visual o sonora en [presentacion.ts](../src/interfaz/presentacion.ts). La entrega es síncrona. Evita trabajo costoso en el receptor. Una excepción del receptor puede interrumpir el paso.
-4. Para el invitado, revisa [reproducirCambios](../src/red/invitado.js). Los eventos locales no se transmiten automáticamente. La réplica deduce muchos efectos al comparar instantáneas.
+4. Para el invitado, revisa [reproducirCambios](../src/red/invitado.ts). Los eventos locales no se transmiten automáticamente. La réplica deduce muchos efectos al comparar instantáneas.
 5. Prueba sin observador, con uno y tras cancelar la suscripción. Ejecuta `npm run check`.
 
 ## Qué queda por separar
 
-El anfitrión real y los bots usan el mismo motor. La partida visual sigue montando una sesión por pestaña y conserva adaptadores específicos para teclado, móvil y PeerJS. El motor recibe directamente al jugador de cada acción. La [prueba de extensiones](../tests/extensiones.js) verifica las mismas cinco órdenes por dos rutas y añade una sala y una habilidad de prueba. La migración a TypeScript es progresiva. Los contratos nuevos tienen comprobación estricta y las reglas que siguen en JS se cubren mediante pruebas de comportamiento.
+El anfitrión real y los bots usan el mismo motor. La partida visual sigue montando una sesión por pestaña y conserva adaptadores específicos para teclado, móvil y PeerJS. El motor recibe directamente al jugador de cada acción. La [prueba de extensiones](../tests/extensiones.js) verifica las mismas cinco órdenes por dos rutas y añade una sala y una habilidad de prueba. El motor y sus adaptadores están en [TypeScript estricto](14-evolucion.md#17--typescript-estricto). Las pruebas de comportamiento se ejecutan sobre el código empaquetado.
 
 [Volver al índice](README.md) · [Comandos, estados y extensiones →](12-extensiones.md)

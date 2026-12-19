@@ -35,7 +35,7 @@ stateDiagram-v2
     derrota --> inicio
 ```
 
-El campo es `partida.modo`. [Salas](../src/juego/salas.js) inicia y completa, [simulación](../src/juego/simulacion.ts) comprueba el cruce y [resumen](../src/juego/resumen.js) aplica los bonos. Desde cualquier fase activa se puede salir al menú. El diálogo de salida pausa la simulación individual, pero la partida en red sigue. Si sale el anfitrión, termina para todos.
+El campo es `partida.modo`. [Salas](../src/juego/salas.ts) inicia y completa, [simulación](../src/juego/simulacion.ts) comprueba el cruce y [resumen](../src/juego/resumen.ts) aplica los bonos. Desde cualquier fase activa se puede salir al menú. El diálogo de salida pausa la simulación individual, pero la partida en red sigue. Si sale el anfitrión, termina para todos.
 
 ## Recorrido
 
@@ -49,9 +49,9 @@ El campo es `partida.modo`. [Salas](../src/juego/salas.js) inicia y completa, [s
 | 6 · Parque | 14 | Impactos. Lago, cocodrilos y viento |
 | 7 a 11 | 12, 13, 14, 15, 16 | Impactos. Escuela, teatro, bosque, zoo y plaza en orden barajado |
 
-En taller y feria, golpear a un vecino común suma puntos sin completar un encuentro. [`huir`](../src/juego/jefes.js) es la ruta de retirada del jefe. En esas salas puede contar incluso una retirada sin autor. La explosión y el botín requieren autor. Los valores de la tabla se leen en [niveles.json](../config/niveles.json).
+En taller y feria, golpear a un vecino común suma puntos sin completar un encuentro. [`huir`](../src/juego/jefes.ts) es la ruta de retirada del jefe. En esas salas puede contar incluso una retirada sin autor. La explosión y el botín requieren autor. Los valores de la tabla se leen en [niveles.json](../config/niveles.json).
 
-**Fiesta.** Tras las salas 1, 3 y 5 se intercalan pollo, lava y patata durante 20 s. En solitario la patata se sustituye por pollo. Los líderes vivos con resultado positivo reciben una vida al terminar los 2,5 s de celebración. La lava comprueba el círculo cada 3,75 s y resta una vida a quien esté fuera. Aplica su propia lógica de eliminación en [minijuegos.js](../src/juego/minijuegos.js).
+**Fiesta.** Tras las salas 1, 3 y 5 se intercalan pollo, lava y patata durante 20 s. En solitario la patata se sustituye por pollo. Los líderes vivos con resultado positivo reciben una vida al terminar los 2,5 s de celebración. La lava comprueba el círculo cada 3,75 s y resta una vida a quien esté fuera. Aplica su propia lógica de eliminación en [minijuegos.ts](../src/juego/minijuegos.ts).
 
 ## Estado de cada jugador durante la sala
 
@@ -72,13 +72,13 @@ stateDiagram-v2
 Son estados conceptuales derivados de `d` (segundos de caída restantes), `recuperando`, `reto`, `vidas` y `escudo`. La fase global puede terminar antes de completar estas transiciones.
 
 - **Vidas.** Se empieza con tres. Cada múltiplo de 50 que cruza `sumar` intenta crear un corazón en un lugar libre. Dura 15 s y permite acumular vidas. La reaparición busca tierra libre lejos de otros jugadores y protege 2 s.
-- **Rescate.** El contacto requiere visibilidad, dos vidas o más en el donante y que este no haya causado esa caída. El donante pierde una y el otro vuelve con una. [La comprobación](../src/juego/vidas.js) permite rescates en ambas modalidades de red, aunque la misión de rescate se ofrece solo en colaborativo.
-- **Preguntas.** Cárcel y cofre tienen hasta 30 s. El resto sigue jugando. Al abrirse la puerta se cierran las preguntas. Salir del reto da 3 s de escudo. El cofre solo premia un acierto. [Retos](../src/juego/retos.js) incluye cuentas con llevada o préstamo y preguntas por dificultad.
+- **Rescate.** El contacto requiere visibilidad, dos vidas o más en el donante y que este no haya causado esa caída. El donante pierde una y el otro vuelve con una. [La comprobación](../src/juego/vidas.ts) permite rescates en ambas modalidades de red, aunque la misión de rescate se ofrece solo en colaborativo.
+- **Preguntas.** Cárcel y cofre tienen hasta 30 s. El resto sigue jugando. Al abrirse la puerta se cierran las preguntas. Salir del reto da 3 s de escudo. El cofre solo premia un acierto. [Retos](../src/juego/retos.ts) incluye cuentas con llevada o préstamo y preguntas por dificultad.
 - **Comidas.** El primer contacto válido obtiene 10 s de poder. Chile acelera la nube, frijoles disparan tres, refresco expande un eructo, brócoli agranda la nube, helado prolonga la caída y ajo permite tres rebotes.
 
 ## Acciones, misiones y eventos
 
-[`ocupar`](../src/juego/eventos.js) decide qué hace la misma tecla de interacción. Si algo parece no responder, revisa la prioridad, la distancia y la línea de visión.
+[`ocupar`](../src/juego/eventos.ts) decide qué hace la misma tecla de interacción. Si algo parece no responder, revisa la prioridad, la distancia y la línea de visión.
 
 ```mermaid
 flowchart TD
@@ -101,7 +101,7 @@ flowchart TD
 | Evento | Cada 25 a 40 s puede comenzar un efecto de 7 s. Hay apagón, ventiladores a tope, suelo enjabonado, invasión de gatos, gravedad cero y lluvia de corazones. Se excluyen ventiladores en exteriores |
 | Vestuario | Dinosaurio, astronauta y ninja están disponibles al inicio. Los puntos locales desbloquean pirata, robot, unicornio, abuelo y pollo gigante según los [umbrales](04-parametros.md) |
 
-**Quién te persigue.** Al segundo impacto sobre una mascota se prepara una persecución al despertar. Otra nube durante la persecución la calma. Si te alcanza, te tumba. El patinódromo añade reacciones por proximidad. Un agente de la computadora encierra a su objetivo en vez de quitarle una vida. En el parque aparece la abuela, que lanza una chancleta y se protege temporalmente con aerosol. Las rutas de persecución y la resolución del contacto están en [jefes.js](../src/juego/jefes.js).
+**Quién te persigue.** Al segundo impacto sobre una mascota se prepara una persecución al despertar. Otra nube durante la persecución la calma. Si te alcanza, te tumba. El patinódromo añade reacciones por proximidad. Un agente de la computadora encierra a su objetivo en vez de quitarle una vida. En el parque aparece la abuela, que lanza una chancleta y se protege temporalmente con aerosol. Las rutas de persecución y la resolución del contacto están en [jefes.ts](../src/juego/jefes.ts).
 
 ## Puntuación y avance
 

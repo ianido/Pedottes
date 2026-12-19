@@ -1,4 +1,4 @@
-import { ajustes, Premio } from '../base/parametros.js';
+import { ajustes, Premio } from '../base/parametros.ts';
 import { nivelActual } from '../motor/catalogo.ts';
 import type { SesionJuego } from '../motor/sesion.ts';
 import type { Jugador } from '../motor/entidades.ts';

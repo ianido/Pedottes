@@ -1,7 +1,7 @@
 import { Canal } from './transporte.ts';
 
 /** Única traducción entre el canal de datos de PeerJS y el protocolo del juego. */
-interface ConexionPeer {
+export interface ConexionPeer {
   open: boolean;
   dataChannel?: { bufferedAmount: number };
   send(mensaje: unknown): void;

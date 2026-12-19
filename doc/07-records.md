@@ -29,7 +29,7 @@ El almacenamiento local depende del perfil del navegador y del origen. La copia 
 
 ## Flujo de una marca
 
-[El cliente](../src/interfaz/records.js) comprueba disponibilidad por HTTPS. Al iniciar toma la elección de publicación. `registrarMarca` se ejecuta en resumen, reintento, victoria o derrota y se intenta también al salir. Requiere jugador con puntos y omite duplicados consecutivos. En individual usa `partida.puntos`. En red usa `partida.heroe.tantos` de cada dispositivo.
+[El cliente](../src/interfaz/records.ts) comprueba disponibilidad por HTTPS. Al iniciar toma la elección de publicación. `registrarMarca` se ejecuta en resumen, reintento, victoria o derrota y se intenta también al salir. Requiere jugador con puntos y omite duplicados consecutivos. En individual usa `partida.puntos`. En red usa `partida.heroe.tantos` de cada dispositivo.
 
 ```mermaid
 sequenceDiagram

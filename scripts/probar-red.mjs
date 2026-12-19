@@ -15,9 +15,7 @@ const { metafile } = await build({
 for (const ruta of Object.keys(metafile.inputs)) {
   if (
     ruta.startsWith('src/') &&
-    !/^src\/(juego|motor|mundo|funcionalidades|modalidades|red|base\/(estado|parametros)\.js)/.test(
-      ruta,
-    )
+    !/^src\/(juego|motor|mundo|funcionalidades|modalidades|red|base\/parametros\.ts)/.test(ruta)
   )
     throw Error('El ensayo de red depende del navegador en ' + ruta);
 }

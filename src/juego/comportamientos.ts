@@ -1,8 +1,8 @@
 import type { SesionJuego } from '../motor/sesion.ts';
 import { capacidades, type Vecino, type Posicion } from '../motor/entidades.ts';
-import { ruta } from '../mundo/rutas.js';
-import { mover, distancia } from '../mundo/colisiones.js';
-import { calmar } from './vecinos.js';
+import { ruta } from '../mundo/rutas.ts';
+import { mover, distancia } from '../mundo/colisiones.ts';
+import { calmar } from './vecinos.ts';
 
 // Un vecino y un jefe lanzador comparten el aviso y el disparo. Cada uno decide su recarga y sonido.
 export function avanzarAtaque(sesion: SesionJuego, actor: Vecino, dt: number) {

@@ -5,8 +5,12 @@ import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
 const entradas = (await readdir('src', { recursive: true }))
-  .filter((n) => /\.[jt]s$/.test(n))
+  .filter((n) => !n.endsWith('.d.ts') && /\.[cm]?[jt]sx?$/i.test(n))
   .map((n) => resolve('src', n));
+assert(
+  entradas.every((n) => n.endsWith('.ts')),
+  'Los módulos de src deben escribirse en TypeScript',
+);
 const {
   metafile: { inputs },
 } = await build({
@@ -23,7 +27,7 @@ const grafo = new Map(
     .map(([n, f]) => [n, f.imports.map((i) => i.path)]),
 );
 const motor = (n) =>
-  /^src\/(motor\/|modalidades\/|funcionalidades\/(?!.*\/vista\.)|mundo\/|juego\/|base\/parametros\.js$)/.test(
+  /^src\/(motor\/|modalidades\/|funcionalidades\/(?!.*\/vista\.)|mundo\/|juego\/|base\/parametros\.ts$)/.test(
     n,
   );
 function alcanzables(origen) {

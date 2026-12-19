@@ -1,14 +1,5 @@
-// El protocolo exige mensajes JSON fiables y ordenados durante cada tramo conectado.
-export interface Transporte {
-  readonly abierto: boolean;
-  readonly pendientes: number;
-  enviar(mensaje: unknown): boolean;
-  alRecibir(accion: (mensaje: unknown) => void): () => void;
-  alCerrar(accion: () => void): () => void;
-  alReanudar(accion: () => void): () => void;
-  cerrar(): void;
-}
-
+import type { Transporte } from '../motor/estado.ts';
+export type { Transporte };
 class Senal<T = void> {
   private oyentes = new Set<(valor: T) => void>();
   escuchar = (accion: (valor: T) => void) => {

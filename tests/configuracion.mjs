@@ -42,7 +42,7 @@ const resultado = await build({
     resolveDir: process.cwd(),
     contents: [
       "import {SesionJuego} from './src/motor/sesion.ts';",
-      "import {iniciar,tiempo} from './src/juego/salas.js';",
+      "import {iniciar,tiempo} from './src/juego/salas.ts';",
       "import {admitir} from './src/juego/participantes.ts';",
       "import {simularIntervalo} from './src/motor/reloj.ts';",
       "const s=new SesionJuego(); s.partida.competitivo=true; s.enlace.codigo='12345'; iniciar(s,0);",

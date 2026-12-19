@@ -2,11 +2,11 @@
 import { crearMesa } from './mesa.js';
 import { simularIntervalo } from '../src/motor/reloj.ts';
 import { ejecutarComando } from '../src/juego/ordenes.ts';
-import { iniciar } from '../src/juego/salas.js';
+import { iniciar } from '../src/juego/salas.ts';
 import { equipo } from '../src/juego/equipo.ts';
 import { codificar } from '../src/motor/comandos.ts';
-import { solucion } from '../src/juego/retos.js';
-import { red } from '../src/red/medidas.js';
+import { solucion } from '../src/juego/retos.ts';
+import { red } from '../src/red/medidas.ts';
 import { cpus } from 'node:os';
 
 function medir(nivel, cantidad, segundos) {

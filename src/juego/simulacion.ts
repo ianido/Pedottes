@@ -5,30 +5,30 @@ import { modalidad } from '../modalidades/reglas.ts';
 
 import { reaccionarAlImpacto } from './comportamientos.ts';
 import { hayPeligro, habilidad } from '../motor/catalogo.ts';
-import { pasoMini } from './minijuegos.js';
-import { duracionPum, recogerComida } from './botines.js';
-import { caducarCorazones, reaparecer, recogerYReanimar, tumbarJugador } from './vidas.js';
-import { registrarPosiciones } from './historial.js';
+import { pasoMini } from './minijuegos.ts';
+import { duracionPum, recogerComida } from './botines.ts';
+import { caducarCorazones, reaparecer, recogerYReanimar, tumbarJugador } from './vidas.ts';
+import { registrarPosiciones } from './historial.ts';
 import { equipo } from './equipo.ts';
-import { revisarReto } from './retos.js';
-import { completar, anotar, premiar } from './salas.js';
-import { actividadMundo } from '../mundo/clima.js';
-import { actividadExtra, activo, deslizar } from './eventos.js';
-import { Paso, datos, Duracion } from '../base/parametros.js';
-import { transitable, distancia } from '../mundo/colisiones.js';
+import { revisarReto } from './retos.ts';
+import { completar, anotar, premiar } from './salas.ts';
+import { actividadMundo } from '../mundo/clima.ts';
+import { actividadExtra, activo, deslizar } from './eventos.ts';
+import { Paso, datos, Duracion } from '../base/parametros.ts';
+import { transitable, distancia } from '../mundo/colisiones.ts';
 import { velocidad, actividadLago } from '../mundo/lago.ts';
-import { resbalar, huellas, peste, eructosTaller } from './peligros.js';
+import { resbalar, huellas, peste, eructosTaller } from './peligros.ts';
 import { moverLocal, moverInvitados } from './ordenes.ts';
-import { agenteHumano, doble, entrada, huir } from './jefes.js';
-import { cerrarSala, registrarImpacto } from './resumen.js';
-import { actividadParque } from '../mundo/patinodromo.js';
+import { agenteHumano, doble, entrada, huir } from './jefes.ts';
+import { cerrarSala, registrarImpacto } from './resumen.ts';
+import { actividadParque } from '../mundo/patinodromo.ts';
 import { decidir } from './conductas.ts';
-import { desplazar, puedeAlcanzar, radioNube, consumirNube } from './proyectiles.js';
+import { desplazar, puedeAlcanzar, radioNube, consumirNube } from './proyectiles.ts';
 /**
  * Ejecuta un paso de hasta 10 ms. Primero actualiza los relojes, después los jugadores
  * y finalmente los enemigos. Resolver el cambio de sala antes de los ataques protege la salida.
- * @param {import('../motor/sesion.ts').SesionJuego} sesion Mundo que se va a avanzar.
- * @param {number} segundos Tiempo simulado, en segundos.
+ * @param sesion Mundo que se va a avanzar.
+ * @param segundos Tiempo simulado, en segundos.
  */
 export function avanzar(sesion: SesionJuego, segundos: number) {
   sesion.partida.tiempo += segundos;
@@ -118,7 +118,7 @@ function actualizarJugadores(sesion: SesionJuego, dt: number) {
   const antesComida = sesion.premios.botines.length
     ? equipo(sesion)
         .filter((p) => !p.d && !p.reto)
-        .map((p) => [
+        .map((p): [Jugador, Posicion] => [
           p,
           {
             x: p.x,
@@ -224,8 +224,8 @@ function actualizarProyectiles(sesion: SesionJuego, dt: number) {
 
 /** Durante el adelanto por latencia se usan posiciones históricas y obstáculos actuales. */
 function avanzarNube(sesion: SesionJuego, nube: Nube, dt: number) {
-  let blanco = null;
-  let vecino = null;
+  let blanco: Jugador | undefined;
+  let vecino: Vecino | undefined;
   let bloqueada = false;
   let vuelo = dt + (nube.adelanto || 0);
   if (nube.adelanto) {

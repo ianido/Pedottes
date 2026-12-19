@@ -2,8 +2,8 @@ import type { SesionJuego } from '../motor/sesion.ts';
 /** Natación, velocidad y persecución de cocodrilos. */
 
 import { enLago } from './agua.ts';
-import { Paso } from '../base/parametros.js';
-import { llueve } from './clima.js';
+import { Paso } from '../base/parametros.ts';
+import { llueve } from './clima.ts';
 import { velocidadModificada } from '../motor/efectos.ts';
 const excursionistas = [
   [346, 305],

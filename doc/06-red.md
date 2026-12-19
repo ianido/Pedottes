@@ -36,9 +36,9 @@ sequenceDiagram
     end
 ```
 
-[`conectar`](../src/red/conexion.js) usa PeerJS 1.5.5. El primer intento de registro puede tener hasta cuatro reintentos si el identificador ya está ocupado. El límite de conexión es 18 s. Se aceptan altas en `juego` y `puerta`. Una vez recibida la primera foto, pasar más de 30 s sin estado provoca la salida del invitado. El anfitrión elimina al desconectado y sus nubes. No hay migración del anfitrión ni recuperación persistente de una sala.
+[`conectar`](../src/red/conexion.ts) usa PeerJS 1.5.5. El primer intento de registro puede tener hasta cuatro reintentos si el identificador ya está ocupado. El límite de conexión es 18 s. Se aceptan altas en `juego` y `puerta`. Una vez recibida la primera foto, pasar más de 30 s sin estado provoca la salida del invitado. El anfitrión elimina al desconectado y sus nubes. No hay migración del anfitrión ni recuperación persistente de una sala.
 
-[Conexión](../src/red/conexion.js) crea el adaptador, [SalaRed](../src/red/sala.js) valida el mensaje de alta y [participantes](../src/juego/participantes.ts) asigna el cupo y la posición. [Canal](../src/red/canal.js) centraliza envío y cierre. [El códec](../src/motor/comandos.ts) convierte cada mensaje en una intención y rechaza acciones ambiguas. [El ejecutor](../src/juego/ordenes.ts) aplica las mismas reglas que para los bots y el anfitrión. Consulta [los cinco comandos](12-extensiones.md) y [los intervalos de red](04-parametros.md). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
+[Conexión](../src/red/conexion.ts) crea el adaptador, [SalaRed](../src/red/sala.ts) valida el mensaje de alta y [participantes](../src/juego/participantes.ts) asigna el cupo y la posición. [Canal](../src/red/canal.ts) centraliza envío y cierre. [El códec](../src/motor/comandos.ts) convierte cada mensaje en una intención y rechaza acciones ambiguas. [El ejecutor](../src/juego/ordenes.ts) aplica las mismas reglas que para los bots y el anfitrión. Consulta [los cinco comandos](12-extensiones.md) y [los intervalos de red](04-parametros.md). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
 
 ## El mismo protocolo en navegador y Node
 
@@ -58,7 +58,7 @@ flowchart TD
 
 [Transporte](../src/red/transporte.ts) define `abierto`, `pendientes` en bytes, `enviar`, `alRecibir`, `alCerrar`, `alReanudar` y `cerrar`. Cada suscripción devuelve una función para retirarla. El retorno de `enviar` indica aceptación local del envío. El destinatario procesa el mensaje posteriormente. El identificador del jugador procede del canal admitido.
 
-[WebRTC](../src/red/webrtc.ts) traduce los eventos de PeerJS. [Los sucesos numerados](14-evolucion.md#14--replicar-hechos) se negocian mediante `versionSucesos` en el alta y viajan junto a la instantánea. Se conserva el prefijo `pedottes-v11-`, la serialización JSON y el formato de altas, órdenes, ping, fotos y diferencias. [La réplica](../src/red/replica.js) mantiene una base sin predicción y entrega una copia al mundo local. Audio, animaciones y correcciones visuales viven en [invitado.js](../src/red/invitado.js).
+[WebRTC](../src/red/webrtc.ts) traduce los eventos de PeerJS. [Los sucesos numerados](14-evolucion.md#14--replicar-hechos) se negocian mediante `versionSucesos` en el alta y viajan junto a la instantánea. Se conserva el prefijo `pedottes-v11-`, la serialización JSON y el formato de altas, órdenes, ping, fotos y diferencias. [La réplica](../src/red/replica.ts) mantiene una base sin predicción y entrega una copia al mundo local. Audio, animaciones y correcciones visuales viven en [invitado.ts](../src/red/invitado.ts).
 
 ```mermaid
 stateDiagram-v2
@@ -101,7 +101,7 @@ Ejemplo ilustrativo de una orden y una respuesta incremental. Son **dos mensajes
 {"delta":{"t":8.55},"filas":[["jugadores",1,{"x":530.25,"seq":42}]],"numero":2,"aplicado":0.03}
 ```
 
-[`foto`](../src/red/mensajes.js) redondea la copia a tres decimales y excluye campos de trabajo como rutas y referencias al padre. `paquete` compara jugadores, vecinos, nubes y ventiladores por fila mientras se conserve la longitud. Si cambia, envía la lista completa. Las demás propiedades modificadas viajan enteras. Una clave eliminada en una fila se representa con `null`.
+[`foto`](../src/red/mensajes.ts) redondea la copia a tres decimales y excluye campos de trabajo como rutas y referencias al padre. `paquete` compara jugadores, vecinos, nubes y ventiladores por fila mientras se conserve la longitud. Si cambia, envía la lista completa. Las demás propiedades modificadas viajan enteras. Una clave eliminada en una fila se representa con `null`.
 
 ```mermaid
 flowchart TD
@@ -116,19 +116,19 @@ flowchart TD
     H --> I["Aplicar y reconciliar"]
 ```
 
-Cada canal mantiene su propia base. [`sincronizar`](../src/red/anfitrion.js) intenta enviar cada 50 ms como máximo, unas 20 veces por segundo. Si la cola supera 8192 bytes omite ese envío y conserva la base anterior. El receptor clona su base antes de tocar la copia para dibujar o predecir. Cambiar a transporte con pérdidas exigiría rediseñar las confirmaciones de base.
+Cada canal mantiene su propia base. [`sincronizar`](../src/red/anfitrion.ts) intenta enviar cada 50 ms como máximo, unas 20 veces por segundo. Si la cola supera 8192 bytes omite ese envío y conserva la base anterior. El receptor clona su base antes de tocar la copia para dibujar o predecir. Cambiar a transporte con pérdidas exigiría rediseñar las confirmaciones de base.
 
 ## Tres mecanismos distintos para la latencia
 
 | Mecanismo | Dónde | Ejemplo práctico |
 |---|---|---|
-| Predicción y reconciliación | [invitado.js](../src/red/invitado.js) | Caminas de inmediato. Al recibir la posición autorizada, se repite solo la parte pendiente de los movimientos |
-| Interpolación | [latencia.js](../src/red/latencia.js) | Otros jugadores y vecinos recorren visualmente el salto en 55 ms. Se evita interpolar tras caídas, capturas, reapariciones o saltos mayores de 60 unidades |
+| Predicción y reconciliación | [invitado.ts](../src/red/invitado.ts) | Caminas de inmediato. Al recibir la posición autorizada, se repite solo la parte pendiente de los movimientos |
+| Interpolación | [latencia.ts](../src/red/latencia.ts) | Otros jugadores y vecinos recorren visualmente el salto en 55 ms. Se evita interpolar tras caídas, capturas, reapariciones o saltos mayores de 60 unidades |
 | Compensación del disparo | [simulacion.ts](../src/juego/simulacion.ts) | Con RTT de 180 ms, el tiro remoto recupera 90 ms en subpasos, usando posiciones históricas y obstáculos actuales |
 
 El invitado intenta renovar movimiento a los 32 ms, también al empezar, parar o cambiar de dirección de forma apreciable. Guarda hasta diez órdenes. El anfitrión deja de aplicar movimiento ordinario sin renovar tras 0,3 s. Los cambios de fase, captura o reaparición invalidan la predicción pendiente.
 
-[Diagnóstico](../src/red/diagnostico.js) usa [medidas](../src/red/medidas.js) y toma muestras de ping aproximadamente cada segundo y suaviza el RTT. La compensación es el menor entre medio RTT y 150 ms. Se conservan unos 220 ms de posiciones válidas. F3 muestra caudal de JSON, sin cabeceras ni coste del transporte. [Cómo interpretar una caída de FPS](10-escalabilidad.md).
+[Diagnóstico](../src/red/diagnostico.ts) usa [medidas](../src/red/medidas.ts) y toma muestras de ping aproximadamente cada segundo y suaviza el RTT. La compensación es el menor entre medio RTT y 150 ms. Se conservan unos 220 ms de posiciones válidas. F3 muestra caudal de JSON, sin cabeceras ni coste del transporte. [Cómo interpretar una caída de FPS](10-escalabilidad.md).
 
 **Si añades un campo**, sigue [la receta de sincronización](08-cambios.md). Ten en cuenta que ocultar un reto en la interfaz del compañero no impide que sus datos formen parte de la foto compartida.
 
