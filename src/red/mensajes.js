@@ -1,6 +1,6 @@
 /** Instantáneas y diferencias sobre un canal fiable y ordenado. No transmite objetos gráficos. */
 
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 // Cada canal fiable y ordenado conserva su propia última foto enviada.
 // Se redondea únicamente la copia de red, nunca las coordenadas de la simulación.
 const omitir = new Set([

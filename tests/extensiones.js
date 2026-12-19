@@ -4,12 +4,12 @@ import { crearCatalogo, catalogoBase } from '../src/motor/catalogo.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
 import { estadoJugador, admiteTransicion } from '../src/motor/estados.ts';
 import { codificar, decodificar } from '../src/motor/comandos.ts';
-import { ejecutarComando, orden } from '../src/juego/ordenes.js';
+import { ejecutarComando, orden } from '../src/juego/ordenes.ts';
 import { iniciar, premiar, meta } from '../src/juego/salas.js';
 import { abrirReto, solucion } from '../src/juego/retos.js';
 import { tumbarJugador } from '../src/juego/vidas.js';
 import { recogerComida, soltarComida } from '../src/juego/botines.js';
-import { admitir } from '../src/juego/participantes.js';
+import { admitir } from '../src/juego/participantes.ts';
 
 function escenario() {
   let semilla = 234;

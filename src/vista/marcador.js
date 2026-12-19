@@ -11,7 +11,7 @@ import {
   sonidoLocal,
   extras,
 } from '../interfaz/sesion.js';
-import { equipo, perfiles, policia } from '../juego/equipo.js';
+import { equipo, perfiles, policia } from '../juego/equipo.ts';
 import { meta, enSalida, tiempo } from '../juego/salas.js';
 import { tactil } from '../base/pantalla.js';
 import { puertaJefe } from './avisos.js';

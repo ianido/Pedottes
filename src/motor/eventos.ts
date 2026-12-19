@@ -1,5 +1,5 @@
 // Cada sesión entrega notificaciones en orden. La física no espera a la interfaz.
-type Actor = { tipo: number };
+type Actor = { tipo: number; idEntidad?: number };
 export interface Notificaciones {
   salaIniciada: [];
   limpiarEntrada: [];

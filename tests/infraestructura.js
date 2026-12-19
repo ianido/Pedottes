@@ -1,9 +1,9 @@
 /** Comparación local reproducible. Mide trabajo del anfitrión, sin dibujo ni decodificación del invitado. */
 import { crearMesa } from './mesa.js';
 import { simularIntervalo } from '../src/motor/reloj.ts';
-import { ejecutarComando } from '../src/juego/ordenes.js';
+import { ejecutarComando } from '../src/juego/ordenes.ts';
 import { iniciar } from '../src/juego/salas.js';
-import { equipo } from '../src/juego/equipo.js';
+import { equipo } from '../src/juego/equipo.ts';
 import { codificar } from '../src/motor/comandos.ts';
 import { solucion } from '../src/juego/retos.js';
 import { red } from '../src/red/medidas.js';

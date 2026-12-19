@@ -2,7 +2,7 @@
 
 [← Parámetros y configuración](04-parametros.md) · [Índice](README.md) · [Multijugador y sincronización →](06-red.md)
 
-Los enlaces abren los **93 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
+Los enlaces abren los **104 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
 
 [Base](#entrada-y-estado) · [Interfaz](#interfaz-y-estilos) · [Juego](#reglas-de-la-partida) · [Mundo](#espacio-y-entorno) · [Red](#red) · [Vista y audio](#dibujo-y-sonido) · [C#](#generador-en-c) · [Herramientas](#herramientas-y-servicios)
 
@@ -18,7 +18,17 @@ Los enlaces abren los **93 archivos de src** y las piezas externas que los acomp
 | [motor/eventos.ts](../src/motor/eventos.ts) | `Eventos`, `Notificaciones` | Contrato de efectos y suscripciones cancelables por sesión. |
 | [principal.js](../src/principal.js) | `cuadro`, `simular`, `dibujarSala` | Coordina reloj, red, audio y representación. |
 | [base/parametros.js](../src/base/parametros.js) | `datos`, `Paso` | Parámetros JSON sin cargar imágenes ni audio. |
-| [base/estado.js](../src/base/estado.js) | `EstadoPartida`, `EstadoEnlace` | Clases de estado. Cada sesión crea sus propias instancias. |
+| [base/estado.js](../src/base/estado.js) | `EstadoSonidoLocal`, `EstadoInterfazLocal` | Estado de la pestaña. |
+| [motor/entidades.ts](../src/motor/entidades.ts) | `RegistroEntidades`, `componer` | Identidades, capacidades y tipos de actores. |
+| [motor/arbol.ts](../src/motor/arbol.ts) | `selector`, `secuencia`, `accion` | Composición de decisiones. |
+| [motor/efectos.ts](../src/motor/efectos.ts) | `aplicar`, `vigente` | Políticas de duración e intensidad. |
+| [motor/repeticion.ts](../src/motor/repeticion.ts) | `Grabador`, `Reproductor`, `versionMotor` | Entradas, semillas y comprobación de estado. |
+| [juego/conductas.ts](../src/juego/conductas.ts) | `decidir` | Prioridad de las acciones del vecino. |
+| [modalidades/reglas.ts](../src/modalidades/reglas.ts) | `ModalidadJuego` | Metas, puntos y salida. |
+| [red/sucesos.ts](../src/red/sucesos.ts) | `observar`, `ReceptorSucesos` | Entrega de avisos una vez. |
+| [Cocodrilos](../src/funcionalidades/cocodrilos/comportamiento.ts) | `actividadLago`, `nuevoCoco` | Persecución acuática según [configuración](../src/funcionalidades/cocodrilos/configuracion.json). |
+| [Vista del cocodrilo](../src/funcionalidades/cocodrilos/vista.js) | `dibujarCocodrilos`, `avisoLago` | Animación y cuenta atrás. |
+| [motor/estado.ts](../src/motor/estado.ts) | `EstadoPartida`, `EstadoEnlace` | Clases de estado. Cada sesión crea sus propias instancias. |
 | [base/recursos.js](../src/base/recursos.js) | `datos`, `Paso` | Integra JSON, fondos, figuras y grabaciones para ambos destinos de compilación. |
 | [base/pantalla.js](../src/base/pantalla.js) | `canvas`, `g`, `nombreValido` | Referencias del DOM, imágenes y validación del nombre. |
 | [entrada/comandos.js](../src/entrada/comandos.js) | `mandar` | Ejecución local o envío y predicción del sonido. |
@@ -52,14 +62,14 @@ Los enlaces abren los **93 archivos de src** y las piezas externas que los acomp
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
 | [juego/transiciones.js](../src/juego/transiciones.js) | `iniciarCierre` | Cierre común de sala y derrota. |
-| [juego/participantes.js](../src/juego/participantes.js) | `admitir`, `nombreValido` | Validación del nombre, cupo, perfil de policía y alta de invitados o bots. |
-| [juego/comportamientos.js](../src/juego/comportamientos.js) | `seguirRuta`, `avanzarAtaque`, `reaccionarAlImpacto` | Conductas compartidas entre enemigos. |
-| [juego/ordenes.js](../src/juego/ordenes.js) | `ejecutarComando`, `orden`, `moverLocal`, `moverInvitados` | Normalización de intenciones, marcha remota y validación de recarga. |
+| [juego/participantes.ts](../src/juego/participantes.ts) | `admitir`, `nombreValido` | Validación del nombre, cupo, perfil de policía y alta de invitados o bots. |
+| [juego/comportamientos.ts](../src/juego/comportamientos.ts) | `seguirRuta`, `avanzarAtaque`, `reaccionarAlImpacto` | Conductas compartidas entre enemigos. |
+| [juego/ordenes.ts](../src/juego/ordenes.ts) | `ejecutarComando`, `orden`, `moverLocal`, `moverInvitados` | Normalización de intenciones, marcha remota y validación de recarga. |
 | [juego/historial.js](../src/juego/historial.js) | `registrarPosiciones` | Ventana por sesión para compensar disparos. |
 | [juego/estadisticas.ts](../src/juego/estadisticas.ts) | `nuevaFicha`, `precision`, `bonificacion` | Reglas numéricas de puntuación en TypeScript. |
 | [juego/actividad.js](../src/juego/actividad.js) | `activo`, `eventos` | Consulta de eventos temporales sin importar a sus productores. |
-| [juego/simulacion.js](../src/juego/simulacion.js) | `avanzar`, `actualizarJugadores`, `avanzarNube` | Orquesta un paso, decide contactos y detiene la lógica cuando cambia la fase. |
-| [juego/equipo.js](../src/juego/equipo.js) | `equipo`, `prepararEquipo`, `masCercano` | Identidad, aparición y selección de objetivos. |
+| [juego/simulacion.ts](../src/juego/simulacion.ts) | `avanzar`, `actualizarJugadores`, `avanzarNube` | Orquesta un paso, decide contactos y detiene la lógica cuando cambia la fase. |
+| [juego/equipo.ts](../src/juego/equipo.ts) | `equipo`, `prepararEquipo`, `masCercano` | Identidad, aparición y selección de objetivos. |
 | [juego/salas.js](../src/juego/salas.js) | `iniciar`, `premiar`, `completar` | Reinicio de sala, objetivo, puntos y apertura de la salida. |
 | [juego/vidas.js](../src/juego/vidas.js) | `tumbarJugador`, `reaparecer`, `recogerYReanimar` | Daño, corazones, posiciones seguras, recuperación y donación. |
 | [juego/proyectiles.js](../src/juego/proyectiles.js) | `lanzar`, `desplazar`, `consumirNube` | Creación, viento, rebotes y registro de objetivos ya alcanzados. |
@@ -78,13 +88,13 @@ Los enlaces abren los **93 archivos de src** y las piezas externas que los acomp
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
 | [mundo/planos.js](../src/mundo/planos.js) | `feria`, `ala`, `parque` | Rectángulos compartidos por dibujo y colisiones. |
-| [mundo/agua.js](../src/mundo/agua.js) | `dentroAgua`, `enLago`, `tierra` | Geometría de lago, crecida y margen de tierra firme. |
+| [mundo/agua.ts](../src/mundo/agua.ts) | `dentroAgua`, `enLago`, `tierra` | Geometría de lago, crecida y margen de tierra firme. |
 | [mundo/escenarios.js](../src/mundo/escenarios.js) | `destinos`, `generarMundo`, `prepararMundo` | Catálogo de temas, semilla reproducible e itinerario. |
 | [mundo/clima.js](../src/mundo/clima.js) | `actividadMundo`, `actualizarSolidos` | Viento, tormentas, crecida, sismo, ovni y objetos desplazados. |
 | [mundo/colisiones.js](../src/mundo/colisiones.js) | `libre`, `transitable`, `mover`, `visible` | Límites, sólidos, cuerpos y líneas de visión. |
 | [mundo/rutas.js](../src/mundo/rutas.js) | `BuscadorRutas`, `ruta` | Búsqueda en anchura con cola y cuadrícula reutilizables. |
 | [mundo/ventiladores.js](../src/mundo/ventiladores.js) | `distribuir`, `colocar`, `tocar` | Ubicación de sólidos, alcance de la corriente y conmutación. |
-| [mundo/lago.js](../src/mundo/lago.js) | `velocidad`, `nuevoCoco`, `actividadLago` | Velocidad y persecución acuática. |
+| [mundo/lago.ts](../src/mundo/lago.ts) | `velocidad`, `nuevoCoco`, `actividadLago` | Velocidad y persecución acuática. |
 | [mundo/patinodromo.js](../src/mundo/patinodromo.js) | `actividadParque`, `objetivoPolicia` | Comportamiento especial de la quinta sala, peleas y patrulla. |
 
 ## Red
@@ -182,7 +192,8 @@ classDiagram
 | [Autoría de voces](../scripts/generar-voces.py) y [prueba de clips](../tests/voces.mjs) | Generación opcional y validación del WAV y sus marcas |
 | [Ejecutor de red](../scripts/probar-red.mjs) y [mesa de prueba](../tests/mesa.js) | Compilación sin navegador y creación de un anfitrión con clientes virtuales |
 | [Transporte](../tests/red.js) y [mediciones](../tests/infraestructura.js) | Pruebas del protocolo y medición de trabajo por cuadro |
-| [Ejecutor](../scripts/probar-motor.mjs) y [campaña](../tests/partida.js) | Aislamiento y recorrido con cuatro bots sin pantalla |
+| [Laboratorio](15-laboratorio.md), [compilador](../scripts/laboratorio.mjs) y [pruebas](../tests/laboratorio.js) | Editor, grabador y simulación por lotes. |
+| [Ejecutor](../scripts/probar-motor.mjs) y [campaña](../tests/campana.js) | Aislamiento y recorrido con cuatro bots sin pantalla |
 | [pruebas.cjs](../pruebas.cjs) y [tests/regresion.js](../tests/regresion.js) | Entorno simulado, compilación de las pruebas y casos funcionales |
 | [vercel.json](../vercel.json) y [api/records.js](../api/records.js) | Publicación, caché y función de clasificación |
 

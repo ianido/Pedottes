@@ -1,4 +1,4 @@
-import { nombreValido } from '../juego/participantes.js';
+import { nombreValido } from '../juego/participantes.ts';
 /** Coordenadas lógicas, imágenes precargadas y referencias compartidas al DOM. */
 import { datos } from './recursos.js';
 const canvas = document.querySelector('canvas');

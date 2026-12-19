@@ -1,7 +1,8 @@
 /** Alternancia de jefes y comportamiento de persecución. */
 
+import { capacidades } from '../motor/entidades.ts';
 import { hayPeligro } from '../motor/catalogo.ts';
-import { policia, equipo, jefes, posicion } from './equipo.js';
+import { policia, equipo, jefes, posicion } from './equipo.ts';
 import { distancia, separacion, transitable } from '../mundo/colisiones.js';
 import { encerrar } from './retos.js';
 import { anotar, premiar, meta } from './salas.js';
@@ -9,9 +10,9 @@ import { Duracion } from '../base/parametros.js';
 
 import { apuntar, calmar } from './vecinos.js';
 import { explotarJefe, soltarComida } from './botines.js';
-import { enLago } from '../mundo/agua.js';
+import { enLago } from '../mundo/agua.ts';
 import { tumbarJugador } from './vidas.js';
-import { seguirRuta, velocidadPersecucion, avanzarAtaque } from './comportamientos.js';
+import { seguirRuta, velocidadPersecucion, avanzarAtaque } from './comportamientos.ts';
 
 export function agenteHumano(sesion, p) {
   if (p.wc || p.reto || !policia(p) || p.d || sesion.partida.modo !== 'juego') {
@@ -87,6 +88,7 @@ export function doble(sesion, dt) {
     if (!transitable(sesion, p, p.x, p.y)) {
       posicion(sesion, p);
     }
+    sesion.entidades.identificar(p);
     sesion.vecinos.push(p);
     sesion.riesgos.jefe = p;
   }
@@ -149,6 +151,7 @@ export function entrada(sesion, dt) {
     alerta: 0.55,
     brillo: sesion.partida.tiempo,
   };
+  sesion.entidades.identificar(sesion.riesgos.jefe);
   sesion.vecinos.push(sesion.riesgos.jefe);
 }
 
@@ -182,11 +185,12 @@ export function perseguir(sesion, perseguidor, dt, blanco = sesion.partida.heroe
     perseguidor.alerta = Math.max(0, perseguidor.alerta - dt);
     return;
   }
-  if (blanco.d || blanco.escudo || blanco.reto || enLago(sesion, blanco)) {
+  const rasgos = capacidades(perseguidor);
+  if (blanco.d || blanco.escudo || blanco.reto || (!rasgos.natacion && enLago(sesion, blanco))) {
     return;
   }
   if (distancia(perseguidor, blanco) <= separacion + 2) {
-    if (perseguidor.agente) {
+    if (rasgos.captura === 'carcel') {
       encerrar(sesion, blanco);
       huir(sesion, perseguidor);
       return;
@@ -201,7 +205,14 @@ export function perseguir(sesion, perseguidor, dt, blanco = sesion.partida.heroe
     tumbarJugador(sesion, blanco);
     return;
   }
-  seguirRuta(sesion, perseguidor, blanco, dt, velocidadPersecucion(perseguidor));
+  seguirRuta(
+    sesion,
+    perseguidor,
+    blanco,
+    dt,
+    velocidadPersecucion(perseguidor) *
+      (rasgos.natacion && enLago(sesion, perseguidor) ? rasgos.natacion : 1),
+  );
 }
 
 export function abuela(sesion, p, dt, blanco = sesion.partida.heroe) {

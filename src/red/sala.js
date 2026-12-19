@@ -1,7 +1,8 @@
+import { observar, versionSucesos } from './sucesos.ts';
 import { ajustes } from '../base/parametros.js';
-import { admitir, nombreValido } from '../juego/participantes.js';
-import { equipo } from '../juego/equipo.js';
-import { orden } from '../juego/ordenes.js';
+import { admitir, retirar, nombreValido } from '../juego/participantes.ts';
+
+import { orden } from '../juego/ordenes.ts';
 import { foto, paquete } from './mensajes.js';
 import { medir, transmitir } from './medidas.js';
 import { compensacion } from './latencia.js';
@@ -10,10 +11,17 @@ import { compensacion } from './latencia.js';
 export class SalaRed {
   enlaces = new Map();
   canales = new Set();
+  colas = new Map();
   bases = new WeakMap();
   ultimoEnvio = -Infinity;
   constructor(sesion, avisarEntrada = () => {}, ahora = () => performance.now()) {
     this.sesion = sesion;
+    observar(sesion, (e) => {
+      for (const cola of this.colas.values()) {
+        if (cola.length >= 32) cola.shift();
+        cola.push(e);
+      }
+    });
     this.avisarEntrada = avisarEntrada;
     this.ahora = ahora;
   }
@@ -43,6 +51,7 @@ export class SalaRed {
       return;
     }
     this.enlaces.set(canal, p);
+    if (o.versionSucesos === versionSucesos) this.colas.set(canal, []);
     this.avisarEntrada(p);
     for (const otro of this.enlaces.keys()) {
       if (otro.abierto) transmitir(otro, { entrada: { nombre: p.nombre, perfil: p.perfil } });
@@ -61,21 +70,23 @@ export class SalaRed {
           Math.min(ajustes.red.caducidadMovimientoMs, (tiempo - (p.orden ?? tiempo)) * 1000),
         ) / 1000;
       const mensaje = { ...paquete(this.bases.get(canal), estado), numero: p.numero, aplicado };
-      if (transmitir(canal, mensaje)) this.bases.set(canal, estado);
+      const cola = this.colas.get(canal);
+      if (cola) Object.assign(mensaje, { versionSucesos, sucesos: cola.slice() });
+      if (transmitir(canal, mensaje)) {
+        this.bases.set(canal, estado);
+        if (cola) cola.length = 0;
+      }
     }
   }
 
   quitar(canal) {
+    this.colas.delete(canal);
     this.canales.delete(canal);
     this.bases.delete(canal);
     const p = this.enlaces.get(canal);
     if (!p) return;
     this.enlaces.delete(canal);
-    const { extras, nubes } = this.sesion;
-    for (const q of equipo(this.sesion)) if (q.causante === p.numero) q.causante = null;
-    const indice = extras.indexOf(p);
-    if (indice >= 0) extras.splice(indice, 1);
-    for (let i = nubes.length - 1; i >= 0; i--) if (nubes[i].autor === p.numero) nubes.splice(i, 1);
+    retirar(this.sesion, p);
   }
   cerrar() {
     for (const canal of this.canales) canal.cerrar();

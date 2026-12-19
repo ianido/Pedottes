@@ -1,3 +1,4 @@
+import { ReceptorSucesos, versionSucesos } from '../src/red/sucesos.ts';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { iniciar } from '../src/juego/salas.js';
@@ -29,6 +30,7 @@ export function crearMesa(cantidad, nivel = 0, semilla = 47) {
     const sesion = new SesionJuego({ ahora: () => red.ahora });
     sesion.enlace.invitado = true;
     const cliente = { red, sesion, completas: 0, deltas: 0, entradas: 0, numero: null };
+    const receptor = new ReceptorSucesos();
     clientes.push(cliente);
     sala.aceptar(red.anfitrion);
     red.invitado.alReanudar(() => {
@@ -47,9 +49,13 @@ export function crearMesa(cantidad, nivel = 0, semilla = 47) {
       else cliente.deltas++;
       cliente.numero = m.numero;
       aplicarInstantanea(sesion, copia.estado, copia.jugadorLocal);
+      if (m.versionSucesos === versionSucesos) {
+        receptor.recibir(sesion, m.sucesos);
+        receptor.recibir(sesion, m.sucesos);
+      }
       sesion.enlace.ultimoEstado = red.ahora;
     });
-    red.invitado.enviar({ nombre: ['Azul', 'Verde', 'Oro'][i], perfil: i + 1 });
+    red.invitado.enviar({ versionSucesos, nombre: ['Azul', 'Verde', 'Oro'][i], perfil: i + 1 });
   }
   function avanzarRed(dt) {
     ms += dt;

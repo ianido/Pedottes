@@ -9,7 +9,7 @@ import { medidas } from '../src/red/medidas.js';
 import { CanalWebRTC } from '../src/red/webrtc.ts';
 import { EnlaceMemoria } from '../src/red/memoria.ts';
 import { compensacion } from '../src/red/latencia.js';
-import { equipo } from '../src/juego/equipo.js';
+import { equipo } from '../src/juego/equipo.ts';
 
 // Mismo formato v11 incluso con clientes que no conocen el contrato nuevo.
 const conexion = Object.assign(new EventEmitter(), {
@@ -135,3 +135,20 @@ assert.equal(receptor.deltas, 1);
 assert.equal(receptor.sesion.extras[0].tantos, 17);
 lenta.sala.cerrar();
 console.log('OK la cola congestionada conserva la última base confirmada por el transporte');
+
+const avisos = crearMesa(4);
+for (const c of avisos.clientes) {
+  c.total = 0;
+  c.sesion.eventos.suscribir({
+    reaccion: (actor, n) => {
+      assert.equal(n, 2);
+      assert.equal(actor.idEntidad, avisos.anfitrion.vecinos[1].idEntidad);
+      c.total++;
+    },
+  });
+}
+avisos.anfitrion.eventos.emitir('reaccion', avisos.anfitrion.vecinos[1], 2);
+avisos.publicar();
+avisos.avanzarRed(400);
+for (const c of avisos.clientes) assert.equal(c.total, 1);
+console.log('OK tres invitados identifican al actor y descartan reenvíos');

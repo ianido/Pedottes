@@ -3,10 +3,10 @@
 import { nivelActual } from '../motor/catalogo.ts';
 import { puedeAvanzar } from './resumen.js';
 import { iniciar } from './salas.js';
-import { equipo } from './equipo.js';
+import { equipo } from './equipo.ts';
 import { distancia } from '../mundo/colisiones.js';
 import { Paso } from '../base/parametros.js';
-import { moverLocal, moverInvitados } from './ordenes.js';
+import { moverLocal, moverInvitados } from './ordenes.ts';
 
 // Intermedios de fiesta. Los jugadores conservan vidas, puntos y poderes de su sala.
 export function siguiente(sesion) {

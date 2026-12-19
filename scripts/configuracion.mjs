@@ -7,7 +7,30 @@ const destinos = leer('destinos');
 const habilidades = leer('habilidades');
 const peligros = ['guia', 'charco', 'rastros', 'hipo', 'refuerzos', 'pareja', 'patines', 'abuela'];
 const valido = (x, min, max) => Number.isFinite(x) && x >= min && x <= max;
+export function validarEntidades(entidades, cocodrilos) {
+  for (const [nombre, e] of Object.entries(entidades)) {
+    if (
+      !e ||
+      (e.persecucion && !valido(e.persecucion.velocidad, 1, 1500)) ||
+      (e.persecucion?.radioDeteccion !== undefined &&
+        !valido(e.persecucion.radioDeteccion, 1, 2000)) ||
+      (e.natacion !== undefined && !valido(e.natacion, 0.01, 5)) ||
+      (e.captura !== undefined && e.captura !== 'carcel') ||
+      (e.mordida && (!Number.isInteger(e.mordida.impactos) || !valido(e.mordida.impactos, 1, 100)))
+    )
+      throw Error('Entidad inválida ' + nombre);
+  }
+  if (
+    typeof cocodrilos.activo !== 'boolean' ||
+    !valido(cocodrilos.espera, 0.1, 60) ||
+    !valido(cocodrilos.velocidad, 1, 1500) ||
+    !valido(cocodrilos.caida, 0.1, 30) ||
+    !valido(cocodrilos.alcance, 1, 200)
+  )
+    throw Error('Reglas de cocodrilos inválidas');
+}
 function validarCatalogo(salas) {
+  validarEntidades(leer('entidades'), leer('../src/funcionalidades/cocodrilos/configuracion'));
   for (const [clave, h] of Object.entries(habilidades)) {
     if (
       !h.nombre ||

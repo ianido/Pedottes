@@ -1,0 +1,12 @@
+{
+  "mascota": { "persecucion": { "velocidad": 153 }, "mordida": { "impactos": 2 } },
+  "jefe": { "persecucion": { "velocidad": 182 } },
+  "policia": { "persecucion": { "velocidad": 182 }, "captura": "carcel" },
+  "patinador": { "persecucion": { "velocidad": 236 }, "captura": "carcel" },
+  "perroPolicia": {
+    "persecucion": { "velocidad": 210, "radioDeteccion": 300 },
+    "natacion": 1.2,
+    "captura": "carcel"
+  },
+  "vecino": { "disparo": true }
+}

@@ -1,6 +1,6 @@
 import { sesion, partida, enlace, sonidoLocal } from '../interfaz/sesion.js';
 import { g } from '../base/pantalla.js';
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 import { reducido } from '../audio/efectos.js';
 import { barra, circulo, texto, tinta, oval, etiqueta } from '../vista/lienzo.js';
 import { visual } from '../red/latencia.js';

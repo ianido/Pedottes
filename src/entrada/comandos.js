@@ -1,6 +1,6 @@
 import { sesion, partida, enlace } from '../interfaz/sesion.js';
 import { codificar } from '../motor/comandos.ts';
-import { ejecutarComando, prepararDisparo } from '../juego/ordenes.js';
+import { ejecutarComando, prepararDisparo } from '../juego/ordenes.ts';
 import { sonidoDisparo } from '../juego/proyectiles.js';
 import { enviar } from '../red/canal.js';
 

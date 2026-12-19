@@ -54,9 +54,9 @@ Ejemplo: `escudoEspecialHasta` guarda el instante de finalización en el reloj d
 
 | Paso | Punto de edición | Comprobación |
 |---|---|---|
-| Definir | [estado](../src/base/estado.js) o entidad de [equipo](../src/juego/equipo.js) | Elegir si corresponde al mundo o a un jugador |
+| Definir | [estado](../src/motor/estado.ts) o entidad de [equipo](../src/juego/equipo.ts) | Elegir si corresponde al mundo o a un jugador |
 | Inicializar | [salas](../src/juego/salas.js) y [altas](../src/red/conexion.js) | Valor inicial también para quien entra tarde |
-| Resolver | [simulación](../src/juego/simulacion.js) | Solo el anfitrión concede el efecto y decide si bloquea un impacto |
+| Resolver | [simulación](../src/juego/simulacion.ts) | Solo el anfitrión concede el efecto y decide si bloquea un impacto |
 | Transmitir | [mensajes](../src/red/mensajes.js) | Los campos serializables de jugador ya viajan salvo exclusión en `omitir`. Los globales requieren entrada en `foto` |
 | Aplicar | [invitado](../src/red/invitado.js) | Restaurar globales en `aplicarInstantanea`. Probar transición entre activo y ausente |
 | Mostrar | [actores](../src/vista/actores.js) | Calcular duración restante con `partida.tiempo` y dibujar sin modificar la física |
@@ -67,7 +67,7 @@ Usa un cero explícito para desactivar el efecto. Un campo ausente puede dejar u
 
 1. Para un dato informativo empieza por [MarcadorMovil](../src/interfaz/marcador-movil.js) y [movil.css](../src/estilos/movil.css). Reutiliza el DOM y modifica texto solo si cambia. Si es una acción, añade su control en [plantilla.html](../plantilla.html).
 2. En [tactil.js](../src/entrada/tactil.js) respeta el dedo asignado a cada mando. Comparte la acción con [escritorio.js](../src/entrada/escritorio.js). Limpia el estado al cancelar, perder foco o abrir un diálogo.
-3. Si altera el mundo, valida la orden en [ordenes.js](../src/juego/ordenes.js). Mantén volumen, pantalla completa y apuntado asistido en el dispositivo.
+3. Si altera el mundo, valida la orden en [ordenes.ts](../src/juego/ordenes.ts). Mantén volumen, pantalla completa y apuntado asistido en el dispositivo.
 4. Prueba 667 × 375 y 844 × 390 en horizontal, giro, dos dedos simultáneos, doble toque rápido, cambio de pestaña y salida. Comprueba también un escritorio con ratón y un dispositivo real para audio y barras de Safari.
 
 ## 5 · Mover un mueble

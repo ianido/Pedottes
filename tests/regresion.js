@@ -1,3 +1,4 @@
+import configCoco from '../src/funcionalidades/cocodrilos/configuracion.json';
 import '../src/interfaz/portada.js';
 import { faseResumen } from '../src/vista/animacion.js';
 /** Pruebas deterministas de mecánicas, red, interfaz y audio. */
@@ -27,7 +28,7 @@ import {
   extras,
 } from '../src/interfaz/sesion.js';
 import { colocar, cerca, tocar } from '../src/mundo/ventiladores.js';
-import { avanzar } from '../src/juego/simulacion.js';
+import { avanzar } from '../src/juego/simulacion.ts';
 import {
   puedeAvanzar,
   nuevaFicha,
@@ -47,7 +48,7 @@ import {
   actualizarSirena,
   vigilarAudio,
 } from '../src/audio/efectos.js';
-import { jefes, equipo, crearVecinos } from '../src/juego/equipo.js';
+import { jefes, equipo, crearVecinos } from '../src/juego/equipo.ts';
 import { libre, distancia, separacion, transitable } from '../src/mundo/colisiones.js';
 import { inicio, Viento, datos, Paso } from '../src/base/recursos.js';
 import { visitar, apuntar } from '../src/juego/vecinos.js';
@@ -60,7 +61,7 @@ import { desplazar, escalaNube, radioNube, puedeAlcanzar } from '../src/juego/pr
 import { musica, canciones, arreglo, compasMusical, pararMusica } from '../src/audio/musica.js';
 import { pedirNombre } from '../src/interfaz/inicio.js';
 import { operacion, resolver, encerrar, solucion } from '../src/juego/retos.js';
-import { orden } from '../src/juego/ordenes.js';
+import { orden } from '../src/juego/ordenes.ts';
 import { foto, paquete, reconstruir } from '../src/red/mensajes.js';
 import { controles, reconciliar, recibir } from '../src/red/invitado.js';
 import {
@@ -77,8 +78,8 @@ import { actividadParque, objetivoPolicia } from '../src/mundo/patinodromo.js';
 import { dibujarJefe } from '../src/vista/actores.js';
 import { avisarEntrada, entradas } from '../src/vista/marcador.js';
 import { menu, soltarComida, recogerComida, poderDe } from '../src/juego/botines.js';
-import { enLago, tierra, dentroAgua } from '../src/mundo/agua.js';
-import { velocidad, nuevoCoco } from '../src/mundo/lago.js';
+import { enLago, tierra, dentroAgua } from '../src/mundo/agua.ts';
+import { velocidad, nuevoCoco } from '../src/mundo/lago.ts';
 import {
   actividadExtra,
   ocupar,
@@ -2487,33 +2488,40 @@ Object.assign(partida.heroe, {
   y: 501,
 });
 assert.equal(velocidad(sesion, partida.heroe), Paso * 0.6);
-paso(299);
-assert(!terreno.cocodrilos.length);
-paso(1);
-assert.equal(terreno.cocodrilos.length, 1);
-const reptil = terreno.cocodrilos[0];
-const antesCoco = distancia(reptil, partida.heroe);
-assert(enLago(sesion, reptil) && antesCoco > 125);
-paso(1);
-assert(antesCoco - distancia(reptil, partida.heroe) > velocidad(sesion, partida.heroe) * 0.01);
-assert.equal(foto(sesion).cocodrilos[0].objetivo, 1);
-partida.heroe.x = 411;
-paso(1);
-assert(!terreno.cocodrilos.length && !partida.heroe.nado);
-Object.assign(partida.heroe, {
-  x: 778,
-  y: 501,
-});
-terreno.cocodrilos.push({
-  ...nuevoCoco(sesion, partida.heroe),
-  x: 780,
-  y: 501,
-});
-paso(1);
-assert.equal(partida.heroe.vidas, 2);
-assert(partida.heroe.d);
-paso(168);
-assert(!enLago(sesion, partida.heroe));
+// Ejercitar el equilibrio original incluso en compilaciones con la amenaza deshabilitada.
+const originalesCoco = { ...configCoco };
+Object.assign(configCoco, { activo: true, espera: 3, velocidad: 235, alcance: 38, caida: 1.65 });
+try {
+  paso(299);
+  assert(!terreno.cocodrilos.length);
+  paso(1);
+  assert.equal(terreno.cocodrilos.length, 1);
+  const reptil = terreno.cocodrilos[0];
+  const antesCoco = distancia(reptil, partida.heroe);
+  assert(enLago(sesion, reptil) && antesCoco > 125);
+  paso(1);
+  assert(antesCoco - distancia(reptil, partida.heroe) > velocidad(sesion, partida.heroe) * 0.01);
+  assert.equal(foto(sesion).cocodrilos[0].objetivo, 1);
+  partida.heroe.x = 411;
+  paso(1);
+  assert(!terreno.cocodrilos.length && !partida.heroe.nado);
+  Object.assign(partida.heroe, {
+    x: 778,
+    y: 501,
+  });
+  terreno.cocodrilos.push({
+    ...nuevoCoco(sesion, partida.heroe),
+    x: 780,
+    y: 501,
+  });
+  paso(1);
+  assert.equal(partida.heroe.vidas, 2);
+  assert(partida.heroe.d);
+  paso(168);
+  assert(!enLago(sesion, partida.heroe));
+} finally {
+  Object.assign(configCoco, originalesCoco);
+}
 for (let i = 0; i < 100; i++) {
   reaparecer(sesion, partida.heroe);
   assert(

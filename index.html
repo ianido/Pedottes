@@ -2121,16 +2121,18 @@ body.tactil {
     return tipo ? s.catalogo.habilidades[tipo] : void 0;
   }
 
-  // src/mundo/agua.js
+  // src/mundo/agua.ts
   var lago = {
     x: 778,
     y: 501,
     rx: 322,
     ry: 190
   };
+  var lagoActual = (s) => s.terreno.mundo?.lago ?? lago;
   function dentroAgua(sesion2, x, y, margen = 0) {
+    const lago2 = lagoActual(sesion2);
     const extra = sesion2.terreno.clima?.crecida || 0;
-    return ((x - lago.x) / (lago.rx + margen + 78 * extra)) ** 2 + ((y - lago.y) / (lago.ry + margen + 58 * extra)) ** 2 <= 1;
+    return ((x - lago2.x) / (lago2.rx + margen + 78 * extra)) ** 2 + ((y - lago2.y) / (lago2.ry + margen + 58 * extra)) ** 2 <= 1;
   }
   var enLago = (sesion2, p) => !!sesion2.terreno.mundo?.agua && sesion2.partida.modo !== "mini" && dentroAgua(sesion2, p.x, p.y);
   var tierra = (sesion2, x, y) => !sesion2.terreno.mundo?.agua || !dentroAgua(sesion2, x, y, 42);
@@ -2175,7 +2177,7 @@ body.tactil {
     }
   }
   function transitable(sesion2, p, x, y, objetivo) {
-    return !(sesion2.terreno.mundo?.agua && p?.tipo != null && dentroAgua(sesion2, x, y)) && libre(sesion2, x, y, 18) && !bloqueador(sesion2, p, x, y, objetivo);
+    return !(sesion2.terreno.mundo?.agua && p?.tipo != null && !p.componentes?.natacion && dentroAgua(sesion2, x, y)) && libre(sesion2, x, y, 18) && !bloqueador(sesion2, p, x, y, objetivo);
   }
   function mover(sesion2, personaje2, avanceX, avanceY) {
     const x = personaje2.x + avanceX;
@@ -2225,7 +2227,7 @@ body.tactil {
     return true;
   }
 
-  // src/juego/equipo.js
+  // src/juego/equipo.ts
   var perfiles = ["Nico", "Luna", "Leo", "Rosa", "Polic\xEDa"];
   var finalistas = [
     [260, 480],
@@ -2322,27 +2324,136 @@ body.tactil {
     alerta: 0,
     recalcular: 0,
     pasos: [],
-    mordida: 0
+    mordida: 0,
+    entrada: 0,
+    mira: 0,
+    pelea: 0,
+    aviso: 0,
+    brillo: -10
   }));
 
-  // src/juego/transiciones.js
-  function iniciarCierre(sesion2, fin) {
-    if (sesion2.partida.modo !== "puerta" && sesion2.partida.modo !== "juego") {
-      return false;
-    }
-    if (fin === "resumen") {
-      sesion2.partida.inicioResumen = sesion2.partida.tiempo;
-    }
-    sesion2.partida.modo = fin;
-    sesion2.eventos.emitir("limpiarEntrada");
-    sesion2.eventos.emitir("finMusica");
-    if (fin === "derrota") {
-      sesion2.partida.inicioConfeti = -10;
-      sesion2.eventos.emitir("derrota");
-      return false;
-    }
-    return true;
+  // src/juego/estadisticas.ts
+  var nuevaFicha = () => ({
+    tiros: 0,
+    aciertos: 0,
+    gente: 0,
+    gatos: 0,
+    perros: 0,
+    capturas: 0,
+    puntos: 0,
+    bono: 0
+  });
+  var precision = (f) => f.tiros ? 100 * f.aciertos / f.tiros : 0;
+  function bonificacion(f) {
+    const a = precision(f);
+    return a === 100 ? 80 : a >= 90 ? 40 : a >= 80 ? 30 : a >= 70 ? 20 : a > 50 ? 10 : 0;
   }
+
+  // src/motor/estado.ts
+  function crearJugador(numero, nombre, perfil) {
+    return {
+      numero,
+      nombre,
+      perfil,
+      x: 245,
+      y: 499,
+      dir: 1,
+      d: 0,
+      escudo: 0,
+      vidas: 0,
+      recuperando: false,
+      tantos: 0,
+      aciertos: 0,
+      reto: null,
+      nado: 0,
+      mordisco: 0,
+      traje: 0,
+      ficha: nuevaFicha(),
+      poder: null,
+      espera: 0
+    };
+  }
+  var EstadoPartida = class {
+    tiempo = 0;
+    puntos = 0;
+    recarga = 0;
+    sala = 0;
+    impactos = 0;
+    caidas = 0;
+    modo = "juego";
+    inicioConfeti = -10;
+    competitivo = false;
+    restante = 0;
+    baseSala = 0;
+    inicioResumen = 0;
+    aventura = {};
+    heroe = crearJugador(1, "", 0);
+    perfil = 0;
+    jugador = "";
+  };
+  var EstadoTerreno = class {
+    muebles = datos.muebles.map((rectangulo) => rectangulo.slice());
+    ventiladores = [];
+    mundo = null;
+    plano = null;
+    clima = null;
+    cocodrilos = [];
+    itinerario = [];
+    fondoFeria = null;
+    decorado = null;
+    fondoLago = void 0;
+    proximaAgua = 0;
+    sonabaAgua = false;
+  };
+  var EstadoRiesgos = class {
+    charco = null;
+    proximoCharco = Infinity;
+    jefe = null;
+    personas = 0;
+    pendientes = 0;
+    anuncio = 0;
+    rastro = null;
+    patin = null;
+    siguienteRastro = Infinity;
+    hipo = null;
+    proximoHipo = Infinity;
+    turno = 0;
+    ola = 0;
+    proximaPatrulla = void 0;
+    proximoTiro = void 0;
+    proximaPelea = void 0;
+  };
+  var EstadoEnlace = class {
+    codigo = "";
+    invitado = false;
+    peer = null;
+    canal = null;
+    ultimoEnvio = 0;
+    ultimoEstado = 0;
+    baseRecibida = null;
+    secuencia = 0;
+    movimientos = [];
+    andando = false;
+    mostrarRed = false;
+  };
+  var EstadoControlesLocales = class {
+    direccionX = 0;
+    direccionY = -1;
+    respuesta = "";
+    errorReto = "";
+    asistencia = true;
+  };
+  var EstadoPremios = class {
+    explosiones = [];
+    secuenciaJefe = 0;
+    corazones = [];
+    estallidos = [];
+    ultimoPop = -1;
+    botines = [];
+    idComida = 0;
+    saldo = 0;
+    contado = 0;
+  };
 
   // src/motor/estados.ts
   function estadoJugador(p) {
@@ -2394,6 +2505,57 @@ body.tactil {
     "#ffde82",
     "#fff080"
   ];
+
+  // src/motor/efectos.ts
+  function vigente(efecto, ahora) {
+    return efecto && efecto.fin > ahora + 1e-8 ? efecto : null;
+  }
+  function depurar(lista, ahora) {
+    for (let i = lista.length - 1; i >= 0; i--) if (!vigente(lista[i], ahora)) lista.splice(i, 1);
+  }
+  function aplicar(lista, nuevo, duracion, ahora, politica = "reemplazar") {
+    if (!Number.isFinite(duracion) || duracion <= 0) throw new RangeError("Duraci\xF3n inv\xE1lida");
+    if (!Number.isFinite(ahora) || nuevo.factor !== void 0 && (!Number.isFinite(nuevo.factor) || nuevo.factor < 0))
+      throw new RangeError("Efecto inv\xE1lido");
+    depurar(lista, ahora);
+    const misma = (e) => (e.grupo ?? e.tipo) === (nuevo.grupo ?? nuevo.tipo);
+    const intensidad2 = (e) => Math.abs((e.factor ?? 1) - 1);
+    const previo = politica === "mayor" ? lista.filter(misma).sort((a, b) => intensidad2(b) - intensidad2(a))[0] : lista.find(misma);
+    const efecto = { ...nuevo, fin: ahora + duracion };
+    if (previo && politica !== "acumular") {
+      switch (politica) {
+        case "incompatible":
+          return previo;
+        case "renovar":
+          previo.fin = efecto.fin;
+          return previo;
+        case "extender":
+          previo.fin += duracion;
+          return previo;
+        case "mayor":
+          if (intensidad2(previo) > intensidad2(efecto)) return previo;
+      }
+      for (let i = lista.length - 1; i >= 0; i--) if (misma(lista[i])) lista.splice(i, 1);
+    }
+    lista.push(efecto);
+    return efecto;
+  }
+  function velocidadModificada(base, agua, lluvia, lista, ahora) {
+    let valor = base * (agua ? 0.6 : 1) * (lluvia ? 0.7 : 1);
+    if (lista) {
+      depurar(lista, ahora);
+      for (const efecto of lista) valor *= efecto.factor ?? 1;
+    }
+    return valor;
+  }
+  function otorgarPoder(jugador, tipo, id, duracion, ahora) {
+    jugador.poder = aplicar(
+      jugador.poder ? [jugador.poder] : [],
+      { tipo, id, grupo: "comida" },
+      duracion,
+      ahora
+    );
+  }
 
   // src/juego/retos.js
   function operacion(sesion2) {
@@ -2462,11 +2624,13 @@ body.tactil {
     }
     jugador.ficha.preguntas = (jugador.ficha.preguntas || 0) + 1;
     if (q.cofre) {
-      jugador.poder = {
-        tipo: elegir(sesion2, sesion2.catalogo.menu),
-        id: ++sesion2.premios.idComida,
-        fin: sesion2.partida.tiempo + datos.DuracionPoder
-      };
+      otorgarPoder(
+        jugador,
+        elegir(sesion2, sesion2.catalogo.menu),
+        ++sesion2.premios.idComida,
+        datos.DuracionPoder,
+        sesion2.partida.tiempo
+      );
       sesion2.eventos.emitir("comida");
     }
     sesion2.eventos.emitir("acierto");
@@ -2524,23 +2688,6 @@ body.tactil {
     };
   }
   var solucion = (q) => q.correcta ?? (q.suma ? q.a + q.b : q.a - q.b);
-
-  // src/juego/estadisticas.ts
-  var nuevaFicha = () => ({
-    tiros: 0,
-    aciertos: 0,
-    gente: 0,
-    gatos: 0,
-    perros: 0,
-    capturas: 0,
-    puntos: 0,
-    bono: 0
-  });
-  var precision = (f) => f.tiros ? 100 * f.aciertos / f.tiros : 0;
-  function bonificacion(f) {
-    const a = precision(f);
-    return a === 100 ? 80 : a >= 90 ? 40 : a >= 80 ? 30 : a >= 70 ? 20 : a > 50 ? 10 : 0;
-  }
 
   // src/mundo/planos.js
   var parque = [
@@ -2631,6 +2778,65 @@ body.tactil {
     sesion2.eventos.emitir("eructo");
   }
 
+  // src/modalidades/reglas.ts
+  var enSalida = (p) => enUmbral(p, 722);
+  var enUmbral = (p, altura) => !p.d && !p.reto && p.x >= 1360 && Math.abs(p.y - altura) <= 82;
+  var individual = {
+    nombre: "individual",
+    duelo: false,
+    donar: false,
+    meta: (s) => nivelActual(s).meta,
+    puntos: () => Premio,
+    salida: (grupo, altura = 722) => !grupo.some((p) => p.recuperando) && grupo.some((p) => !p.d && !p.reto && p.x >= 1498 && Math.abs(p.y - altura) < 58),
+    sinVidas: () => "reintento",
+    terminar(s) {
+      return s.partida.impactos >= this.meta(s);
+    }
+  };
+  var cooperativo = {
+    ...individual,
+    nombre: "cooperativo",
+    donar: true,
+    meta: (s) => nivelActual(s).meta * juego_default2.balance.factorCooperativo,
+    sinVidas: (grupo) => grupo.length > 1 && grupo.every((p) => p.vidas <= 0) ? "derrota" : "recuperar"
+  };
+  var competitivo = {
+    ...cooperativo,
+    nombre: "competitivo",
+    duelo: true,
+    meta: individual.meta,
+    puntos: (duelo) => Premio * (duelo ? juego_default2.puntuacion.factorDuelo : 1),
+    salida: (grupo, altura = 722) => grupo.every((p) => enUmbral(p, altura)),
+    terminar({ partida: partida2 }, dt) {
+      partida2.restante = Math.max(0, partida2.restante - dt);
+      if (partida2.restante >= 1e-8) return false;
+      partida2.restante = 0;
+      return true;
+    }
+  };
+  function modalidad(s) {
+    return s.partida.competitivo ? competitivo : s.enlace.codigo ? cooperativo : individual;
+  }
+
+  // src/juego/transiciones.js
+  function iniciarCierre(sesion2, fin) {
+    if (sesion2.partida.modo !== "puerta" && sesion2.partida.modo !== "juego") {
+      return false;
+    }
+    if (fin === "resumen") {
+      sesion2.partida.inicioResumen = sesion2.partida.tiempo;
+    }
+    sesion2.partida.modo = fin;
+    sesion2.eventos.emitir("limpiarEntrada");
+    sesion2.eventos.emitir("finMusica");
+    if (fin === "derrota") {
+      sesion2.partida.inicioConfeti = -10;
+      sesion2.eventos.emitir("derrota");
+      return false;
+    }
+    return true;
+  }
+
   // src/juego/vidas.js
   function tumbarJugador(sesion2, jugador, duracion = datos.CaidaNino, causante = null) {
     if (!admiteTransicion(jugador, "caido") || jugador.escudo || sesion2.partida.modo !== "juego") {
@@ -2646,11 +2852,12 @@ body.tactil {
     if (--jugador.vidas > 0) {
       return;
     }
-    if (!sesion2.enlace.codigo) {
+    const destino = modalidad(sesion2).sinVidas(equipo(sesion2));
+    if (destino === "reintento") {
       sesion2.partida.modo = "reintento";
       return;
     }
-    if (equipo(sesion2).length > 1 && equipo(sesion2).every((p) => p.vidas <= 0)) {
+    if (destino === "derrota") {
       iniciarCierre(sesion2, "derrota");
       return;
     }
@@ -2750,7 +2957,7 @@ body.tactil {
         p.vidas++;
         sesion2.eventos.emitir("recogerCorazon");
       }
-      if (!sesion2.enlace.codigo || participaron.has(p)) {
+      if (!modalidad(sesion2).donar || participaron.has(p)) {
         continue;
       }
       const q = grupo.find(
@@ -2906,7 +3113,8 @@ body.tactil {
   }
   function caminar(sesion2, vecino, dt) {
     if (enLago(sesion2, vecino)) {
-      const a2 = Math.atan2(vecino.y - lago.y, vecino.x - lago.x);
+      const lago2 = lagoActual(sesion2);
+      const a2 = Math.atan2(vecino.y - lago2.y, vecino.x - lago2.x);
       const x = vecino.x + Math.cos(a2) * dt * 84;
       const y = vecino.y + Math.sin(a2) * dt * 84;
       if (libre(sesion2, x, y, 18) && !bloqueador(sesion2, vecino, x, y)) {
@@ -3173,11 +3381,13 @@ body.tactil {
         if (!q) {
           break;
         }
-        sesion2.vecinos.push({
+        const intruso = {
           ...crearVecinos(sesion2, [[q.x, q.y]])[0],
           tipo: 3,
           intruso: true
-        });
+        };
+        sesion2.entidades.identificar(intruso);
+        sesion2.vecinos.push(intruso);
       }
     }
     if (i === 5) {
@@ -3267,6 +3477,7 @@ body.tactil {
       if (!transitable(sesion2, a, a.x, a.y)) {
         posicion(sesion2, a);
       }
+      sesion2.entidades.identificar(a);
       sesion2.vecinos.push(a);
       sesion2.riesgos.jefe = a;
       sesion2.partida.aventura.abuela = sesion2.partida.tiempo + 16;
@@ -3305,82 +3516,19 @@ body.tactil {
     }
   }
 
-  // src/juego/resumen.js
-  function registrarImpacto(sesion2, n, blanco) {
-    const autor = equipo(sesion2).find((p) => p.numero === n.autor);
-    const f = autor?.ficha;
-    if (!f) {
-      return;
-    }
-    if (!n.legendario) {
-      autor.carga = Math.min(5, (autor.carga || 0) + 1);
-    }
-    if (!n.acerto) {
-      f.aciertos++;
-      n.acerto = true;
-    }
-    if (blanco.tipo < 3) {
-      f.gente++;
-    }
-    if (blanco.tipo === 3) {
-      f.gatos++;
-    }
-    if (blanco.tipo === 4) {
-      f.perros++;
-    }
-    avanceMision(sesion2, autor, n);
-  }
-  var duracionConteo = 1.85;
-  var esperaResumen = 5;
-  function relojResumen(sesion2) {
-    const edad = sesion2.partida.modo === "resumen" ? Math.max(0, sesion2.partida.tiempo - sesion2.partida.inicioResumen) : duracionConteo;
-    const faltan = Math.max(0, duracionConteo + esperaResumen - edad - 1e-8);
-    return {
-      edad,
-      contando: edad + 1e-8 < duracionConteo,
-      segundos: Math.ceil(faltan),
-      faltan
-    };
-  }
-  function puedeAvanzar(sesion2) {
-    return sesion2.partida.modo === "resumen" && !sesion2.enlace.invitado && relojResumen(sesion2).segundos === 0;
-  }
-  function cerrarSala(sesion2, fin) {
-    if (!iniciarCierre(sesion2, fin)) return;
-    for (const p of equipo(sesion2)) {
-      const f = p.ficha;
-      avanceMision(sesion2, p);
-      f.bono = bonificacion(f) + (p.hecha ? 30 : 0);
-      p.tantos += f.bono;
-      if (fin === "resumen") {
-        sumar(sesion2, f.bono);
-      } else {
-        sesion2.partida.puntos += f.bono;
-      }
-    }
-  }
-
-  // src/juego/participantes.js
+  // src/juego/participantes.ts
   function admitir(sesion2, o) {
     if (!["juego", "puerta"].includes(sesion2.partida.modo) || equipo(sesion2).length >= juego_default2.participantes.maximo || equipo(sesion2).some((q) => policia(q) && o.perfil === 4)) {
       return null;
     }
-    const p = {
-      ficha: nuevaFicha(),
-      vidas: juego_default2.participantes.vidasIniciales,
-      recuperando: false,
-      nombre: o.nombre,
-      tantos: 0,
-      aciertos: 0,
-      perfil: o.perfil,
-      numero: [2, 3, 4].find((i) => !sesion2.extras.some((q) => q.numero === i)),
-      d: 0,
-      escudo: juego_default2.participantes.segundosEscudo,
-      dir: 1,
-      espera: 0
-    };
+    const numero = [2, 3, 4].find((i) => !sesion2.extras.some((q) => q.numero === i));
+    if (!numero) return null;
+    const p = crearJugador(numero, o.nombre, o.perfil);
+    p.vidas = juego_default2.participantes.vidasIniciales;
+    p.escudo = juego_default2.participantes.segundosEscudo;
     prepararMision(sesion2, p, o);
     posicion(sesion2, p);
+    sesion2.entidades.identificar(p);
     sesion2.extras.push(p);
     if (sesion2.partida.competitivo) {
       reaparecer(sesion2, p);
@@ -3388,6 +3536,13 @@ body.tactil {
     return p;
   }
   var nombreValido = (nombre) => typeof nombre === "string" && /^[\p{L}][\p{L}\p{M} '’\-]{0,15}$/u.test(nombre);
+  function retirar(sesion2, p) {
+    const { extras: extras2, nubes: nubes2 } = sesion2;
+    for (const q of equipo(sesion2)) if (q.causante === p.numero) q.causante = null;
+    const indice = extras2.indexOf(p);
+    if (indice >= 0) extras2.splice(indice, 1);
+    for (let i = nubes2.length - 1; i >= 0; i--) if (nubes2[i].autor === p.numero) nubes2.splice(i, 1);
+  }
 
   // audio/Fart.wav
   var Fart_default = "data:audio/wave;base64,UklGRoYNAQBXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YWINAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEAAQAAAP7/AAAAAP//AQABAAAAAAAAAAIAAAD//wAA//8BAAIAAQABAAIAAAAAAAIAAQACAAIAAQD//////v8AAAEAAQABAP///f///wAA+//7//3//P/7//3//f8AAAEA/////wAAAgD+//3/AgAAAP3/AwADAAMABAACAAIAAAD//wAA/P/9/wAAAwADAP///f/9//v//v8AAPz//f///wMABAACAAAAAQAAAAEAAwAGAAYABwAEAAIAAgADAAUAAwAGAAgAAgD6//n/+/8BAAMAAAD8//j//f8DAAIAAAABAPv/AAAHAAEA+//9/wIA/f/8//f/+/////r//////wEABwAHAP//+//9//r/+v/6////DQAKAP///f8CAAYA/v/6////AQD///r///8JAAoABgACAAEAAgD7//r//v8HAAYABAAMAAMAAAAAAPr//f/5////AAD5//v/AgAGAP7//f/6//3/BAAFAP7/+v/7/wAABAAAAPr/7//t//v/AAD6//z//v8AAP7//f/9//7/BQAHAAYAAwACAAQABAAFAAkABQAGAAAABAANAP7//f////f//f8IAAYACAD9//z/+//5//3//v8BAAQABgARAAYAAQAIAAMA/v8AAAEABQAGAAUACQAKAAYA/P/8/wAA/f/u//D/+//1//j/+f/3//7/BwD3//n/9v/y//T/9v/+/wQAAQD8//v//f/+//z/BQD9/wQABADt/wYAAwD9//r/+P8NAAsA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CwAaAB8AFgD9/+H/xv+0/63/sv/D/9b/6P/4/wEA/v/1/+z/8v8DABAAFgAJAOv/1f/T/+X/+f8AAAEAAQD9//3/+v/y/+z/7v/2/wcAGAAdABgAEgAFAPj/7f/r//L//v8KAAgABgABAPb/9//8//v/7f/e/9D/yP/T/9n/3P/o/+f/3//d/9z/3v/p//b/AwAQABsAGwASAAkABQAKAAwACwAMAAMA+//2//H/8v/3/wUAFAAeACkALwA1ADgANQAyADAALwAqACYAJgAqADAANQA6AEAAPAA0ACQAFAASABQAFAAYAB4AIAAiAB8AGQASAAYAAwAIAAoACgAOAA0ACgAJAAQABQAOAAsA/v/z/+z/8P/1/+z/4//c/83/xP+9/7T/v//O/9X/4f/w//f/9f/t/+D/1P/P/9v/9v8OAB8AHwARAAMA+P/1//L/7v/t/+//9P/3/+7/5f/V/8L/uP+5/7f/sP+0/7//2P/2/wkACwAAAPH/3v/b/+r/9P8CABUAIQAlABsABQD4//T/8f/w/+//7v/y////CQAVAB0AHQATAAIA+v8BABMAIQAjACQALAAwAC0ALAAlABsAEwAJAAYACQAOABcAJQAxADcAPABAADoAKgAVAAMAAAADAAUAAwD1/+v/6f/i/+n/7//q/+z/7P/7/wYA///3//L/8f/y//T/9/8AAAsADwALAAQAAQD7//T/8v/s/+z/7//3/wUADAAJAPn/8P/r/+n/6P/k/+b/8P/5////BgALAAwAEQARABIAFwAQAAYA/f/8/wIAEgAZACAAJgAkACsALgAwADQALgAhABoAEgAHAAQAAAAKABEAEwAUABIAEgASABUAHgAkACUAIQAUAP7/7//s//P///8GAAYA///0/+P/zP+6/8H/2v/7/wwABgD7//D/6v/m/+H/3//m/+n/6f/j/93/3P/d/93/2f/e/+X/5//s//v/EgAgACIAIAAPAP//8P/m/+3/9v/4/+//4f/W/9L/1f/c/+P/5//t//f//P/x/+b/5//m/+//9f/u/+L/0f/L/8//3f/x/wgAHgAqACgAIAAcABYAEwAOAAYABgAMABMAEgAOABAAFQAcAB4AGgAZAB0AGgAUAAsAAQAAAP//AAAEAAoAHQArADMAMgAhABUACQABAAcADwAVAB0AJAAoACwAJgAZAAwA///0//D/8P/0//v/BwAPABMADAD3//L/+f8IABwAJAAjACEAGwASAAMA9f/x//j//v/9//7/+f/3//n/9v/p/9L/uf+k/6X/t//P/+r/+/8EAAMA9P/o/+r/8/8FABgALwA9ADoANgAuACUAHwAaABQABQD4//D/8v8CABYAKgA0ADUAKwAaABEACQD2/+b/2//N/8b/wf+9/8L/wf+6/8D/xv/K/9T/3P/n//L//f8GAAEA9v/t/+z/7f/o//D/BAAYACUAJgAdABIAFAAeACYAKwAyADMAMQAkABAAAwD2//D/7//0//z//v8EAAkABgADAAYACQAPABgAIQAmACsAKAAXAAcA8//f/9j/3v/o/+//8v/s/+D/3f/h/+j/8f/1//b/8v/s/+X/1//X/+D/6v/0//P/7v/v//f/+v/7/wEA///w/+b/4f/f/+j/8P/1//X/6v/Y/83/zf/a/+H/7P/5//v/AAALAA4AEQAXABsAIQAjAB8AFgAOAA4AHQAxAD4ASQBUAFYASwA7ADYAOwBAAEAAOwAzACsAHgALAPv/8v/x//r/CgASABIAEgAIAAAAAgD9//7/BQAIAAkAFAAZABEACAD7//L/8v/8/wUACwAXABQACAD8//P/9f/3////BwAHAP//+//+/wcADQAWAB0AIQAmACkAJAAZAA8ACQAIAP7/+P/0/+z/4//Y/8//yP++/7b/tP/A/87/3v/q/+j/4P/d/9X/xv+//7//yP/T/9z/4//m/+r/6v/s/+r/6f/1//j/7v/q/+z/+f8BAPn/7//t//H/8f/w//b//v8GABAAEwARABIAFgAXABkAGQAUABAABgD6/+//6P/r//T/+//6//b/9v/y/+j/3v/d/+7/BwAcAC0AMwA4ADYALAAiABIABgD+//3/AgADAAYABwAFAAAAAAAEAAsADgAFAP3///8KABwALAAyADMAMwArACIAGQARABUAHAAjACUAIAAdABoAGAAbAB4AHAAPAP7/7//p/+3/+P8AAAcACwAQABUAEgASABIABwD7//H/7P/s//H/9f/5//f/8v/q/+j/7P/v//L/9v/6//v//f8BAAgADQANAAsADAARABEADQAMAAsABwAJAA4ABQD6//P/5f/b/9v/5P/x//r/+P/x//D/7v/q/+r/7P/u/+//8f/0//z/CQAWABsAGgAVAAwABAD3/+7/8f/z//b/9//w/+H/1//V/9f/2v/n//b/AAAKAA8ADQALAAkACQASABIADQAIAAMA/f/3//T/8v/2//b/9f/0//f///8BAPj/7P/n/+v/8f/0//b/9//x/+r/5v/o//D/8//0//X/+P///wUAAgD7//X/8P/u/+f/5f/u//T/AwARABYAHQAgACEAIgAcABkAGwAkADIANwAtAB0ACAD3//H/7v/u//P/+v8EABAAGQAbABsAHgAaABAAAwD1/+v/7//4//3/AwD9//j/+v/5/wMADQAQABoAHgAUAAYA+f/3/wIADQANAAkAAQD7//z/+/8DAAoAFQAjAC4AMwAtAB4AEwANAAoAAgD1//L/+v8AAPj/7v/u//X/+f/5//j/9v/1//b/+f8DABAAGgAdABQABwD8//X/7f/r/+j/5f/r/+z/7P/u/+//8f/y//H/7f/s//D/8P/s/+n/6f/s//T/9v/+/wsAFwAgABgABwD6//b/+v8BAAgADAAJAPz/6v/a/8//y//U/+f/+P8CAAYABAAFAAkADQAXABsAEwAIAAEA/f8DABMAHwAlACIAGwAXABMAFQAbACUAKQAiABYABAD3//H/8f/4//3//v/4//D/6P/s/wAAEgAhACMAHgAXAAgA/f/5//f/+P/2//D/5//c/9n/4P/n/+b/3v/O/8D/vv/I/9z/7v/5//r/7P/g/9j/0//U/9r/3//o//D/9P/2//f/+f8AAAgABwAEAP7/+v/4//L/6v/m/+3/+v8FABAAGAAaABIABgD+//7/AAAEAAUACAASABwAHgAbAB0AIgAkACUAJAAkACgAMwA9AEAAPQA2ACcAGQAQAAgACQAOABQAFgAQAAUA9v/s/+n/8P/3/wAAEAAhACYAHgARAAoADAAXACIAKAAsACgAGwALAP//+v8DAA0AEwAZABgAEAAGAP3/+v/7//3//v8AAAIA///8//j//P8IABEAFAAPAAcAAwAAAPz/AQAIAAwADAACAPj/8v/t/+v/5//k/+X/5v/h/97/3//n/+//9P/0//H/8//1//T/8v/v//L/8//w/+v/6v/s/+v/5v/h/9r/0//M/8n/xP/C/8P/wf+6/7X/rv+v/7n/v//H/9H/1v/X/9r/4v/q//H/+/8DAAYABgAFAAkAFAAbABgAEgAWACEAKwAuACgAHQATAAwABwAHAA4AGQAdABYACAACAAkAEgAdACYAJQAcABQAEgAQABIAHQAwADsAQAA9ADkAOgA/AEMAPwA2ADMANQA7AD0ANwAuACoAKgAkABgADAAMABcAIQAhABcABAD0/+D/0f/U/9v/5f/v//X/+f8AAAQAAQD5/+7/4v/X/9L/z//Q/9H/0P/L/8n/xv/C/7//tv+1/8D/0//k//D/9f/z//L/9P/4//7/AQD7//3/BwASAB4AIgAgABoAFQANAAcABAAGAAsAFQAcACIAIwAeABoAGQAaABoAFwAQAAsADAANABAAFgAdAB4AGQARAAwACAAHAAkADAAOAAwACAACAPn/7P/n/+z/8v/1//f//P8FABAAFwAaABIAAgDz/+f/4v/j/+L/4P/g/+T/6f/j/9r/0v/K/8b/yv/P/9b/2//Z/9r/5P/x//f/9v/1//f/+//4//T/9v8BABAAGQAZAAsA/v8BAAsAFAAeACMAIwAhABIAAgD4//T/+f8BAAMAAQAAAAEABgANABAACQAAAPn/+P8DAA0AFgAaAB8AIgAdABUAEgAWACAALAAwAC0AIQAOAPv/7f/u//7/EQAfACMAGgAOAAIA+P/2//T/8v/2//r/+//8//3//f8DAAoACgAFAP3/6v/U/8j/yv/Y/+T/6P/k/9n/1f/Y/9z/3f/d/97/2f/V/9j/3//o/+3/8//5////AQAEAAYACAAQABoAIwAlACAAGQAXABsAJQArACgAKQAsADMAPgBEAEcARQA+ADIAJwAmAC4ANQA6ADwANgArAB0ADwAHAAMADAATABcAHgAhACUAKwAjABEA///v/+L/0//M/87/0//b/+H/4//e/9D/vP+p/6P/qP+0/8L/y//U/9b/1P/O/8X/uv+x/6j/qP+0/73/xv/N/9H/1f/W/9L/z//P/9H/0f/X/+L/7v/6//z/+//9/wEABwALAAwADAARAB8ANABKAFkAXgBcAFAAQwA+ADcALwAvADEAOQA/AEMARgBJAEoARQA9ADIAKAAcAA4ABwAFAAgADgASABMADwAGAPr/8f/t/+3/8v/4//3/CwAbACIAJwAkABoADwAEAP///P8CAAkACAAFAAIAAAD+//v/9f/w/+//6//e/9D/yv/N/9P/1v/Y/9//5v/o/+j/7P/s/+f/3v/Y/9f/3P/o/+7/8v/4/wAACAALAAMA/P/+//3/+v/6//z/AQAHAAoACAAIAAgAAQD0/+3/5//k/+X/5v/k/+T/7P/4/wEACAAIAAIA+//5//v/AAAGAAsADgARAAwA/P/s/+X/5v/x////CQATABgAHQAfABsAFwAWABgAHgAkACgAKwAuADUANQAxADEALgAkABgADQAGAAwAGgAhABsADwAAAPP/7//v//f/AgAGAAQA+f/w/+f/4v/k/+T/6f/z///////2//D/8f/1//f/+f/7//j/8//y//L/8v/y//X/AQALABEADQACAPn/8f/v//P/+/8FAAwADgALAAcAAQD//wIAAgAEAAkACwAEAPz/+P/7/wMACwAKAAYA9//l/9v/2f/l//j/BwAPAAwABAD5//D/7P/t/+v/5//j/9//2//b/+L/6f/s/+3/6f/e/9v/3f/k//L/AAAJAAoABQADAAYADQARABIAFQAWABYAEQANAA0ACgALABIAGgAjACMAIgAgABkAEwAUABgAGwAdAB0AHgAjACcALgAuACMAFAAEAPv/9v/8/wgAEQAQAAcA/v/7//r/+v/5//H/6v/s//b/AAAGAAgABAABAPn/7//p/+b/5f/u//v/AQACAP7/9P/n/93/2v/Y/9r/4//p//H/+f///wIAAAD4/+v/4P/c/+H/7v/5/wEACgALAAgABQD///v/+f/8//3//f/9//r/AgALAAgAAgD5/+7/5f/d/+H/7/8CABUAJgAuACkAHAANAAcABgAKABMAGgAgACYAJAAfABUABgAAAP//+//9/woAGwAkACUAIwAaAAoA/f/w/+b/4//n/+3/8f/w/+3/7f/w//X///////r/9//z/+//7f/x//j//f8BAAMAAgAAAP7//f8BAAYACQANABQAGgAcABsAGAATABAADQAGAAUABwAMABUAHQAiACMAHAATAAsABAD8//n/+f/2//P/9P/6/wMABQD9//f/8P/r/+n/6f/r/+7/+P8AAAIAAAD4//D/7//w//L/+f////v/8v/s/+z/7//z//X/9//4/+z/3f/X/9f/3P/Z/9X/0//X/+L/7v/4////BgAIAAEA9//v/+3/9P/9/wcAEwAcACAAIAAUAP3/5v/V/8//0v/d//H/BwAaACcALgAsACEAEwAJAAYACQAPABQAHAAgACAAIAAiACUAJQAfABgAFQAWABsAIQAoACsALgAuACIAEAD9//T/+P///wUADQAWABkAGgAYABMAEAAQABYAGgAeABwAFAATABQAGAAZABcAFgALAPr/6P/b/9r/5f/z//z/AQD6/+z/5f/e/9b/0//S/9D/zv/J/8L/w//I/87/0v/T/9b/2v/b/93/3P/a/97/5f/u//L/8P/t/+z/7//1//v//v////7/+f/x/+j/4v/f/9r/3v/q//X/+v/9/wIADwAZABwAGgATABAAFQAaACAAJgAqACwAIwAcABsAHwAmACoAKQAjACEAIQAgACMALAA0ADkANwAwACgAIAAeACcANQA+AD4AMwAhABAAAwD//wYACgAJAAcAAgD8//n/9f/x//H/8//2//b/9P/y//L/8v/y//j//P/8//f/7f/k/9//2P/U/9P/0f/N/8f/wf/B/8j/0f/Z/9z/1//T/9L/2P/k/+v/8//2//P/7//p/+T/4f/f/+X/6//r/+//+P///wYACgAJAAYA/v/w/+r/7f/0//n//v8EAAsAEwAWABcAFwAbACAAIQAiACMAJwAtADQANgAzACwAIAAZABYAFwAgAC4AOgA9ADoAMAAiABsAFAASABoAJAAnACQAHQAXABQAEgAMAAQA/f/7//r/+////wQACQAKAAkAAgD3/+3/5P/b/9X/1P/X/9j/2v/c/97/4f/g/9z/1v/N/8f/xP/J/9H/3P/l/+f/5v/l/+T/4f/g/+X/7f/2//3/AgACAAgAEgAcACQAJAAfABcACwADAAIACAAUABYAEgAOAAgABAACAP///f/9//3////+//7/AQAHABAAFwAVAAsA/v/1//P/+/8GAA0ADgAPAA8ACgAEAP///f8AAAAA/P/7//r/+/8AAAMACAAOAA4ACgACAP7/AQAFAAYAAAD1/+z/5//o//H///8NABYAFQAOAAIA9//1//f//f8KABYAFQAMAAIA+v/5//z//P/8//7///8CAAMABgAMABMAFgAUAAwAAgD7//L/8P/4/wAACAAPABMAFgAYABUAEgATABIAFAAVABEADgASABcAGgAbABgAFQARAAsABAABAP7/AAAIAAcAAwD///v/+v/0/+3/4//X/9H/zv/O/9L/2P/b/93/2//Z/9v/3v/f/+H/5P/n/+b/3//b/9//6v/x//L/7v/q/+T/4//n/+n/7f/x/+//6f/h/9v/2v/h//D///8KAA0ACAAEAAcACwAQABgAGgAVABUAFQAWABkAHgAmACoAJwAjAB4AGwAeACAAIAAlAC0AMwA2ADMAKwAkACIAIgAkACYAJwAnACQAJAAiAB4AFwAOAAYAAQADAAsAEwAWABMADgAHAP7/8//s/+j/6f/x//n//f/6//P/6v/i/+H/5P/n/+n/5f/f/97/4f/p/+//9v/9/wIA///4//L/7P/p/+//+v8EAAkACQAGAAEA+P/z/+z/5v/m/+j/6//z////CQANAA4ACgADAP3/+P/z/+z/5//n/+3/9P/8/wEABQAGAAQA/v/4//T/9f/6/wIADQASABEAFAAWABMAEAAOAAsACgAMAA8AEAALAAYAAgACAAIA///3/+v/4f/g/+P/5f/l/+j/7f/v//L/8f/u/+v/6//x//b/+f/6//n/+f/8///////9//3/+//8/wIABwAMABAAEAAPAAsABAD//wEABgAHAAcABwAHAAkACQAFAPv/9f/z//T/+f8CAAQAAgD9//v//v8DAAcADAASABcAFwAYABoAGwAaABcADgAMABAAEQAVABYAGgAfACMAKQAnACIAFwANAAYAAgADAAUABwALAA8AEAAPAAcA/P/u/+L/2//Z/93/4v/l/+j/7v/y//T/9//4//b/9v/5//7/AwAHAA0ADQAIAAMA+P/r/+L/4P/p//n/DAAWABgAFQAQAAcA/f/5//v//f/+////AQAHAA4AFAAVABIADgALAAsACwAKAAoACwAMAAMA9v/w//P/+f/8/////f/8//n/9v/4//b/9f/1//b/9//1//T/9P/2////CQAQABIADwAIAAMAAAD+//3/AAABAAUABwACAPz/9//1//n//P/9//r/8//r/+X/5f/n/+n/7//w/+//7//v//P/9P/0//D/6v/t//L/+f8AAP7//f/9//r/+v/5//T/8f/x//P/9P/x/+//7v/x//X/9v/4//b/9v/0//H/9v/9/wYADAAMAAgA///6////AgACAAQABwAKAAwADAANABIAFwAbAB0AHQAcABsAHAAeAB4AGwARAAUA+//0//X//P8HABIAGgAbABcAGAAfACcAMAAyAC4AKgAlAB0AFQAUABcAHAAdABMABwD6//D/8P/u/+v/7P/s/+r/7P/w//n///8BAAAA+//3//X/9P/8/wcAEQAVABYAEgAKAP//9v/z//T/+f/8//X/7f/p/+X/5v/p/+7/8//3//r/+f/2//P/8//4//n/9//1//L/8P/v//D/8//6/wMACQANAAwABQD9//b/8P/w//H/8v/1//b/+P/7//r/9v/2//r///8CAAEAAAADAAMAAgAAAPz/+//6//b/+//9//n/9//0//T/+P/7//3/AQAAAPv/+v/9//v/9f/w/+//9//9/////P/2//T/+f///wIAAwADAAUACAALABAAFAAWABgAGgAbAB4AHQAYABQADQAJAAkACgAMABAAEgARABAADAAGAPv/8//z//T/9v/4//b/9P/0//b/+f/6//3//v//////AQAEAAkADQAOAAkA/v/6//f/9v/3//f/9//2//b/+f/9/wMACAAJAAgABQADAAMAAgADAAMABwANABIAFAAQAAYA/v/8//v//P///wQADgATABMAEgAPAAsAAgD6//T/8v/3//z/AAAFAAoADQANAAkAAwD+//n/9f/1//b/+////wMABwADAP3/9P/v/+//9f8AAAwAFwAdABsAFwANAAYAAwAGAAwAEQAUABMADQAHAAUAAgAEAAYABgADAPz/9//3//r/+//8////AwADAP3/9v/v/+z/6v/r/+//9P/7/wAAAgD+//f/8f/s/+b/3f/Y/9r/4f/r//X/+v/4//P/6//j/9n/1v/Z/+D/6P/q/+z/7f/s/+7/6f/n/+f/6f/t//P/+v/6//n/+f/6////AQABAP///v8BAAQABwAKAAoACgAJAAUAAgADAAkAEAAYABoAFwASAA4AEQAUABEADwANAA8AEQAUABwAJAAvADMANgA1ADEALwAqACYAJwAnACUAIwAhABwAGAASAAoABAD8//b/9f/6/wEADgAZABwAHQAYABAABwD8//X/9f/4/wEACwAMAAgA///0/+//5//m/+r/8f/6//r/+f/2//H/7f/k/9z/1//X/9r/4f/o//L//v8AAP3/9//v/+z/7P/t/+7/8f/z//X/9//0//T/9f/4//3/+//0/+7/7P/t//L/9v/4//r//f/9//z//P/9////AwAEAAUACwAPABQAGAAbABoAEQAHAP///v8DAAkADQARABMAEQAKAAIA+v/6//7/AgAFAAYABAADAAUAAQD8//v/+f/3//j/9f/2//z/AQAJAAwACgAFAAAA/v///wAA///+/wEABgAFAP3/9f/w//D/9P/2//n//f///wIAAgD///j/7v/l/+L/5v/s//T///8KAA4ADAAGAAAA/f///wMACQAQABUAGAAXABMAEAAJAAQAAAAAAAYACgAMAAoABAAAAP3//f8BAAIAAwAJAA4AEQAQAAoABgAFAAIA/v/9//3/BQALAAoAAwD7//X/8f/x//H/9P/5//r/+//+/wIABwALAAgABgACAP3///8EAAgACQAIAAcABAACAP7/+f/0//P/9v/1//b/+f/4//f/9//1//P/8//0//T/9v/4//f/9P/y//D/7//v//D/8//z//D/7//0//n//v////3//P/+/wIABwANABAAEQATABYAFwAXABUAEgANAAkACQAIAAsADQARABYAGQAZABUAEAANAAsADgARABAADgALAAwAEAAQAA4ABgD+//X/7v/s/+//9f/6//7//P/z/+v/6P/q/+7/8v/1//f/+P/5//z///8BAP///v///wMACAAIAAUAAAD8//r/9//1//L/7v/p/+r/7v/v/+3/7v/t/+v/7P/u//P/+P/6//f/8P/s/+v/7f/z//r/AgAEAAMAAQACAAUACwARABgAHAAWAA8ABwABAAMACAAKAAwACgAIAAcACQALAA8AEwAPAAsACAANABQAGQAbABoAGgAZABYAEwAUABUAFAAQAAoABwABAAAAAwAEAAgACgAJAAYAAAD8//r//f8CAAQABQAFAAQABQAFAAAA/v/6//n/+P/4//v/AQAHAAwADgAOAAwAAgDz/+f/4//m/+n/7//0//H/7v/t/+z/7v/v/+3/6v/o/+f/6v/x//f/+//9//z//P/9//7/AQAGAAkACQAFAAEAAAACAAEAAAACAAUABQAGAAUABgAGAAUABgAGAAYABQACAP7/+//3//r/AAAFAAYACAAEAP//+f/z//L/8v/0//T/7//q/+X/5v/o/+z/8v/1//P/7v/t/+//8//5//7////7//b/8//z//r/AwAKAA4ADQAMAAkAAwD9//j/9f/5//3/AgAJAAsACwALAAsACwALAAoABQACAAUACgAOABEAEgAUABIADgAMAA8AFgAfACgALAAtACoAJQAiACEAIgAkACcAJQAgABsAFAAPAA0ADQAOAA0ADAAIAAEA+P/0//D/7v/s/+3/8//5//3//f/5//P/6//k/9//3//j/+j/7v/w//P/8f/s/+b/3//d/9//4f/l/+z/8//4//r/+v/3//X/8f/t/+3/7f/3/wQAEAAUAA8ABgD3/+r/3//b/9//6//4/wMABwAIAAYAAAD6//b/9v/7//3//f/9////BAAHAAwADwAOABAAEgAUABYAFwAbAB8AIQAhACAAGQAOAAkABQACAAEAAAD///3//P///wQABgAEAAAA+v/0/+//7//z//z/BwAQABUAFQARAAwACAAIAAoADAANAA4ADgAOAA4ACgAGAAIA///7//v//f/+//3/+//2//X/9v/0//P/8//z//P/8P/s/+j/5f/n/+v/7v/v/+//7v/u/+3/6//s//D/8//1//b/+v8CAAMAAwAGAAoACwAMAAsACQAKAAsADwASABMAFAAUABQAEwATABYAFwAVABIAEAAOAAkABAAAAPr/8//v/+//9P/+/wcACwAOAAsAAwD+//n/9f/1//j/+/8AAAEA/v/4//P/8f/y//T/9v/4//f/9//9/wIABAADAP7/+P/z//D/8//7/wQADAAQAA0ACQABAP3//P/7/wEACQAJAAYAAgD//wIABAAAAP7//v/9//z/+//4//X/9P/1//f//P8BAAcACAAJAAwADQALAAgABgAEAAUACQAOABMAFQATABIADwANAA0ADQAIAAUAAQD8//j/8//v/+z/6v/r/+z/6//q/+v/6//p/+f/6f/t//L/+P/9////AwAEAAIAAAAAAAEABQAJAA4AFQAZABgAFQAPAAUA/P/1//L/9P/3//n/+v/7//z//f///wMAAgABAAIAAgADAAQABgALAA4ADwANAAoABgABAPz//P/+/wIABwAHAAQAAwADAAYABwAHAAoADAAPABMAFgAYABYAEQAOAA8AEQATABEAEgATABAACwADAP3/+//6//j/+P/1/+7/6P/l/+P/5f/n/+j/6P/o/+r/8P/2//z//P/3//b/7//o/+X/5v/s//P/+f///wAA///9//j/8//z//b/+/8AAAMABwAOAA4ACgACAPj/9P/0//f/+//8//j/8v/t/+r/7f/0//v///8CAAIAAgAHAAwADwASABMAEQAPAAwADAAOABMAFQAXABgAGQAaABgAFQAUABAACgAEAAAAAQAJABIAGwAgACAAHAAVAA8ADwAPAA4ADgAKAAkACQAIAAEA+f/y/+7/7f/u//D/9P/4//r/+P/2/+//6v/n/+j/6f/u//T/9f/3//X/8f/x/+7/6//u//b//v8BAP7/+v/8//z/+v/6//v//P/7//j/9v/2//f/9//1//H/7v/v//H/8v/y//D/7//v/+//8v/1//n/+//9/wAAAQAEAAYABwAIAAkACgALAA8AEgAVABgAGAAVABAACwAGAAYACgANABAAFAAYABkAHQAdABwAGgAZABcAGAAYABUAEQALAAYAAwD///3//v8DAAYACAAIAAIAAAD+//v/+v/3//f//P///wMABAADAAAA/f/3//L/8P/w//P/9//+/wQABQADAAEA/v/4//L/6v/i/93/3//i/+f/7P/v//H/7//s/+v/7v/x//T/9f/2//j/+//7//v/+v/8/wEABgALAA0ADwARABEADwANAAoACQAKAAsACgAIAAYACAAJAAkABQABAAEAAQABAAQABQACAAAA/v/9////AgAGAAYABAAAAP3/+v/6//7/AQAFAAYABAAAAP3/+//6//v/+//9/wAAAAD8//r/+v/7//7//v/9//3//v8AAAQACAAIAAUAAwADAAQABgAHAAQABAADAAEAAQADAAQABQAIAAsADAAGAAIA////////AQACAAIAAAD9//z/+f/3//j//P8AAAMABAAGAAkACwAKAAgABQACAAMABgAIAAoACQAIAAcABwAHAAYABwAIAAgABQD///3//f8BAAEA/v/////////8//j/9f/v/+v/6v/q/+z/7f/v//H/8//1//f/+v/6//r//P/8//j/8//y//b//f8GAA0ADgAJAAcAAwAAAAAAAQAEAAQAAAD7//f/8v/v/+7/7//0//j/+f/6//3///8CAAYABgAFAAIA/v8AAAIABgAIAAcABwAHAAgACgAOAA8ACwAIAAoADwASABIAEwAVABYAEQAKAAEA+v/3//n///8DAAUAAgD///z/+v/4//b/9//7////AQD+//r/9//4//n//P/+/wAAAAAAAP7//P/9//z//f/9//z///8CAAMAAwACAAEAAgADAAQABQAGAAgACgAKAAkACAAHAAQAAwADAAMAAAD7//f/9P/v/+3/7v/u//H/9P/4//z//v8AAAAA/f/6//j/+P/6////BQALABAAEAANAAkABAAEAAoAEAASABIAEgATABMAEgARABAADQAGAAAA+//2//b/+P/7/wAAAgAEAAQA/v/5//f/9f/2//f/+f/7//v/+P/3//n/+v/5//X/8//1//X/9v/5//3/AAABAP//9//w/+z/7f/z//z/BAAIAAwADAAIAAQA///8//3//v/9////AwAIAAsACgAGAAIA///9//z//P/9////BAAHAAYAAwAAAP////8DAAUABAABAP3/9//1//j//P8AAAYACQAIAAcABgADAAEAAQACAAIAAAD9//r/9f/z//H/8P/y//L/9P/1//X/9f/y//D/8f/z//X/9//1//X/+f///wYACgAMAA8ADgAMAAsACwANAA8AEQAPAAwACwAKAAYAAwACAAMABAADAAEAAgAGAAsADwASABIAEQAQAA4ACwAJAAgABwAHAAgACQAJAAUAAgABAAAA/f/9//7/AAADAAYACAAHAAYABQACAP3/+v/8//7/AQADAAIAAQACAAMAAgAEAAcACgAMAA4ADgALAAgABQACAP///P/3//T/8v/z//T/9f/0//T/9P/z//H/7v/r/+v/7f/v//L/8v/x//H/8f/y//T/9f/1//T/9f/1//X/9//7//7/AgACAP7//f/7//n/+f/4//r//P/8//z//P/+/wEAAQAAAP7//f/6//n//v8HAA4AEwAVABAACgADAPz/+v/7////BQAJAA0AEQAUABYAFgATAA4ABgD+//v///8DAAkADwARABEADAAIAAcABwAKAA4AEwATABAADgALAAcABQACAP///P/3//X/9//6////BAAEAAAA+f/x/+v/6//r/+z/7P/s/+7/8v/3//j/+f/6//n/+f/5//n/+P/4//v//f/+/wAA/v/6//j/9//5//3/AAADAAQAAgD///3//P/9////AAD+//3/+//7//r/+v/5//j/+P/8/wAAAgADAAYABwAIAAkABwAFAAUABwAKAA4AEQATABMAEQALAAgACQAKAAwADAALAAkACAAJAAsADwARABAADAAHAAQAAQD+//r/+f/6//v///8DAAQABQAGAAgACQAIAAgABAD///3//f8BAAgACgAHAAMAAAD+////AwAHAAgABQACAAAA/v/8//v/+//8//7///////z/+P/z//D/7f/r/+v/6//t//H/9f/5//v/+v/3//D/6v/n/+n/7//0//j/+v/7//r/+P/3//b/9v/3//n/+////wMABwAJAAcAAQD8//v/+/8AAAcADAAPABAADgANAAoACAAFAAEAAAD//wMACAAIAAcABgADAP///f/2//H/8v/z//b/+f/6//7/AwAHAAoACgAGAAIA///+////AQACAAUACQAMAA0ADQANAAsABwABAP3/+//6//r//P///wMABQAGAAgACQAHAAgACgALAAkABgABAP//AgAEAAcABwAEAAMAAwADAAQAAwABAAQABAACAAEAAwAFAAYABQADAAEA///9//3//f/+////AQAAAP///v/9//3/AAADAAQAAwACAAIAAAD+//7/+//4//f/+f/8//3//v/+/wAAAQABAAAA/P/6//v//f/9//3/+f/2//X/8v/w/+3/7f/u//L/9v/5//z///8EAAgACQAIAAUAAQD+//z/+//8//7/AgAEAAgACQAJAAoACAAFAP///P/4//T/9//7//z//v////7//v/9//z/+//8////BQAJAAwADAALAAsACgAHAAYAAwABAAMABwAKAAkABQACAP///f/8//f/9v/5//3/AQACAAIAAAD9//j/9f/0//b/+v/+/wIABQAHAAgABgAEAAEA///+//3/+//6//z//f/8//3//v/+//v/+P/3//n/AQAJAAwACwAHAAUAAwABAAEAAAABAAMABAADAAUABwAKAAwADQAKAAgABgACAAMABAAFAAUABAAAAP3/+v/3//X/9f/5////AQABAP//AAADAAMAAwACAAAAAAD9//n/+P/3//r//f/8//r/+f/7/wAABAAHAAcAAwABAP///v///wAABAAIAAsACwAGAAEAAAACAAUABwAGAAUABQAGAAcABgADAAIAAwACAAAA/f/5//r//P///wQACQALAAsACgAHAAYAAgD///7//f/9//z//f/+///////7//f/8//u/+v/7v/y//b/+f/8//z/+v/8//v/+P/3//j/+f/6//z//f///wIAAwAEAAEA/v/8//r/+v/8//z/+//5//b/9f/2//b/9v/3//b/9f/2//r/AAAGAAkACgAJAAkACwAPABEAEAAPAA8AEQATABQAFwAZABkAFgATAA0ACAAEAAIAAQABAAMABQAGAAUAAgD9//j/9v/5//r//P/8//v/+//5//X/8//0//f/9v/1//b/9v/4//j/+P/6//z//f/8//r/+P/4//f/9//4//f/+f/8////AQD///z//P/9////AgAFAAcABwAKAAoACAAHAAUAAwADAAIAAgACAAIAAgAAAP////8BAAIAAgACAAIAAgADAAQAAwAFAAUABAAAAPv/+P/5//z/AQADAAQABQAEAAUABgAHAAkACAAHAAcABgAFAAUAAwADAAUAAwAAAP3/+//5//z/AQAFAAkACAAFAAMAAwAFAAUABgAGAAQAAgD///3//f/9//7///////3//v8BAAIABQAHAAcABAAAAPz/+f/8//7//P/7//j/9//3//b/9P/x//D/8f/x//H/8P/y//P/9f/1//X/9//4//j/+v/9////AQACAAIAAgADAAIAAgAFAAcACAAIAAYABgAFAAMABgAJAAsACwALAAwADgAOAA0ADAAJAAcABgADAAIAAwAEAAUABgAGAAQA/v/5//X/9P/0//X/9v/5//r//f8AAAQABwAFAAEA/f/5//f/+f/8//7///8BAAQACQAKAAoACAADAP7/+f/2//X/9v/4//r//P/7//v/+v/6//r//P/9////AgACAAEA/v/7//r/+//8//v/+v/6//v//f/+////AgAFAAcABwAIAAkABwAFAAMABAAIAAcABwAFAAIA///+////AgAFAAoADAALAAoACQAJAAsADAANAAwACwAKAAgABAD///z//P/7//r/+v/9//3/+//7//z//v8CAAIA///9////AgACAAAA/v/8//3//v8CAAUABQAFAAQAAQAAAP////8AAAIAAgACAAAA/f/6//b/8//z//X/+f/9//7//f/5//X/8//z//H/8P/w//L/9P/1//j/+/8AAAUABQAEAAIAAAAAAAMABwAMABEAEgAOAAgAAAD8//j/9v/4//r//f///wEAAwADAAEA/v/7//j/9f/1//j//f///wAAAQAAAP///v8AAAUACAAIAAcABQAFAAcACgALAAwACQACAPz/+v/9/wMACgAPABMAFQAUABEADgAMAAsADAAOAA8ADgANAAwACwAJAAcAAwD///z/+f/3//b/9//6//3////9//v/+P/0//H/8f/y//T/+P/6//v//P/7//n/+f/6//z//P/7//v//P///////f/7//f/9P/y//X/+P/6//z//P/8//z//v8AAAAAAgADAP//+v/2//P/8v/z//f/+//+////AAABAAEAAAD+//z/+v/6//r//P/9//z//f///wEAAwACAP///v/+/wAAAwAIAAwADgANAA4ADgAOAA8ADQALAAkACAAJAAoACgAJAAgABQACAAAAAQAEAAgADAAOAA4ACQAEAAAA//8AAAIABwAMAA8ADwAMAAoACAAHAAYAAwADAAIAAAD////////+//7/+f/0//L/8v/0//f/+v/8//z/+//6//v//P/7//n/9//0//T/9v/6/wAAAwAEAAMAAQD///7//v/+//3//////wAAAgACAAAA/f/5//b/9v/3//n/+//9//7///8BAAIAAwABAAAAAAAAAAEAAwAEAAQAAQD9//n/9f/0//b/9//3//f/9f/0//T/9f/1//f/+f/8//3/+//6//z//f8BAAUABwAHAAkACgAMAA0ADQAOAA8ADwANAAgABQADAAMAAwAFAAcABgAHAAYABwAIAAgACAAIAAcABQAFAAMAAgACAAMAAgABAP///f/8//r//f8AAAMABQAFAAQABAAEAAMAAgAAAP//AAADAAQAAwD///v/+P/4//v//f///wEAAwAFAAQAAAD8//n/+v/6//r/+//8//v/+f/5//r/+//6//b/8//0//b//P8AAAAA/v/6//j/+P/5//n/+v/9////AgAEAAQAAwADAAMAAgADAAIAAQAAAAAAAAABAAIAAgABAP///f/7//z///8AAAEA///9//v/+v/8//3///////7//P/8////AQADAAUABgAHAAgACAAJAAkACAAJAAwADgAPAA4ADAALAAwADAAMAAwADQARABMAFAASAA8ADgANAAwACgAJAAcABQACAP3//P/8//z//P/6//f/9v/1//T/9f/3//n/+f/5//b/9P/x/+//8P/w//L/9P/1//j/+P/3//f/9v/4//v//f/6//b/8v/y//P/9P/2//j/+f/4//j/+f/5//v/+//7//v/+//5//j/9v/3//n//f////7//v/9//3///8BAAMABAAFAAYABgAGAAgACQAHAAYABwAKAAwADgAPAA4ADQAMAAoACQAIAAgACQALAA0ADgAOAA0ACgAIAAgACAAIAAcABwAIAAgABQACAAEAAwAEAAYABQACAAEAAAAAAAAAAAD+//z/+//9/wEABgAIAAkABwAEAAAA/P/5//j/+f/8//7//f/9//r/9//z//H/7v/s/+v/7P/v//P/+f/+//7//f/8//r/+P/3//f/9//2//j/+f/7////AwAHAAgABwAHAAQAAQD///7/AQAEAAgACgAJAAgAAwD///3///8EAAoACwAMAAwACwALAAoACQAJAAcABgAEAAIABAAGAAgACQAJAAgAAwAAAP3//P/9////AQD+//z/+//4//f/+P/6//v/+f/3//X/9v/3//f/+f/6//3//v8AAAIAAAD9//n/9//2//b/9v/2//T/9P/0//P/8//y//P/9f/3//v//v8AAAMABwAKAAoABwAFAAUABQAGAAcABwAIAAoACwANAA4ADAANAAwADAAMAAoACQAJAAsACgAKAAgABwAHAAYABgAGAAgACgALAA0ADAAKAAgABQADAAEAAQACAAQAAwABAP7/+f/2//X/9v/1//T/9f/1//b/+f/7//v/+f/3//b/9v/5//z//v/+/wEAAwADAAIA/P/5//j/9v/1//b/9//4//n/+f/4//j/+P/4//r//v////3//P/5//n/+P/4//v//f/+//z//P/+/wEABAAFAAQABAADAAMABAAFAAcACAAJAAkADAAMAA0ADAAJAAgABgAFAAQABAAGAAkACgALAAkABgADAAEAAAD/////AQABAAEAAAD8//r/+f/3//n/+//8//7/AAADAAQABQAFAAQAAgAAAPz/+v/5//r//f/9//3//f/+//////8BAAEAAgACAAEAAAD///7//f/9//z/+v/3//T/8//z//X/9v/4//r/+////wIAAgABAAAA/////wAAAgAGAAoADgAQABAAEAAPAA0ACwAKAAoACQAKAAsACwALAAsACwAKAAkACAAGAAMA///9//r/+v/8//3//v////z/+v/4//b/9P/0//f/+P/4//j/9//3//r//f/+//3//v8AAAEAAgACAAAA///9//v/+v/4//j/+f/7////AAAAAAAA///+//3/+//6//v/+//6//n/9//3//j/+f/4//f/+f/7//3/AAADAAQAAwACAAEAAAAAAAAAAQADAAUABAAFAAUABgAHAAoACwAJAAkACQAJAAkACQAJAAgACAAIAAcABgAFAAMAAQD///3//f/8//z//f/8//3//v/+/////v/8//v/+f/4//j/+f/8/wAABAAGAAgACAAGAAUABgAHAAkACwALAAoACQAHAAUAAwABAAEAAQAAAAEAAQABAAMABgAJAAoACgAIAAUAAgAAAAAAAQACAAQABQADAAAA/f/8//z/+v/7//n/+f/6//v//P/8//z//P/8//7//v///wAA/v/+//z//P/9//3//P/7//z//P/9//3/+//6//n/9//1//T/8//z//L/8f/y//P/9P/2//j/+v/8//v/+v/5//n/+//9////AAABAAEAAgAEAAUABgAHAAUAAgABAAIABQAHAAkACwALAAgAAgD9//n/+P/7//7/AQACAAIAAAD//////f/8//7/AQACAAMABAAFAAcABwAIAAYABAAEAAUABgAFAAUABgAHAAgACQAKAAsACwAJAAYAAQD8//v//P8AAAQACQALAAwACQAEAAEA/v/+/wAAAgAEAAQAAgABAAAA///+//7////+//7//////wMABAADAP///P/5//f/9f/1//X/9v/4//r//v8BAAEAAwAEAAMAAgABAAAAAQADAAUABgAHAAUAAwABAAAAAAABAAEAAgADAAMAAgACAAEA//////7//P/5//b/9v/1//X/9v/0//P/8f/x//L/9f/5//z///8CAAEAAAD+//7/AAACAAQABAAEAAMABAADAAUACAAJAAsACQAGAAQABAAFAAYABwAIAAUAAgAAAP7//P/6//n/+v/8//7/AAABAAEAAgAEAAMAAwAAAPz/+//9/wAABQAIAAoACwAKAAcABAACAAIAAgADAAQAAgAAAP3/+//5//n/+f/6//j/9v/3//j/+f/6//n/+f/5//n/+P/3//f/+P/5//r/+//4//f/9//3//v//v8AAAIAAgACAAEAAAAAAP////8AAAAAAgAGAAcACAAJAAgABgAFAAYACQANABAAEAAPAA4ACwAJAAoACQAJAAgABAABAP///v///wAAAgACAAIAAAD9//z//P/8//7/AAACAAUABwAHAAcABQADAAIAAAD/////AAABAAIAAgACAP///P/6//v/+//6//f/9f/0//P/8//0//b/9//4//n/+P/5//r/+v/8//z/+v/5//n/+v/9//7/AAABAAEAAQABAAIAAgAEAAcACgAMAAwADAALAAgABwAHAAYABgAGAAcABwAGAAcABwAGAAYABQADAAMABAAFAAYABQADAAIA/v/8//n/+P/6//z//v/+////AAAAAAEAAQAAAP///P/6//n/+v/8//7/AQADAAQAAgD///7/+//5//n/+f/7//7/AAAAAP///f/8//v/+P/2//f/+P/5//z//v8AAP///P/5//f/9v/2//b/+P/5//r/+//5//j/+f/6//z//v////////8BAAMABgAJAAkACwAMAA4ADQALAAkACAAHAAcABwAIAAkACQAJAAgABgAFAAMAAwADAAMABQAEAAQAAgABAAAAAAAAAAAAAQACAAMAAwADAAMAAgACAAMAAgABAAEA///9//z/+//9/wEABQAFAAQAAQD/////AAABAP///f/6//j/9//2//X/9v/4//n/+f/6//v//P/9//7//v/9//z//P/8//7/AAABAAEAAQACAAIABAAEAAQABQAEAAQABQAIAAoACwAMAAwACgAIAAcABwAIAAoACgAHAAUAAQD///7//v8AAAMABQAEAAIA///9//3//f/9//z//P/9//3//P/7//r/+f/6//3/+//4//f/9//4//r/+v/6//v/+v/4//j/+P/4//v//v///////v/9//7//f/9//7//v///wAA///+//7//v/9//3//f/9//7//v/+/wAAAgAEAAMAAgABAAAAAAD///7//v/+/wEAAwADAAUABgAHAAgABwAGAAIAAQADAAYACAAKAAgABAD///v/+P/3//r//v///wEAAgD///7//f/9//3//P/+//7///8BAAEAAQACAAEAAwAGAAgACwANAA0ADAALAAgABQAFAAUABgAHAAYABQADAAAA/v/9//3//f///wAAAQABAP///f/7//j/9//2//f/9//3//f/+P/5//v//P/+/wAAAAD///7//v///wAAAQADAAQAAwADAAIAAQAAAAAAAAAAAP//AAACAAUABwAJAAkACQAIAAUABAAGAAgACgAKAAcABAABAP////8AAAAAAAD+//z/+v/6//v//P/8//z/+//5//f/9f/z//X/9//4//v//f/+//////////7//f/6//j/9v/1//X/9//8////AQABAAAA//////7//f/9//7//v/+//7//f/9//3//f/9//z/+//7//7/AQAEAAUABgAFAAQABAAFAAYABwAKAAwADQAMAAwADAANABAAEgARAA8ADQAKAAcAAwAAAP//AQADAAQAAwABAAAA///9//v//P/8//7/AQADAAUABgAEAAEA/v/7//r/+//9/wAAAAD///3/+v/4//j/+f/6//z//f/+/////////////v/9//z/+v/6//r//f///wAAAAABAAEAAAD9//z//P/7//z//v///////////wAAAAD//////v/9//7////+/////////wEAAwAEAAQAAwABAP///f/8//z///8CAAMAAwADAAMAAwACAAAA//8AAAEAAgACAAEAAAD//wAAAwAEAAUABAACAAAAAAABAAAA//8AAP////8AAAAA/v/9//3//v/+//7//////wAAAQACAAQABgAIAAkACAAHAAUABAAEAAUABwAJAAcABwAGAAQAAwACAAAAAAAAAAAAAAAAAP///v/7//j/9f/0//T/9f/2//n//P/+/////v/9//v/+v/6//v//f///wAAAQABAAAAAAD///3//f/9//7/AAABAAIAAgABAAAA///+//3/+//6//j/+P/4//j/+f/6//v//P/9//3//f/9//7/AAAAAP////8AAAEABAAFAAYABgAEAAIAAQABAAEAAgAFAAYABwAHAAYABgAHAAYABwAGAAQAAgADAAUABgAGAAYABAADAAIAAQACAAQABwAKAAoACgAJAAgABgAFAAQAAwABAAAAAAABAAQABQAGAAcABgAEAAIAAQAAAP//AAABAAMABAAEAAMAAgAAAP/////+//z/+v/5//n/+P/4//j/+f/4//f/9//1//P/8//1//b/+f/5//n/+P/4//j/+f/5//r/+v/6//v//P/9////AQADAAMAAQAAAP7//f/9//7/AAACAAMAAwAEAAMAAwACAAEA///9//z//f///wIABAAEAAQAAwACAAAA/v/+//3//v///wEAAQACAAIAAgACAAEAAAD/////AAACAAQABgAIAAkACQAIAAcABgAFAAMAAQAAAP//AAACAAQABQAEAAIA/f/6//n/+f/7//7/AQACAAIAAAD+//v/+v/6//v//f8AAAIAAwACAAIAAwADAAIAAQAAAP///v/+//7/AAABAAIAAwACAAEAAAABAAIABAAFAAUABQAEAAQAAwABAAAA/f/7//r/+//+/wEAAwAEAAUABQAEAAMAAQABAAIAAwADAAIAAwAEAAUABQAEAAQAAwACAAEAAAD///////8BAAIAAgACAAEA///9//z/+//6//n/+P/4//f/9v/2//j/+P/4//b/9f/1//f/9//4//n/+v/8//7//v//////AQACAAUABwAHAAYABAADAAMAAwAEAAUABQADAAIAAgACAAIAAwADAAQABAAFAAUABgAGAAUABAABAAEAAQAAAP////8CAAMAAwADAAIAAgACAAIAAgABAAAA///9//z//P/9//3//P/7//r/+v/7//z//f/+//7//////wAAAgACAAMAAwACAAEA///9//7///8BAAMAAgABAP///f/8//3///8AAP/////+//7/AAAAAP//////////AAACAAIABAAGAAYABgAEAAAA/v/+//7///8AAAIAAQD///////////7///8AAAEAAgADAAQABAADAAEA/v/9//z/+//8//z//f/+//7//v/+////AAACAAMABQAEAAMAAgABAAEAAQABAAIAAwAEAAMAAwABAAEAAgACAAMAAwADAAMAAQACAAMABAAFAAUABgAGAAUABAABAAAA/////////v/8//v/+//8//3//f/9//3//P/8//r/+f/4//j/+v/7//3///8BAAMAAgABAP///f/9//7////+//3//f/+////AgACAAIAAgABAAAAAAD+//3//f/9//7//v/9//v/+v/6//r/+//8//7//v///wAAAQACAAIAAgABAAAA//8AAAEAAgADAAQABAAFAAUABgAGAAYABgAGAAUABAAFAAQABQAFAAUAAwABAAIAAQAAAAAAAAABAAIAAwACAAEAAAD9//3//f/9//7///8AAAEAAgACAAEAAQAAAP7///8AAAEABQAHAAgABwAEAAEA/v/7//v//f///////v//////AAACAAMAAwAAAP7/+//5//r//P/+/////v/8//r/+f/4//f/+P/5//v///8AAAEAAgACAAMABAAEAAMAAwADAAQABQAFAAMAAwADAAEAAAD//////v/+/////v/+//7///8BAAEAAgABAAAAAQABAAIAAwAEAAQABAAEAAMAAQD+//3//v///wAAAAD///7//f/8//r//P/+///////8//r/+f/5//v//f/9///////9//7//v/9//7//////wAAAAAAAAAAAAABAAEAAgADAAMAAgACAAMAAgACAAIAAwAEAAYABwAIAAcABwAEAAIAAQACAAIAAQACAAIAAAAAAAAAAgACAAIAAgADAAMAAwAEAAQAAwADAAMAAwACAAEA///9//3//P/8//z//f/+//7//v/+//3//P/7//n/+f/4//n/+v/7//v//P/7//z//f/+/wAAAAABAAAAAAACAAEAAQABAAIAAwADAAIAAAAAAP///v/+//3//P/7//v/+v/7//r/+//9//7///8AAP///v///wAAAQACAAMAAwACAAEAAQABAAIABAAGAAgACQAIAAYABgAGAAcABwAIAAoADAAMAAoACQAIAAcABwAHAAYABgAIAAgACAAGAAQAAQD///7//f/9//z//f/+//7//f/6//j/9//1//X/9P/1//X/9v/4//n/+v/6//n/+P/4//f/9//3//b/9//4//r/+//9//3//P/8//3//v/9//7//v/+////AAACAAMABQAEAAIAAAD+//3//f///wEAAwAGAAgACAAHAAYABwAGAAUABgAGAAcACAAKAAsADAALAAkABgAEAAUABQAFAAUABgAGAAYABgAFAAQAAwABAAAA///9//3//v/+//7//v/9//z//P/6//n/+P/5//j/+f/5//r/+f/5//r/+v/5//n/+v/6//v//P/9//3//P/8//z//P/8//3///8AAAIAAgACAAMABAAEAAQAAwACAAIAAgABAAIAAwADAAUABAADAAMAAwACAAIAAwADAAIAAQAAAAAAAAACAAIAAgADAAMAAwADAAMABAAFAAUABQADAAEAAQABAAEAAQABAAAAAAAAAAAA//8AAAAAAAD+//z/+v/5//n/+//8//z/+//7//v/+v/6//v/+v/7//v/+//8//7/AAADAAQAAwABAP////8AAAMABAAFAAYABAACAAAA/v/9//3//v/+//7///8AAAAAAQADAAMAAgABAAAAAAAAAAAAAQACAAMAAwACAAEAAgACAAMAAwAEAAUAAwACAAEA//8AAAEAAgACAAQABAADAAQAAwACAAIAAQABAAIAAgACAAMAAgACAAEAAQACAAEA///9//z//f/+//7//f/9//z/+v/6//r/+f/5//n/+f/5//v//v/+//7///8AAAAAAAAAAAAAAQACAAIAAgADAAMAAgABAP/////+//7//v/+/////////wAAAQABAAAA////////AQACAAMABAADAAIAAQACAAIABAAFAAYABgAEAAIAAAD///7///8CAAUABwAHAAYABQADAAEA///+//3//f/9/////v/+//7//f/7//z//f/+//////////3//P/8//v//f/////////+//z/+v/6//r//P/9//z//P/7//z/+//9//7//v///wAAAQABAAIAAgADAAQABAADAAIAAgADAAQABAAEAAQABAADAAMAAwADAAIAAgACAAEAAQABAAEAAgACAAEA///+//7//v/+/wAAAQABAP///v/+////AAABAAIAAwACAAEAAQABAAIAAwADAAMAAwADAAIAAQACAAIAAgACAAEAAAD///////8AAP/////////////+//3//v/9//3//v/+//7//v/+////AAACAAMAAwABAP///v/+/wAAAgADAAMAAwACAAIAAAABAAEAAAAAAP///v//////AAABAAIAAQAAAP///f/9//3//f/9/////////wEAAQACAAEAAQABAAIAAQAAAAAAAAAAAAEAAwACAAIAAQABAAEAAgACAAEAAAD+//7//////wAAAAAAAP///f/8//z//f/+////AAAAAAAA/////wAAAAABAAAA///+//3//P/8//7//v/+//7//f/8//z//f/+//7//v///wEAAgADAAMAAwADAAIAAgACAAAA//////////8AAAEA///+//7//v/+//3//P/8//3//v/+///////+//7//v/+//3//f/+//////8AAAAAAQABAAEAAgACAAMABAADAAIAAAABAAIAAwAFAAUABgAFAAUABQAEAAUABgAHAAcABwAGAAYABQAEAAQAAwACAAEAAQACAAQABgAFAAQAAwAAAP///f/9//7/AAABAAIAAQABAAEAAQACAAEAAQABAAAA///////////+//3//P/6//n/+f/6//v/+//7//v//P/7//v//P/7//z//f/+/wAAAQABAAEAAgAEAAQAAwABAAAA///9//3//f/+/wAAAQACAAEAAQACAAMAAQD+//z/+//7//v//f8AAAIAAwACAAEA///8//z/+//6//z//v/+/////v/9//3//P/8//z//P/8//7//////////f/8//v/+//8//7///8CAAMABAAFAAQABAAGAAYABgAFAAUABQAFAAUABgAHAAcABgAEAAIAAQACAAMABQAGAAQAAwACAAAAAAAAAP///v/+//3//v//////AAACAAIAAgABAP7//P/9//3//v///wAAAQABAAEAAQABAAEAAQAAAAAAAAABAAIAAwADAAMAAQD////////+/////////////v/9//z//P/9//7///////7//v//////AgAEAAUABgAFAAMAAAD+//3//v8AAAIAAgACAAIAAgABAAIAAgABAAAAAAABAAEAAgADAAQABAAEAAMAAwABAP///v/+//3//P/9//7//v/+//7////////////9//z//f/8//7/AAAAAP//AAD//////v/+//3//f/9//7//v/+////AQACAAMAAgAAAP///v/+//7///////7//f/8//v/+v/7//z/+//7//v/+f/5//v//P/9//7//v/9//3//////wAAAQABAAEAAAD/////AQAEAAYABwAHAAcABgAGAAUABQAFAAQABAADAAIAAgADAAQABQAFAAQAAwACAAEAAAAAAAAAAQACAAIAAgACAAEAAQABAAIAAwADAAMAAgAAAAAA/////wAAAQABAAEAAgAEAAUABQAEAAQAAgACAAIAAQABAAEAAQABAAAAAAAAAP//AAAAAAEAAgACAAEA/f/8//v/+//8//v/+v/5//j/9//4//n/+v/7//z//f/9//7//v///wAAAQABAAEAAQABAAEAAAD/////AAAAAAAAAAD//wAAAQACAAEAAAD+//7//v/+//////8AAAAAAAD///3/+//8//z//f/+//7//v///wAAAAACAAIAAwADAAIAAgACAAIAAQABAAIAAgADAAMAAwAEAAUABgAFAAQABAADAAMAAgABAAEAAgADAAQABAAEAAMAAQAAAP//////////AAABAAEAAAAAAAAAAQACAAIAAgABAAEAAQAAAP////8AAAAAAAABAAEAAQABAAAAAAD//////v///wAAAQABAAEAAAAAAAAA///+//z/+//6//n/+v/6//v//P/9//3//v/+////AAAAAP///v/9//3//f/9//3//f/+//////8AAAAA////////AQACAAIAAwAEAAIAAAD///7//v///wAAAQADAAMAAgACAAIA////////AAABAAIAAQACAAIAAQAAAP///v///////////////v/+/wAAAQABAAEA//////7//////wAAAQADAAQABAADAAMAAwACAAEAAgADAAQABAAEAAMAAQABAAEAAAABAAIAAQACAAEAAAAAAAAAAQACAAEAAAAAAP////8AAP////8AAAAA//8AAAEAAgACAAMAAwADAAIAAwABAAEAAQAAAAEAAQABAAAAAAAAAAEAAQD//////v/9//3//f/9//z/+//7//z//f/9//3//f/8//3//P/8//z/+//8//3//v///wAA///9//v/+//9//z//v/+//7/AAABAAEAAQAAAAAAAAABAAAAAAABAAEAAQADAAEAAAABAAAA//8BAAMABAAFAAQABAAEAAUABAAEAAQABAAEAAQAAwAEAAUABQAEAAIAAQAAAAAAAAD//wAAAQACAAMAAwADAAMAAwABAAIAAQAAAP/////+//3//v/+//7//P/7//v/+v/6//r/+//8//3//f/9//7//v///////v/////////+//7///8AAAAAAQABAP///v/9////AAABAAIAAwACAAIAAgABAAEAAQACAAIAAgABAAIAAgACAAMAAgABAAEAAQABAAEAAQACAAAAAAAAAP//////////AAAAAAEAAQABAAEAAQAAAAAAAAABAAIAAgACAAIAAgABAAAAAAD/////AAABAAAA//////3/+//8//v//P/+////AAAAAAAA/v/+//7//v/+//7//v/+//7//v/+/wAAAAAAAAAA/v////////8AAAIAAgADAAMAAwADAAIAAwADAAQABAADAAMAAgADAAMABAAEAAIAAgABAAAAAAABAAIAAgACAAEAAQABAAEAAQABAAEAAAAAAP///////wAAAAD///7//f/8//z//P/9//3//v///////v///wAAAAACAAMAAgACAAAAAAD///3//P/8//3//f/9//z//P/8//3//f/+//////8AAAAA///+//7//v///wAAAAAAAAAA//8AAAEAAAAAAAAAAQACAAEAAQABAAEAAQABAAIAAgADAAMAAwADAAIAAgABAAIAAgADAAMAAwAEAAUABAADAAMAAgABAP////////////8AAAAAAQABAAEAAQABAAIAAwADAAMAAwADAAIAAQAAAP////8AAAAAAQABAAEAAQAAAAAAAAAAAP////////7//P/7//v/+//8//z//P/7//v//P/7//v/+//7//v//P/8//3//v/+/wAAAAAAAP7///8AAAEAAwAFAAYABQAFAAQABAADAAIAAwADAAMAAwADAAMAAwACAAEA///+//////////7//v/+//7////+//3//f/8//z//f/9//3//f/+//////8BAAIAAgABAAEAAAD/////AQACAAEAAQABAAAA//8AAP//AAACAAQABQAGAAYABAADAAEAAAD/////////////AAAAAAEAAQABAAEAAQABAAEAAAAAAAAA//8AAAEAAgACAAIAAQAAAAAAAAACAAMAAwADAAIAAgACAAMAAwACAAEAAAD+//7//v/+//////8AAAAAAAD///3//P/8//z//f/+//7//v///////v/+//7//f/8//z/+//9//////8AAAEAAAAAAAEAAAABAAEAAQAAAAAA//8AAAEAAwAEAAQABAACAAEAAAD///7/AAABAAEAAQAAAAAA/v/9//7//v8AAAAAAQACAAIAAgACAAEAAAAAAP///////wAAAgADAAMAAwADAAEAAAAAAAAAAQACAAIAAQABAAAA//8AAP/////+//3//f/8//z//f/+/////////////f/8//z//P/9//7///8AAAAAAQACAAIAAwADAAIAAAAAAAEAAQACAAMAAwACAAAAAAAAAP///v////7//v/+//7/////////AAAAAAAAAQAAAAAAAQABAAAAAAD//////v/+//7//v///wAAAAD//wAAAAABAAEAAAABAAIAAQABAAAAAAAAAAIAAgABAAMAAwADAAMAAwACAAIAAgABAAIAAgADAAMAAgADAAMAAwACAAMAAwADAAQAAwACAAIAAAAAAP//AAAAAAAAAAD///////////////////////////////////7//v/+////AAAAAAAAAQACAAEAAQABAAAAAAABAAEAAQAAAP/////+//7//v/+//7//P/7//r/+f/4//n/+v/7//z//v/9//7///8AAAAAAAAAAAAA///+//3//f///wEAAgADAAMAAQAAAAEAAAD//wAAAQABAAIAAgABAAAA////////AAD///////8AAAEAAQABAAIAAgABAAEAAQABAAEAAgACAAIAAgABAAEAAgACAAIAAwAFAAUABQAFAAUABAADAAMAAwAEAAMAAwADAAMAAQAAAAAA/////wAA///+//7////+//////////7//f/9//z//f/8//z//f/9//7//v/9//3//v/+//7///8AAAAA///+//7//v///wAA//8AAAEAAQABAAAA//8AAAEAAQABAAEAAQABAAAAAQABAAAAAAAAAP///////wAAAQAAAAEAAQACAAEAAAAAAP////8AAAEAAwADAAMAAwADAAIAAQAAAAAAAAAAAAIAAwAEAAMAAwACAAAA/v/9//7///8AAAEAAAABAAEAAAD///3//f/8//z//P/8//z//f/9//3//v/+//7//v//////AAABAAEAAgABAAAAAAAAAAAAAAACAAIAAQABAAEAAgACAAIAAQABAAEAAQABAAEAAQAAAAEAAAAAAP/////////////+////AAAAAAAAAAAAAAAAAAABAAAA//////////8AAAAAAAD/////AAAAAAEAAAAAAAAAAQABAAEAAQABAAAA///+//7//f/9//7//f/+//7//v/+//7//v/////////+/////////wAAAgACAAMAAgABAAEAAwADAAMABAAEAAUABAADAAIAAQAAAAAAAQAAAAAAAgABAAEAAgADAAMAAgAAAAAAAAAAAAEAAQACAAIAAgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAAA/////////v/+//7//v8AAAAAAAABAAEAAQABAAEAAAAAAP///v/+//7//f/9//7//v/+//z//P/8//z//P/8//z//f/9//3//P/9//3//f/+/wAAAAABAAEAAQACAAIAAgABAAEAAAAAAAAAAAABAAIAAgACAAEAAAD//wAA//8BAAIAAQACAAIAAQAAAP//AAAAAP//AAAAAAAA//8AAAAAAAABAP////8AAAEAAgADAAMAAwACAAIAAAD///7//f/9//3//v/+/////////wAAAAABAAEAAQABAAAAAAABAAEAAQABAAAAAAAAAAAAAQACAAEAAQABAAEAAAAAAAEAAQACAAIAAgACAAIAAQACAAEAAgACAAIAAgACAAIAAwADAAMAAwADAAIAAgABAAAAAQABAAEAAgACAAAAAAAAAAAAAAD///7//v/////////////////+//z/+v/7//v/+//9//7///8AAP///v/+//////8AAAEAAAAAAAAAAAAAAAEAAQABAAEAAQABAAEAAQAAAAAAAAD/////AAAAAP/////+//7//v/+//7//v///wAAAAD+///////+//7//v///wEAAQABAAIAAgACAAEAAQABAAAAAAABAAIAAgABAAAAAAD///////////////////////8AAAAAAAAAAAEAAQABAAIAAgADAAMAAQAAAP///f/9//3//////wAAAQAAAAAA/////wAA////////AAD/////AAAAAAAAAAD//wAA/////wAAAAACAAMAAwADAAMAAwAEAAMAAgACAAIAAgACAAIAAgACAAEA//////////8AAAAAAAABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAIAAgABAAAA/v/9//3//f/9//7//////wAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAA//////7//v/+//7////+////AAAAAAAAAAAAAAAAAAABAAIAAgACAAEAAQABAAAAAAABAAEAAgACAAIAAwADAAEAAQD///7//v/+/wAAAAAAAAAAAAAAAAEAAQAAAAAAAAD//wAAAAD//wAA/////////f/8//3//P/9//3//v/+//7////+//////////7//f/9//3//P/+////AAABAAEAAQABAAEAAAD///7//////wAAAQABAAAAAQABAAAAAAAAAAAAAAABAAEAAgADAAMABAADAAIAAgACAAEAAQABAAAAAQABAAEAAgABAAEAAQACAAIAAgADAAMABAADAAIAAQAAAAAA////////AAAAAAAAAQABAAIAAgACAAIAAQABAAAA//8AAAAA//8AAP////////7//v/+////AAABAAEAAAABAAAAAAD///7//v/9//3//v/+//7//v/////////+//7//v/+//7//v/+//////8AAAAAAAAAAP/////+//7//v/+////AAABAAEAAQABAAEAAAD///7//v/+//7//v//////AAACAAIAAQACAAEAAAAAAAAAAAABAAIAAwADAAQAAwACAAEAAQABAAIAAgABAAIAAwACAAMAAgABAAAAAAD///7//v/+////AAABAAIAAQABAAEAAAAAAAAAAAAAAAAAAQABAAEAAQABAAEAAAD/////////////AAABAAEAAQAAAP///v/9//3//f/9//3//f/9//3//v////////8AAAAAAAAAAAAAAAAAAAAA////////AAAAAAAAAAABAAAA//////////8AAAEAAQABAAIAAgABAAAA////////AAABAAEAAQACAAIAAgADAAMAAwADAAMAAgACAAIAAQAAAAAAAQABAAEAAAAAAAAAAAABAAAAAAAAAP////8AAAAA/////////v/+/////////wAAAAD//wAAAAD+//7//////wAAAAAAAAAA/////wAAAAAAAAAAAQABAAAAAAABAAEAAQAAAP/////+////AAD////////+////////////////////AAD//wAAAAAAAAAA//////7//f/9//7//v/+/wAAAAABAAEAAAAAAAAAAAABAAEAAQAAAAEAAgABAAEAAAAAAAAAAAABAAAAAQABAAEAAQAAAAEAAAAAAAEAAAAAAP//AAAAAAAAAQABAAEAAQABAAIAAQABAAAAAAAAAAAAAQABAAEAAAAAAAEAAAAAAAAAAQAAAAAAAAAAAAAAAQABAAEAAgACAAIAAgABAAAAAAD/////AAAAAAEAAgACAAEAAQAAAP//AAABAAEAAQABAAEAAQAAAP////////7/////////AAAAAAAAAQACAAIAAQABAAEAAAAAAAEAAAAAAAAAAAD//////v/+//7//v8AAP///////////v/9//z//P/8//z//P/9//7//v///////////////////wAAAAAAAAAA/////wAAAQAAAAAAAAAAAP//////////AAABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAAABAAEAAAAAAP////8AAAAAAAABAAEAAQABAAEAAQABAAAAAQABAAIAAwADAAMAAwACAAIAAgACAAEAAQAAAAAAAAAAAAAAAQABAAEAAAAAAAAAAAAAAAAAAQAAAAAA//8AAAAA//////////////7///8AAAIAAgACAAMAAwACAAIAAwACAAAAAQAAAP////8AAAAAAQABAAIAAgAAAAAAAAAAAAAA///////////+//////////7//v/9//7//v/+//7///8AAAEAAQABAAEAAAD//////v///wAAAAABAAEAAgABAAEAAQAAAAEAAgABAAEAAAD//////v/+//7//v/+//3/////////AAAAAP///////wAAAAD/////AAD//wAAAAAAAAAAAAD///////8AAAAAAQABAAEAAQABAAEAAAD//////////wAAAAAAAAAA//8AAAAA//8AAAEAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAQABAAEAAQABAAEAAgACAAIAAgABAAEAAQABAAAAAAD//wAAAQABAAIAAgACAAIAAQABAAEAAQAAAAAAAAD//////v/9//3//f/9//7//v///wEAAQABAAEAAAAAAAAA/////////v/+//////8AAAEAAQABAAEAAAAAAAAAAAABAAEAAAABAAEAAQAAAP/////+//7//v/+/////////wAAAAABAAIAAQABAAEAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAQACAAIAAQABAAAAAAD//wAAAAAAAAAAAAAAAAEAAQABAAEAAQABAAEAAQACAAIAAQABAAEAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAEAAQAAAP/////////////+//7///////7//v/////////+//7////+//7///8AAAAAAAAAAP///v/+////AAABAAIAAgABAAEAAgACAAEAAQAAAAAAAAD///////////////8AAAAAAQABAAEAAgACAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAQAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA//8AAAEAAQACAAIAAgACAAIAAQAAAAEAAQAAAAEAAQABAAAAAAD///////8AAAAAAAABAAEAAAD//////////wAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQD////////+/////////wAAAAD//wAAAQAAAP/////+//////////////////7//v/+//7//////wAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAAABAAEAAgACAAIAAgACAAIAAgACAAIAAQACAAIAAgADAAIAAgABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///+////////////AAAAAAAAAAAAAP///////////////////v/+/////////////////////////////////wAAAAD//////v/+//7//v/9//7//v/+////AAAAAAEAAAAAAAAAAAABAAIAAwADAAMAAgABAAEAAQACAAEAAQABAAEAAgACAAIAAgABAAEAAQABAAEAAAAAAAAAAAAAAP//AAD//////v//////AQABAAAAAQABAAIAAgABAAEAAQABAAAAAAAAAAAAAAABAAIAAgABAAEAAAAAAAAAAAAAAAAAAQABAAEAAQAAAAAA//////7//v/+//7//////////////////v/9//3//f/9//3//v////////8BAAEAAQAAAP//AAAAAAAAAQABAAEAAgABAAEAAAD///////////////8AAAEAAQABAAEAAQAAAP///v////////8AAAAAAAAAAAAAAAD///////8AAP//AAABAAAAAAABAAEAAAAAAAAAAAAAAAAAAAABAAEAAQAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAD/////AAAAAAAAAQABAAEAAQACAAIAAgABAAIAAQABAAEAAQABAAAAAQABAAAAAQABAAEAAQACAAIAAQACAAIAAQABAAEAAAAAAAAAAAD//wAA/////wAAAAABAAAAAAABAAAAAAAAAP////////7//v/9//7//f/+//7//v/+//3//v/+/////////wAAAAD////////+/////////wAAAAAAAAAAAAAAAAEAAAABAAEAAAAAAAAA//////////////7//////wAAAAABAAEAAAABAAEAAAAAAAEAAQABAAAAAAABAAEAAQABAAEAAQABAAEAAQABAAEAAQACAAIAAgABAAEAAQAAAAAAAQABAAEAAQABAAEAAAD//wAAAAAAAAAA/////wAA/////////v/+//7///////////////////8AAAAA/////////v///////v////7//v/+////AAAAAAAAAAAAAAEAAgABAAEAAQABAAEAAQAAAAAAAQABAAEAAgACAAEAAQABAAEAAQABAAEAAQABAAEAAQACAAEAAQABAAEAAgACAAMAAwADAAIAAwACAAIAAgABAAAAAAAAAAAAAAD///////////////////////////////////7//////////v/+//3//f/9//3//f/+//////////7//v/+/////////wEAAQAAAAAAAAAAAAAA//////////8AAAAAAQABAAAAAAAAAAAAAAAAAAAAAQABAAEAAQAAAP///////wAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAAAAAAAAAAA//8AAAEAAQABAAEAAQACAAIAAQABAAIAAgACAAEAAQAAAP//AAABAP///////wAA///+//7/////////AAD//wAA/////wAA//8AAAEAAQABAAIAAgACAAIAAgACAAIAAQABAAEAAAAAAP//////////AAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAD//wAAAAD//wAA//8AAP//AAAAAAAA//8AAAAA/////////////wAAAAAAAAAAAAAAAAEAAQAAAAAAAAABAAEAAQABAAEAAAABAAEAAAAAAAAA//////7//v//////AAAAAAAAAAD/////////////////////AAD//////////wAAAAAAAAAAAAABAAEAAgABAAEAAQABAAEAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAEAAQABAAEAAAD/////AAAAAP//AAD///////8AAAAA//////////8AAAAAAAABAAEAAQABAAAAAAD/////AAAAAAAAAQABAAAAAAAAAAAAAQABAAEAAAD/////////////AAAAAAAAAAD//////v///wAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAIAAgACAAIAAQABAAAAAAABAAIAAgACAAEAAQABAAEAAAABAAEAAQACAAIAAgACAAEAAQABAAAA//////////////7////////////+//7//v///////////////////////v/+//7///8AAAAAAAAAAAEAAQAAAAAAAAABAAEAAQABAAAAAAAAAP//AAD/////AAAAAAAAAAAAAAAAAAABAAEAAAAAAP////8AAAAAAQABAAEAAQABAAEAAAABAAEAAQABAAEAAAD//wAAAAAAAAAA//8AAP///v/+//7///8AAAAAAAABAAEAAAAAAP////////7//v/+/////v/+//7//v/+/////////wAAAQABAAEAAQAAAAAAAAAAAAAAAQABAAEAAQABAAEAAQACAAIAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAAAAAEAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA//8AAAAAAQABAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAAA//8AAAAAAAAAAAEAAQABAAIAAgABAAEAAAABAAAAAAAAAAAAAAAAAAAA//////////8AAP////8AAAEAAgACAAEAAQAAAAAA////////AAAAAAAAAQAAAAAAAAAAAAEAAQAAAAAAAAD/////AAD////////+//7//v/+//7//////wAAAQAAAAAAAAAAAP//AAD//////////wAAAAAAAAAA/////////////wAAAAABAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAQABAAAAAQABAAEAAQAAAAAAAAD/////////////AAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAAAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAP//AAAAAAEAAAAAAAAAAAD//wAAAAAAAAAAAQABAAAAAAABAAEAAAABAAEAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAEAAAAAAP//////////AAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAAD//wAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAEAAAD//////////wAA//8AAAAAAQABAAEAAAABAAAA//////////8AAAAAAAABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///////////////8AAAEAAQABAAEAAQAAAP///////////////wAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////wAAAAABAAAAAAAAAAAAAQABAAAAAAAAAAEAAAAAAAAAAAAAAAEAAAABAAEAAQABAAIAAgACAAIAAQABAAAAAAD/////////////AAAAAAAAAAAAAP//AAAAAAAAAAD///////8AAAAAAAD//wAAAAD//wAAAAAAAAEAAQABAAEAAQAAAAAAAQAAAAEAAAAAAAEAAQABAAAAAAAAAAAAAAABAAIAAgACAAEAAQAAAAAAAAD/////AAD//////////////////wAA//////////8AAAAAAAD////////+//7//v/+////////////AAAAAAAAAAAAAAAAAAD//wAA/////////////wAA/////wAA//8AAAAAAAABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAEAAAAAAAAA//8AAAAAAAAAAAEAAQABAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAP//AAAAAAAAAAABAAAAAQAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAEAAQABAAEAAAAAAAEAAAD/////AAAAAAAA//8AAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAA//////7//v/+//7//////wAAAAAAAP//AAAAAAAA/////wAAAAAAAAAAAAAAAAAA/////////////wAAAAABAAEAAQABAAAAAAAAAAAAAQABAAEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAQAAAAAAAAAAAAEAAQABAAIAAgACAAIAAgABAAEAAQAAAAAAAAAAAAAA/////////////wAAAAD//wAAAAD//wAA//8AAP////8AAAAA//////////8AAP//AAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAEAAQABAAEAAQAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////wEAAQABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAAAAAAAA//8AAP///////wAAAAABAAEAAAAAAAAAAAAAAAAA////////AAAAAP///////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAAA//8AAAEAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAAAAAAAAP//AAAAAAAAAAAAAAAAAAD//wAA//8AAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAAABAAAAAQAAAAAAAAAAAP//////////AAAAAAAAAAAAAP///////wAAAAAAAAAAAAAAAAAA/////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAAAAAAAAP///////wAAAAAAAAEAAQABAAEAAQAAAAAAAQABAAEAAQABAAEAAQAAAAEAAAAAAAEAAQABAAAAAQABAAEAAQABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAD///////////////8AAAAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAP//AAD/////AAAAAP//////////AQAAAAAAAQAAAAAA////////AAAAAAEAAAAAAAAAAAAAAP//AAD//wAAAAAAAAEAAQABAAAA////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAEAAAAAAAAAAAAAAAAAAQABAAEAAQABAAIAAgABAAEAAQABAAEAAQAAAAAAAQAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////v///wAAAAD//wAAAAAAAP//////////////////AAAAAP//AAD/////AAD//wAAAAAAAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAAQAAAAEAAQAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAD/////AAAAAP//AAAAAP////8AAP////8AAP//AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAQABAAIAAQAAAAEAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAABAAEAAAAAAAAA////////////////AAAAAAAAAAAAAAAAAQAAAAAAAAD//wAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAABAAEAAAAAAAEAAAAAAAAAAAABAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAP////////////8AAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAP//AAD//wAA/////wAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////////wAA/////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAEAAQABAAEAAAAAAAEAAAAAAAAAAQAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAAAAQABAAEAAQAAAAEAAAAAAAAA////////AAAAAAAAAAAAAAAAAAD//wAAAAAAAP//////////////////////////AAD/////AAD//wAAAAAAAP////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAAAAQABAAEAAQABAAAAAQABAAAAAQABAAAAAAABAAAAAAABAAEAAQACAAEAAQABAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAAAAAAAAAAAAQAAAAAAAAAAAAAA//8AAAAAAAAAAAAA/v///wAAAAAAAAAA//////////////////////////8AAP///////////////////////wAAAAAAAAAAAAAAAP//////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAQAAAAEAAQAAAAAAAAAAAAEAAQAAAAEAAQAAAAAAAAAAAAAAAAABAAEAAAABAAAAAQABAAAA//////////8AAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAA//////////8AAAAAAAABAAAAAAAAAAEAAQABAAEAAQABAAEAAQABAAEAAAAAAAEAAAABAAEAAAAAAAEAAAAAAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAABAAAAAAAAAAAAAAD/////AAAAAAAA////////////////////////////////AAD//////////////////wAA////////AAAAAP//AAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAAAAAABAAEAAAAAAAEAAQABAAEAAAAAAAAAAQABAAAAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAA//8AAP////8AAP////8AAAAAAAD//wAAAAAAAAEAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAD/////AAAAAAAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAD//wAAAAD//wAAAAAAAAEAAAAAAAAA//8AAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAD//wAAAAAAAAAAAAABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAAABAAEAAQABAAEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAEAAAD//wAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAP////////////////////8AAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAD//wAAAAAAAAAA/////wAAAAD//wAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQABAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP////8AAP////8AAP//AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAAAAP//AAAAAP////8AAAAA//8AAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAD///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAABAAEAAQABAAEAAQAAAAAAAAD//////////wAAAAAAAAAAAAAAAP//AAAAAP//AAD//wAAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAEAAQABAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAABAAAAAQAAAAAAAAABAAAAAQABAAEAAAAAAAEAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAP///////wAAAAAAAAAAAAD///////8AAP////8AAAAAAAAAAAAAAAAAAP//AAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAQAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAQAAAAAAAAAAAAAAAQAAAAAAAAAAAAAA//8AAAAA//8AAAAA////////AAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAQAAAAAAAAAAAP//AAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAA//8AAAAA/////wAA//8AAAAAAAAAAP//AAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAP////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAD//wAAAAAAAAAAAAAAAP//AAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
@@ -3528,132 +3683,47 @@ body.tactil {
     soltar(miraMovil);
   }
 
-  // src/base/estado.js
-  var EstadoPartida = class {
-    tiempo = 0;
-    puntos = 0;
-    recarga = 0;
-    sala = 0;
-    impactos = 0;
-    caidas = 0;
-    modo = "juego";
-    inicioConfeti = -10;
-    competitivo = false;
-    restante = 0;
-    baseSala = 0;
-    inicioResumen = 0;
-    aventura = {};
-    heroe = {
-      x: 245,
-      y: 499,
-      dir: 1,
-      d: 0,
-      escudo: 0
-    };
-    perfil = 0;
-    jugador = "";
-  };
-  var EstadoTerreno = class {
-    muebles = datos.muebles.map((rectangulo) => rectangulo.slice());
-    ventiladores = [];
-    mundo = null;
-    plano = null;
-    clima = null;
-    cocodrilos = [];
-    itinerario = [];
-    fondoFeria = null;
-    decorado = null;
-    fondoLago = void 0;
-    proximaAgua = 0;
-    sonabaAgua = false;
-  };
-  var EstadoRiesgos = class {
-    charco = null;
-    proximoCharco = Infinity;
-    jefe = null;
-    personas = 0;
-    pendientes = 0;
-    anuncio = 0;
-    rastro = null;
-    patin = null;
-    siguienteRastro = Infinity;
-    hipo = null;
-    proximoHipo = Infinity;
-    turno = 0;
-    ola = 0;
-    proximaPatrulla = void 0;
-    proximoTiro = void 0;
-    proximaPelea = void 0;
-  };
-  var EstadoEnlace = class {
-    codigo = "";
-    invitado = false;
-    peer = null;
-    canal = null;
-    ultimoEnvio = 0;
-    ultimoEstado = 0;
-    baseRecibida = null;
-    secuencia = 0;
-    movimientos = [];
-    andando = false;
-    mostrarRed = false;
-  };
-  var EstadoSonidoLocal = class {
-    mudo = false;
-    contexto = void 0;
-    bus = void 0;
-    ultimoPedo = -1;
-    ultimaVoz = -5;
-    fraseActiva = null;
-    limiteVoz = 0;
-    relojAudio = 0;
-    marcaAudio = 0;
-    ultimoReinicio = -Infinity;
-    avisoAudio = 0;
-    proximoIntento = 0;
-    variante = 0;
-    conMusica = true;
-    pista = null;
-    nota = 0;
-    proxima = 0;
-    pasoJefe = 0;
-    canalSirena = null;
-    siguienteSirena = 0;
-    objetivoSirena = null;
-  };
-  var EstadoControlesLocales = class {
-    direccionX = 0;
-    direccionY = -1;
-    respuesta = "";
-    errorReto = "";
-    asistencia = true;
-  };
-  var EstadoPremios = class {
-    explosiones = [];
-    secuenciaJefe = 0;
-    corazones = [];
-    estallidos = [];
-    ultimoPop = -1;
-    botines = [];
-    idComida = 0;
-    saldo = 0;
-    contado = 0;
-  };
-  var EstadoInterfazLocal = class {
-    anunciado = "";
-    servidorListo = false;
-    ultimoDestello = -10;
-  };
-
   // src/motor/eventos.ts
   var Eventos = class {
     receptores = /* @__PURE__ */ new Set();
-    suscribir(receptor) {
-      this.receptores.add(receptor);
-      return () => this.receptores.delete(receptor);
+    suscribir(receptor2) {
+      this.receptores.add(receptor2);
+      return () => this.receptores.delete(receptor2);
     }
     emitir(tipo, ...argumentos) {
-      for (const receptor of this.receptores) receptor[tipo]?.(...argumentos);
+      for (const receptor2 of this.receptores) receptor2[tipo]?.(...argumentos);
+    }
+  };
+
+  // config/entidades.json
+  var entidades_default = {
+    mascota: { persecucion: { velocidad: 153 }, mordida: { impactos: 2 } },
+    jefe: { persecucion: { velocidad: 182 } },
+    policia: { persecucion: { velocidad: 182 }, captura: "carcel" },
+    patinador: { persecucion: { velocidad: 236 }, captura: "carcel" },
+    perroPolicia: {
+      persecucion: { velocidad: 210, radioDeteccion: 300 },
+      natacion: 1.2,
+      captura: "carcel"
+    },
+    vecino: { disparo: true }
+  };
+
+  // src/motor/entidades.ts
+  function capacidades(p) {
+    if (p.componentes) return p.componentes;
+    if (p.patines) return entidades_default.patinador;
+    if (p.agente) return entidades_default.policia;
+    if (p.jefe) return entidades_default.jefe;
+    return p.tipo === 3 || p.tipo === 4 ? entidades_default.mascota : entidades_default.vecino;
+  }
+  var RegistroEntidades = class {
+    siguiente = 0;
+    identificar(actor) {
+      return actor.idEntidad ??= ++this.siguiente;
+    }
+    *con(actores, componente) {
+      for (const actor of actores) if (capacidades(actor)[componente]) yield actor;
     }
   };
 
@@ -3666,6 +3736,7 @@ body.tactil {
     enlace = new EstadoEnlace();
     controlesLocales = new EstadoControlesLocales();
     premios = new EstadoPremios();
+    entidades = new RegistroEntidades();
     nubes = [];
     vecinos = [];
     extras = [];
@@ -3689,6 +3760,36 @@ body.tactil {
         fiesta: () => false
       };
     }
+  };
+
+  // src/base/estado.js
+  var EstadoSonidoLocal = class {
+    mudo = false;
+    contexto = void 0;
+    bus = void 0;
+    ultimoPedo = -1;
+    ultimaVoz = -5;
+    fraseActiva = null;
+    limiteVoz = 0;
+    relojAudio = 0;
+    marcaAudio = 0;
+    ultimoReinicio = -Infinity;
+    avisoAudio = 0;
+    proximoIntento = 0;
+    variante = 0;
+    conMusica = true;
+    pista = null;
+    nota = 0;
+    proxima = 0;
+    pasoJefe = 0;
+    canalSirena = null;
+    siguienteSirena = 0;
+    objetivoSirena = null;
+  };
+  var EstadoInterfazLocal = class {
+    anunciado = "";
+    servidorListo = false;
+    ultimoDestello = -10;
   };
 
   // src/interfaz/sesion.js
@@ -3761,7 +3862,7 @@ body.tactil {
 
   // src/juego/botines.js
   var { menu, habilidades: comidas } = catalogoBase;
-  var poderDe = (sesion2, p) => p.poder && p.poder.fin > sesion2.partida.tiempo + 1e-8 ? p.poder.tipo : null;
+  var poderDe = (sesion2, p) => vigente(p.poder, sesion2.partida.tiempo)?.tipo ?? null;
   var recargaDe = (sesion2, p) => habilidad(sesion2, poderDe(sesion2, p))?.segundosRecarga ?? Recarga;
   function soltarComida(sesion2, p) {
     const { menu: menu2 } = sesion2.catalogo;
@@ -3832,11 +3933,7 @@ body.tactil {
         continue;
       }
       sesion2.premios.botines.splice(i, 1);
-      ganador.poder = {
-        tipo: c.tipo,
-        id: c.id,
-        fin: sesion2.partida.tiempo + datos.DuracionPoder
-      };
+      otorgarPoder(ganador, c.tipo, c.id, datos.DuracionPoder, sesion2.partida.tiempo);
       sesion2.eventos.emitir("comida");
     }
   }
@@ -5320,9 +5417,9 @@ body.tactil {
         );
       } else if (p.recuperando) {
         const donar = puedeDonar(partida.heroe, p);
-        const accion = "Toca para donar \u2665";
+        const accion2 = "Toca para donar \u2665";
         etiqueta(
-          (donar ? accion + "   " : "") + Math.ceil(p.d) + " s",
+          (donar ? accion2 + "   " : "") + Math.ceil(p.d) + " s",
           x,
           y,
           donar ? 300 : 80,
@@ -5437,6 +5534,9 @@ body.tactil {
     traje: Number(elemento("disfraz")?.value) || 0,
     curso: elemento("curso")?.value || "cuentas"
   });
+
+  // src/motor/repeticion.ts
+  var versionMotor = "3.0.0";
 
   // src/interfaz/ilustraciones.js
   var sprites = datos2.figuras.map((f) => f[0]);
@@ -5699,7 +5799,7 @@ body.tactil {
     window.addEventListener("resize", ajustar);
     elemento("casa").innerHTML = park() + '<div class="bHome"><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
       (k, i) => '<button class="road" id="' + (i === 3 ? "abrirManual" : k) + '" style="--c:' + colors[i] + '">' + art(k, 69) + "<span><b>" + labels[i] + "</b><small>" + descs[i] + "</small></span><i>\u203A</i></button>"
-    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 2.7.0</span></footer></div>';
+    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 ' + versionMotor + "</span></footer></div>";
     for (const id of ["solo", "multi"]) {
       elemento(id).onclick = () => {
         elemento("tipo").value = id;
@@ -6073,7 +6173,7 @@ body.tactil {
       c.proximoGiro += juego_default2.clima.segundosGiro;
       girarViento(sesion2);
     }
-    if (!c.tipo && c.reloj >= c.proximo) {
+    if (!c.tipo && c.reloj >= c.proximo && sesion2.terreno.mundo.riesgos.length) {
       if (sesion2.partida.aventura.evento == null || sesion2.partida.aventura.fin <= sesion2.partida.tiempo) {
         provocar(
           sesion2,
@@ -6117,7 +6217,68 @@ body.tactil {
     }
   }
 
-  // src/mundo/lago.js
+  // src/funcionalidades/cocodrilos/configuracion.json
+  var configuracion_default = { activo: true, espera: 3, velocidad: 235, alcance: 38, caida: 1.65 };
+
+  // src/funcionalidades/cocodrilos/comportamiento.ts
+  function nuevoCoco(sesion2, p) {
+    const lago2 = lagoActual(sesion2);
+    let sitio = { x: lago2.x, y: lago2.y };
+    for (let i = 0; i < 20; i++) {
+      const a = sesion2.azar() * Math.PI * 2;
+      const r = Math.sqrt(sesion2.azar()) * 0.9;
+      sitio = {
+        x: lago2.x + Math.cos(a) * lago2.rx * r,
+        y: lago2.y + Math.sin(a) * lago2.ry * r
+      };
+      if (distancia(p, sitio) > 170) {
+        break;
+      }
+    }
+    if (distancia(p, sitio) < 135) {
+      sitio = {
+        x: lago2.x + (p.x > lago2.x ? -225 : 225),
+        y: lago2.y
+      };
+    }
+    return {
+      ...sitio,
+      objetivo: p.numero,
+      angulo: 0,
+      inicio: sesion2.partida.tiempo
+    };
+  }
+  function actividadLago(sesion2, dt, config = configuracion_default) {
+    const jugadores = equipo(sesion2);
+    if (!config.activo) sesion2.terreno.cocodrilos.length = 0;
+    for (const p of jugadores) {
+      const nadando = enLago(sesion2, p) && !p.d && !p.reto;
+      p.nado = nadando ? (p.nado || 0) + dt : 0;
+      if (config.activo && p.nado >= config.espera - 1e-8 && !sesion2.terreno.cocodrilos.some((c) => c.objetivo === p.numero)) {
+        sesion2.terreno.cocodrilos.push(nuevoCoco(sesion2, p));
+      }
+    }
+    for (let i = sesion2.terreno.cocodrilos.length - 1; i >= 0; i--) {
+      const c = sesion2.terreno.cocodrilos[i];
+      const p = jugadores.find((q) => q.numero === c.objetivo);
+      if (!p?.nado) {
+        sesion2.terreno.cocodrilos.splice(i, 1);
+        continue;
+      }
+      c.angulo = Math.atan2(p.y - c.y, p.x - c.x);
+      const paso = Math.min(distancia(c, p), config.velocidad * dt);
+      c.x += paso * Math.cos(c.angulo);
+      c.y += paso * Math.sin(c.angulo);
+      if (distancia(c, p) <= config.alcance && !p.escudo) {
+        sesion2.terreno.cocodrilos.splice(i, 1);
+        p.mordisco = sesion2.partida.tiempo + 0.92;
+        p.nado = 0;
+        tumbarJugador(sesion2, p, config.caida);
+      }
+    }
+  }
+
+  // src/mundo/lago.ts
   var excursionistas = [
     [346, 305],
     [721, 194],
@@ -6138,61 +6299,13 @@ body.tactil {
     [353, 581],
     [110, 384]
   ].map(([x, y]) => [x - 30, y - 21, 60, 42]);
-  var velocidad = (sesion2, p) => Paso * (enLago(sesion2, p) ? 0.6 : 1) * (llueve(sesion2, p) ? 0.7 : 1);
-  function nuevoCoco(sesion2, p) {
-    let sitio;
-    for (let i = 0; i < 20; i++) {
-      const a = sesion2.azar() * Math.PI * 2;
-      const r = Math.sqrt(sesion2.azar()) * 0.9;
-      sitio = {
-        x: lago.x + Math.cos(a) * lago.rx * r,
-        y: lago.y + Math.sin(a) * lago.ry * r
-      };
-      if (distancia(p, sitio) > 170) {
-        break;
-      }
-    }
-    if (distancia(p, sitio) < 135) {
-      sitio = {
-        x: lago.x + (p.x > lago.x ? -225 : 225),
-        y: lago.y
-      };
-    }
-    return {
-      ...sitio,
-      objetivo: p.numero,
-      angulo: 0,
-      inicio: sesion2.partida.tiempo
-    };
-  }
-  function actividadLago(sesion2, dt) {
-    const jugadores = equipo(sesion2);
-    for (const p of jugadores) {
-      const nadando = enLago(sesion2, p) && !p.d && !p.reto;
-      p.nado = nadando ? (p.nado || 0) + dt : 0;
-      if (p.nado >= 3 - 1e-8 && !sesion2.terreno.cocodrilos.some((c) => c.objetivo === p.numero)) {
-        sesion2.terreno.cocodrilos.push(nuevoCoco(sesion2, p));
-      }
-    }
-    for (let i = sesion2.terreno.cocodrilos.length - 1; i >= 0; i--) {
-      const c = sesion2.terreno.cocodrilos[i];
-      const p = jugadores.find((q) => q.numero === c.objetivo);
-      if (!p?.nado) {
-        sesion2.terreno.cocodrilos.splice(i, 1);
-        continue;
-      }
-      c.angulo = Math.atan2(p.y - c.y, p.x - c.x);
-      const paso = Math.min(distancia(c, p), 235 * dt);
-      c.x += paso * Math.cos(c.angulo);
-      c.y += paso * Math.sin(c.angulo);
-      if (distancia(c, p) <= 38 && !p.escudo) {
-        sesion2.terreno.cocodrilos.splice(i, 1);
-        p.mordisco = sesion2.partida.tiempo + 0.92;
-        p.nado = 0;
-        tumbarJugador(sesion2, p, 1.65);
-      }
-    }
-  }
+  var velocidad = (sesion2, p) => velocidadModificada(
+    Paso,
+    enLago(sesion2, p),
+    llueve(sesion2, p),
+    p.modificadores,
+    sesion2.partida.tiempo
+  );
 
   // src/juego/peligros.js
   var radioPeste = 84;
@@ -6484,7 +6597,7 @@ body.tactil {
     }
   }
 
-  // src/juego/ordenes.js
+  // src/juego/ordenes.ts
   function moverInvitados(sesion2, dt) {
     for (const p of sesion2.extras) {
       if (p.wc || p.reto || p.recuperando || sesion2.partida.modo === "mini" && p.d) {
@@ -6503,7 +6616,7 @@ body.tactil {
         p.patin = null;
       }
       const m = p.patin || p.mov;
-      if (m && (p.patin || sesion2.partida.tiempo - p.orden < juego_default2.red.caducidadMovimientoMs / 1e3)) {
+      if (m && (p.patin || sesion2.partida.tiempo - (p.orden ?? -Infinity) < juego_default2.red.caducidadMovimientoMs / 1e3)) {
         avanzarMovimiento(sesion2, p, m, velocidad(sesion2, p) * dt);
       }
     }
@@ -6521,7 +6634,7 @@ body.tactil {
     const p = sesion2.partida.heroe;
     if (muestra !== void 0)
       ejecutarComando(sesion2, p, { tipo: "mover", x, y, distancia: Math.min(1500, muestra) });
-    if (p.mov && sesion2.partida.tiempo - p.orden < juego_default2.red.caducidadMovimientoMs / 1e3 && admiteComando(p, "mover", sesion2.partida.modo))
+    if (p.mov && sesion2.partida.tiempo - (p.orden ?? -Infinity) < juego_default2.red.caducidadMovimientoMs / 1e3 && admiteComando(p, "mover", sesion2.partida.modo))
       avanzarMovimiento(sesion2, p, p.mov, limite);
   }
   function orden(sesion2, jugador, mensaje, latenciaMs = 0) {
@@ -6628,6 +6741,7 @@ body.tactil {
       if (!transitable(sesion2, agente, agente.x, agente.y)) {
         posicion(sesion2, agente);
       }
+      sesion2.entidades.identificar(agente);
       sesion2.vecinos.push(agente);
       sesion2.riesgos.jefe = agente;
       sesion2.riesgos.proximaPatrulla = sesion2.partida.tiempo + 15;
@@ -6699,6 +6813,61 @@ body.tactil {
         p.alerta = 0.2;
         p.brillo = sesion2.partida.tiempo;
         sesion2.eventos.emitir("alerta", p);
+      }
+    }
+  }
+
+  // src/juego/resumen.js
+  function registrarImpacto(sesion2, n, blanco) {
+    const autor = equipo(sesion2).find((p) => p.numero === n.autor);
+    const f = autor?.ficha;
+    if (!f) {
+      return;
+    }
+    if (!n.legendario) {
+      autor.carga = Math.min(5, (autor.carga || 0) + 1);
+    }
+    if (!n.acerto) {
+      f.aciertos++;
+      n.acerto = true;
+    }
+    if (blanco.tipo < 3) {
+      f.gente++;
+    }
+    if (blanco.tipo === 3) {
+      f.gatos++;
+    }
+    if (blanco.tipo === 4) {
+      f.perros++;
+    }
+    avanceMision(sesion2, autor, n);
+  }
+  var duracionConteo = 1.85;
+  var esperaResumen = 5;
+  function relojResumen(sesion2) {
+    const edad = sesion2.partida.modo === "resumen" ? Math.max(0, sesion2.partida.tiempo - sesion2.partida.inicioResumen) : duracionConteo;
+    const faltan = Math.max(0, duracionConteo + esperaResumen - edad - 1e-8);
+    return {
+      edad,
+      contando: edad + 1e-8 < duracionConteo,
+      segundos: Math.ceil(faltan),
+      faltan
+    };
+  }
+  function puedeAvanzar(sesion2) {
+    return sesion2.partida.modo === "resumen" && !sesion2.enlace.invitado && relojResumen(sesion2).segundos === 0;
+  }
+  function cerrarSala(sesion2, fin) {
+    if (!iniciarCierre(sesion2, fin)) return;
+    for (const p of equipo(sesion2)) {
+      const f = p.ficha;
+      avanceMision(sesion2, p);
+      f.bono = bonificacion(f) + (p.hecha ? 30 : 0);
+      p.tantos += f.bono;
+      if (fin === "resumen") {
+        sumar(sesion2, f.bono);
+      } else {
+        sesion2.partida.puntos += f.bono;
       }
     }
   }
@@ -6798,14 +6967,13 @@ body.tactil {
   }
 
   // src/juego/salas.js
-  var meta = (sesion2) => nivelActual(sesion2).meta * (sesion2.enlace.codigo && !sesion2.partida.competitivo ? juego_default2.balance.factorCooperativo : 1);
-  var enSalida = (p) => !p.d && !p.reto && p.x >= 1360 && Math.abs(p.y - 722) <= 82;
+  var meta = (sesion2) => modalidad(sesion2).meta(sesion2);
   var tiempo = (sesion2) => Math.floor(Math.ceil(sesion2.partida.restante) / 60) + ":" + String(Math.ceil(sesion2.partida.restante) % 60).padStart(2, "0");
   function anotar(sesion2, p, duelo) {
     if (!p) {
       return;
     }
-    const valor = Premio * (duelo ? juego_default2.puntuacion.factorDuelo : 1);
+    const valor = modalidad(sesion2).puntos(duelo);
     p.tantos += valor;
     p.ficha.puntos += valor;
     sumar(sesion2, valor);
@@ -6831,6 +6999,7 @@ body.tactil {
       p.abducido = 0;
       p.hielo = 0;
       p.esperaJabon = 0;
+      delete p.modificadores;
       p.nado = 0;
       p.mordisco = 0;
       if (avanzarSala && p.poder && p.poder.fin > sesion2.partida.inicioResumen) {
@@ -6902,13 +7071,14 @@ body.tactil {
       sesion2.vecinos[6].tipo = 4;
     }
     prepararEquipo(sesion2);
+    for (const actor of [...sesion2.vecinos, ...equipo(sesion2)]) sesion2.entidades.identificar(actor);
     nuevaAventura(sesion2);
     for (const resto of pendientesVida) {
       crearCorazon(sesion2, resto);
     }
   }
   function premiar(sesion2, p, autor) {
-    if (sesion2.partida.competitivo) {
+    if (modalidad(sesion2).duelo) {
       if (hayPeligro(sesion2, "refuerzos") && p.tipo < 3 && ++sesion2.riesgos.personas % 2 === 0) {
         sesion2.riesgos.pendientes++;
       }
@@ -7328,6 +7498,55 @@ body.tactil {
       767,
       26,
       tinta
+    );
+  }
+
+  // src/funcionalidades/cocodrilos/vista.js
+  function dibujarCocodrilos() {
+    for (const c of terreno.cocodrilos) {
+      g.save();
+      g.translate(c.x, c.y);
+      g.rotate(c.angulo);
+      const k = reducido?.matches ? 0 : Math.sin(partida.tiempo * 13);
+      oval(-14, 0, 49, 19, "#b2f5f799");
+      for (let i = 4; i > 0; i--) {
+        circulo(-17 - i * 8, k * i * 2, 14 - i * 2, "#3f9050", 2);
+      }
+      oval(-9, 0, 25, 16, "#589f40", 3);
+      for (const x of [-23, -12, -1]) {
+        circulo(x, 0, 5, "#c8ec63", 1);
+      }
+      oval(22, 0, 21, 13, "#275134", 2);
+      for (const i of [-1, 1]) {
+        for (let j = 0; j < 4; j++) {
+          circulo(14 + j * 7, i * 11, 3, "white");
+        }
+      }
+      oval(22, 0, 20, 9 + k * 1.6, "#91ce49", 2);
+      for (const i of [-1, 1]) {
+        circulo(8, i * 9, 8, "#ffffcd", 2);
+        circulo(11, i * 9, 3, tinta);
+        circulo(35, i * 4, 2, tinta);
+      }
+      g.restore();
+    }
+    for (const p of equipo(sesion)) {
+      if (p.mordisco > partida.tiempo) {
+        etiqueta("\xA1\xD1AM!", p.x, p.y - 62, 94, "#ffdd6f");
+      }
+    }
+  }
+  function avisoLago() {
+    if (!configuracion_default.activo || !enLago(sesion, partida.heroe) || partida.heroe.d) {
+      return;
+    }
+    const n = Math.max(0, Math.ceil(configuracion_default.espera - (partida.heroe.nado || 0)));
+    etiqueta(
+      n ? "Cocodrilo en " + n + " s" : "\xA1A la orilla!",
+      780,
+      177,
+      222,
+      n ? "#ffe473" : "#ff95a1"
     );
   }
 
@@ -7863,53 +8082,6 @@ body.tactil {
       circulo(i * 29, Math.sin(partida.tiempo * 9) * 3, 4, "#e8ffff");
     }
   }
-  function dibujarCocodrilos() {
-    for (const c of terreno.cocodrilos) {
-      g.save();
-      g.translate(c.x, c.y);
-      g.rotate(c.angulo);
-      const k = reducido?.matches ? 0 : Math.sin(partida.tiempo * 13);
-      oval(-14, 0, 49, 19, "#b2f5f799");
-      for (let i = 4; i > 0; i--) {
-        circulo(-17 - i * 8, k * i * 2, 14 - i * 2, "#3f9050", 2);
-      }
-      oval(-9, 0, 25, 16, "#589f40", 3);
-      for (const x of [-23, -12, -1]) {
-        circulo(x, 0, 5, "#c8ec63", 1);
-      }
-      oval(22, 0, 21, 13, "#275134", 2);
-      for (const i of [-1, 1]) {
-        for (let j = 0; j < 4; j++) {
-          circulo(14 + j * 7, i * 11, 3, "white");
-        }
-      }
-      oval(22, 0, 20, 9 + k * 1.6, "#91ce49", 2);
-      for (const i of [-1, 1]) {
-        circulo(8, i * 9, 8, "#ffffcd", 2);
-        circulo(11, i * 9, 3, tinta);
-        circulo(35, i * 4, 2, tinta);
-      }
-      g.restore();
-    }
-    for (const p of equipo(sesion)) {
-      if (p.mordisco > partida.tiempo) {
-        etiqueta("\xA1\xD1AM!", p.x, p.y - 62, 94, "#ffdd6f");
-      }
-    }
-  }
-  function avisoLago() {
-    if (!enLago(sesion, partida.heroe) || partida.heroe.d) {
-      return;
-    }
-    const n = Math.max(0, Math.ceil(3 - (partida.heroe.nado || 0)));
-    etiqueta(
-      n ? "Cocodrilo en " + n + " s" : "\xA1A la orilla!",
-      780,
-      177,
-      222,
-      n ? "#ffe473" : "#ff95a1"
-    );
-  }
 
   // src/vista/marcador.js
   function cabeceraEscritorio(abierta) {
@@ -7981,7 +8153,7 @@ body.tactil {
       texto("PUNTOS", 822, 68, 15, "#ffdf78");
     }
     if (!tactil) {
-      for (const [x, tecla, accion] of [
+      for (const [x, tecla, accion2] of [
         [114, "WASD / \u2191\u2193\u2190\u2192", "Mover"],
         [335, "RAT\xD3N + F", "Apuntar / avanzar"],
         [558, "CLIC / ESPACIO", "Lanzar"],
@@ -7990,7 +8162,7 @@ body.tactil {
         [993, "R", "Reiniciar audio"]
       ]) {
         texto(tecla, x, 943, 21, "#ffda43");
-        texto(accion, x, 975, x === 993 ? 15 : 18);
+        texto(accion2, x, 975, x === 993 ? 15 : 18);
       }
     }
   }
@@ -8205,6 +8377,72 @@ body.tactil {
     texto("Se uni\xF3 " + p.nombre, 820, 167, 28, "#fff4a7");
   }
 
+  // src/red/sucesos.ts
+  var versionSucesos = 1;
+  function observar(s, entregar) {
+    let id = 0;
+    const enviar2 = (hecho) => entregar({ ...hecho, id: ++id, sala: s.partida.sala, tiempo: s.partida.tiempo });
+    return s.eventos.suscribir({
+      alerta: (p) => enviar2({ tipo: "alerta", actor: p.idEntidad }),
+      reaccion: (p, indice) => enviar2({ tipo: "reaccion", actor: p.idEntidad, indice }),
+      grunido: (p) => enviar2({ tipo: "grunido", actor: p.idEntidad }),
+      pelea: (sonido2) => enviar2({ tipo: "pelea", sonido: sonido2 }),
+      jefeDerrotado: (explosion) => enviar2({ tipo: "jefeDerrotado", explosion }),
+      comida: () => enviar2({ tipo: "comida" }),
+      rescate: () => enviar2({ tipo: "rescate" }),
+      celebracion: () => enviar2({ tipo: "celebracion" }),
+      acierto: () => enviar2({ tipo: "acierto" }),
+      recogerCorazon: () => enviar2({ tipo: "recogerCorazon" }),
+      avisoPeste: () => enviar2({ tipo: "avisoPeste" }),
+      eructo: () => enviar2({ tipo: "eructo" }),
+      avisoEructo: () => enviar2({ tipo: "avisoEructo" }),
+      resbalon: () => enviar2({ tipo: "resbalon" }),
+      captura: () => enviar2({ tipo: "captura" }),
+      estrella: () => enviar2({ tipo: "estrella" })
+    });
+  }
+  var ReceptorSucesos = class {
+    ultimo = 0;
+    recibir(s, lote) {
+      if (!Array.isArray(lote)) return;
+      for (const e of lote.slice(-32)) {
+        if (!e || !Number.isSafeInteger(e.id) || e.id <= this.ultimo) continue;
+        this.ultimo = e.id;
+        if (e.sala !== s.partida.sala || Math.abs(s.partida.tiempo - e.tiempo) > 1) continue;
+        switch (e.tipo) {
+          case "reaccion":
+          case "grunido":
+          case "alerta": {
+            const p = s.vecinos.find((v) => v.idEntidad === e.actor);
+            if (!p) break;
+            if (e.tipo === "reaccion") s.eventos.emitir(e.tipo, p, e.indice ?? 0);
+            else s.eventos.emitir(e.tipo, p);
+            break;
+          }
+          case "pelea":
+            s.eventos.emitir("pelea", e.sonido);
+            break;
+          case "jefeDerrotado":
+            if (e.explosion) s.eventos.emitir("jefeDerrotado", e.explosion);
+            break;
+          case "comida":
+          case "rescate":
+          case "celebracion":
+          case "acierto":
+          case "recogerCorazon":
+          case "avisoPeste":
+          case "eructo":
+          case "avisoEructo":
+          case "resbalon":
+          case "captura":
+          case "estrella":
+            s.eventos.emitir(e.tipo);
+            break;
+        }
+      }
+    }
+  };
+
   // src/red/mensajes.js
   var omitir = /* @__PURE__ */ new Set([
     "padre",
@@ -8345,11 +8583,18 @@ body.tactil {
   var SalaRed = class {
     enlaces = /* @__PURE__ */ new Map();
     canales = /* @__PURE__ */ new Set();
+    colas = /* @__PURE__ */ new Map();
     bases = /* @__PURE__ */ new WeakMap();
     ultimoEnvio = -Infinity;
     constructor(sesion2, avisarEntrada2 = () => {
     }, ahora = () => performance.now()) {
       this.sesion = sesion2;
+      observar(sesion2, (e) => {
+        for (const cola of this.colas.values()) {
+          if (cola.length >= 32) cola.shift();
+          cola.push(e);
+        }
+      });
       this.avisarEntrada = avisarEntrada2;
       this.ahora = ahora;
     }
@@ -8376,6 +8621,7 @@ body.tactil {
         return;
       }
       this.enlaces.set(canal, p);
+      if (o.versionSucesos === versionSucesos) this.colas.set(canal, []);
       this.avisarEntrada(p);
       for (const otro of this.enlaces.keys()) {
         if (otro.abierto) transmitir(otro, { entrada: { nombre: p.nombre, perfil: p.perfil } });
@@ -8392,20 +8638,22 @@ body.tactil {
           Math.min(juego_default2.red.caducidadMovimientoMs, (tiempo2 - (p.orden ?? tiempo2)) * 1e3)
         ) / 1e3;
         const mensaje = { ...paquete(this.bases.get(canal), estado), numero: p.numero, aplicado };
-        if (transmitir(canal, mensaje)) this.bases.set(canal, estado);
+        const cola = this.colas.get(canal);
+        if (cola) Object.assign(mensaje, { versionSucesos, sucesos: cola.slice() });
+        if (transmitir(canal, mensaje)) {
+          this.bases.set(canal, estado);
+          if (cola) cola.length = 0;
+        }
       }
     }
     quitar(canal) {
+      this.colas.delete(canal);
       this.canales.delete(canal);
       this.bases.delete(canal);
       const p = this.enlaces.get(canal);
       if (!p) return;
       this.enlaces.delete(canal);
-      const { extras: extras2, nubes: nubes2 } = this.sesion;
-      for (const q of equipo(this.sesion)) if (q.causante === p.numero) q.causante = null;
-      const indice = extras2.indexOf(p);
-      if (indice >= 0) extras2.splice(indice, 1);
-      for (let i = nubes2.length - 1; i >= 0; i--) if (nubes2[i].autor === p.numero) nubes2.splice(i, 1);
+      retirar(this.sesion, p);
     }
     cerrar() {
       for (const canal of this.canales) canal.cerrar();
@@ -9233,10 +9481,10 @@ body.tactil {
   // src/red/transporte.ts
   var Senal = class {
     oyentes = /* @__PURE__ */ new Set();
-    escuchar = (accion) => {
-      this.oyentes.add(accion);
+    escuchar = (accion2) => {
+      this.oyentes.add(accion2);
       return () => {
-        this.oyentes.delete(accion);
+        this.oyentes.delete(accion2);
       };
     };
     emitir(valor) {
@@ -9413,6 +9661,7 @@ body.tactil {
   }
 
   // src/red/invitado.js
+  var receptor = new ReceptorSucesos();
   function predecir(movimiento, dt) {
     let pasos = Math.min(movimiento.resto, velocidad(sesion, partida.heroe) * dt);
     while (pasos > 0) {
@@ -9439,10 +9688,24 @@ body.tactil {
     const instantanea = leerInstantanea(sesion, mensaje);
     if (!instantanea) return;
     const { estado, jugadorLocal } = instantanea;
-    reproducirCambios(estado, jugadorLocal);
+    const moderno = mensaje.versionSucesos === versionSucesos;
+    if (!enlace.ultimoEstado) receptor.ultimo = 0;
+    if (!moderno) reproducirCambios(estado, jugadorLocal);
+    else {
+      if (estado.modo === "mini" && jugadorLocal.quemado > estado.t && partida.heroe.quemado !== jugadorLocal.quemado)
+        sonido(false);
+      for (const p of estado.vecinos) {
+        const previo = vecinos.find((q) => q.idEntidad === p.idEntidad);
+        if (previo?.hasta > estado.t) {
+          p.frase = previo.frase;
+          p.hasta = previo.hasta;
+        }
+      }
+    }
     prepararInterpolacion(estado, jugadorLocal);
     const reinicio = prepararTransicion(estado, jugadorLocal);
     aplicarInstantanea(sesion, estado, jugadorLocal);
+    if (moderno) receptor.recibir(sesion, mensaje.sucesos);
     if (!reinicio) {
       reconciliar(jugadorLocal.seq || 0, mensaje.aplicado || 0);
     }
@@ -9516,7 +9779,13 @@ body.tactil {
           );
         }
       }
-      estado.vecinos.forEach((p, i) => interpolar(p, vecinos[i], ms));
+      estado.vecinos.forEach(
+        (p, i) => interpolar(
+          p,
+          p.idEntidad ? vecinos.find((q) => q.idEntidad === p.idEntidad) : vecinos[i],
+          ms
+        )
+      );
     }
   }
   function prepararTransicion(estado, jugadorLocal) {
@@ -9656,6 +9925,7 @@ body.tactil {
         if (enlace.canal !== canal || enlace.peer !== actual) return;
         enviar({
           perfil: partida.perfil,
+          versionSucesos,
           nombre: partida.jugador,
           ...preferencias()
         });
@@ -9836,7 +10106,7 @@ body.tactil {
     g.setTransform(escala, 0, 0, escala, 0, 0);
   }
 
-  // src/juego/comportamientos.js
+  // src/juego/comportamientos.ts
   function avanzarAtaque(sesion2, actor, dt) {
     if (!actor.objetivo) return false;
     actor.aviso -= dt;
@@ -9846,7 +10116,7 @@ body.tactil {
     return true;
   }
   function velocidadPersecucion(actor) {
-    return actor.patines ? 236 : actor.jefe ? 182 : 153;
+    return capacidades(actor).persecucion?.velocidad ?? 153;
   }
   function seguirRuta(sesion2, perseguidor, blanco, dt, velocidad2) {
     perseguidor.recalcular -= dt;
@@ -9872,11 +10142,12 @@ body.tactil {
   function reaccionarAlImpacto(vecino) {
     vecino.objetivo = null;
     vecino.enojo = vecino.tipo < 2;
-    if (vecino.tipo === 3 || vecino.tipo === 4) {
+    const mordida = capacidades(vecino).mordida;
+    if (mordida) {
       vecino.mordida = 0;
       if (vecino.caza) {
         calmar(vecino);
-      } else if (++vecino.toques >= 2) {
+      } else if (++vecino.toques >= mordida.impactos) {
         vecino.caza = true;
         vecino.alerta = 1.2;
       }
@@ -9971,6 +10242,7 @@ body.tactil {
       if (!transitable(sesion2, p, p.x, p.y)) {
         posicion(sesion2, p);
       }
+      sesion2.entidades.identificar(p);
       sesion2.vecinos.push(p);
       sesion2.riesgos.jefe = p;
     }
@@ -10025,6 +10297,7 @@ body.tactil {
       alerta: 0.55,
       brillo: sesion2.partida.tiempo
     };
+    sesion2.entidades.identificar(sesion2.riesgos.jefe);
     sesion2.vecinos.push(sesion2.riesgos.jefe);
   }
   function huir(sesion2, p = sesion2.riesgos.jefe, autor) {
@@ -10056,11 +10329,12 @@ body.tactil {
       perseguidor.alerta = Math.max(0, perseguidor.alerta - dt);
       return;
     }
-    if (blanco.d || blanco.escudo || blanco.reto || enLago(sesion2, blanco)) {
+    const rasgos = capacidades(perseguidor);
+    if (blanco.d || blanco.escudo || blanco.reto || !rasgos.natacion && enLago(sesion2, blanco)) {
       return;
     }
     if (distancia(perseguidor, blanco) <= separacion + 2) {
-      if (perseguidor.agente) {
+      if (rasgos.captura === "carcel") {
         encerrar(sesion2, blanco);
         huir(sesion2, perseguidor);
         return;
@@ -10075,7 +10349,13 @@ body.tactil {
       tumbarJugador(sesion2, blanco);
       return;
     }
-    seguirRuta(sesion2, perseguidor, blanco, dt, velocidadPersecucion(perseguidor));
+    seguirRuta(
+      sesion2,
+      perseguidor,
+      blanco,
+      dt,
+      velocidadPersecucion(perseguidor) * (rasgos.natacion && enLago(sesion2, perseguidor) ? rasgos.natacion : 1)
+    );
   }
   function abuela(sesion2, p, dt, blanco = sesion2.partida.heroe) {
     if (sesion2.partida.tiempo >= p.proxima) {
@@ -10099,7 +10379,69 @@ body.tactil {
     perseguir(sesion2, p, dt, blanco);
   }
 
-  // src/juego/simulacion.js
+  // src/motor/arbol.ts
+  function selector(...hijos) {
+    return (contexto) => hijos.some((hijo) => hijo(contexto));
+  }
+  function secuencia(...hijos) {
+    return (contexto) => hijos.every((hijo) => hijo(contexto));
+  }
+  function accion(hacer) {
+    return (contexto) => {
+      hacer(contexto);
+      return true;
+    };
+  }
+
+  // src/juego/conductas.ts
+  var enJuego = ({ s }) => s.partida.modo === "juego";
+  var ocupado = ({ s, v }) => !v.d && (v.pelea > s.partida.tiempo || !!v.mira);
+  var hostil = ({ v }) => !!(v.jefe || v.caza || v.enojo);
+  function atacar({ s, v, dt }) {
+    const blanco = v.agente ? objetivoPolicia(s, v) : masCercano(s, v);
+    if (!blanco) return true;
+    const radio = v.componentes?.persecucion?.radioDeteccion;
+    if (radio && distancia(v, blanco) > radio) return true;
+    if (v.jefe) {
+      if (v.entrada > 0) v.entrada = Math.max(0, v.entrada - dt);
+      else rival(s, v, dt, blanco);
+      return true;
+    }
+    if (v.d) return false;
+    if (v.caza) {
+      perseguir(s, v, dt, blanco);
+      return v.caza || s.partida.modo === "reintento" || s.partida.modo === "derrota";
+    }
+    if (v.enojo && !s.vecinos.some((q) => q.objetivo) && !s.nubes.some((n) => n.rival))
+      apuntar(s, v, blanco);
+    return false;
+  }
+  function dormir({ s, v, dt }) {
+    v.d = Math.max(0, v.d - dt);
+    if (!v.d && (v.enojo || v.caza)) {
+      v.brillo = s.partida.tiempo;
+      s.eventos.emitir("alerta", v);
+    }
+  }
+  function quieto({ s, v }) {
+    const { hipo, charco } = s.riesgos;
+    return v.caza || hipo?.p === v || charco?.p === v && charco.edad < 0.42;
+  }
+  var decidir = selector(
+    secuencia(enJuego, ocupado),
+    secuencia(enJuego, hostil, atacar),
+    secuencia(({ v }) => v.d > 0, accion(dormir)),
+    quieto,
+    secuencia(
+      ({ v }) => !!v.objetivo,
+      accion(({ s, v, dt }) => {
+        if (avanzarAtaque(s, v, dt)) s.eventos.emitir("pum");
+      })
+    ),
+    accion(({ s, v, dt }) => caminar(s, v, dt))
+  );
+
+  // src/juego/simulacion.ts
   function avanzar(sesion2, segundos) {
     sesion2.partida.tiempo += segundos;
     if (sesion2.partida.modo === "mini") {
@@ -10135,22 +10477,11 @@ body.tactil {
         revisarReto(sesion2, p);
       }
     }
-    if (sesion2.partida.competitivo && equipo(sesion2).length < 2) {
-      return;
-    }
-    if (sesion2.partida.competitivo && sesion2.partida.modo === "juego") {
-      sesion2.partida.restante = Math.max(0, sesion2.partida.restante - segundos);
-      if (sesion2.partida.restante < 1e-8) {
-        sesion2.partida.restante = 0;
-        completar(sesion2);
-        if (sesion2.partida.modo === "victoria") {
-          return;
-        }
-      }
-    }
-    if (!sesion2.partida.competitivo && sesion2.partida.modo === "juego" && sesion2.partida.impactos >= meta(sesion2)) {
+    const reglas = modalidad(sesion2);
+    if (reglas.duelo && equipo(sesion2).length < 2) return;
+    if (sesion2.partida.modo === "juego" && reglas.terminar(sesion2, segundos)) {
       completar(sesion2);
-      return;
+      if (!reglas.duelo || modoActual(sesion2) === "victoria") return;
     }
     if (sesion2.partida.heroe.reto && equipo(sesion2).length === 1) {
       return;
@@ -10166,7 +10497,7 @@ body.tactil {
     if (["derrota", "reintento", "resumen"].includes(sesion2.partida.modo)) {
       return;
     }
-    if (sesion2.partida.competitivo && sesion2.partida.modo === "puerta") {
+    if (modalidad(sesion2).duelo && sesion2.partida.modo === "puerta") {
       return;
     }
     if (hayPeligro(sesion2, "patines") && sesion2.partida.modo === "juego") {
@@ -10175,7 +10506,7 @@ body.tactil {
     doble(sesion2, segundos);
     entrada(sesion2, segundos);
     actualizarVecinos(sesion2, segundos);
-    if (sesion2.partida.modo === "derrota") {
+    if (modoActual(sesion2) === "derrota") {
       return;
     }
     actualizarProyectiles(sesion2, segundos);
@@ -10185,6 +10516,9 @@ body.tactil {
     huellas(sesion2);
     peste(sesion2, segundos);
     eructosTaller(sesion2);
+  }
+  function modoActual(s) {
+    return s.partida.modo;
   }
   function actualizarJugadores(sesion2, dt) {
     const antesComida = sesion2.premios.botines.length ? equipo(sesion2).filter((p) => !p.d && !p.reto).map((p) => [
@@ -10210,16 +10544,8 @@ body.tactil {
     for (const p of equipo(sesion2)) {
       agenteHumano(sesion2, p);
     }
-    if (sesion2.partida.competitivo && sesion2.partida.modo === "puerta") {
-      if (equipo(sesion2).every(enSalida)) {
-        cerrarSala(sesion2, "resumen");
-      }
-      return;
-    }
-    if (sesion2.partida.modo === "puerta" && !equipo(sesion2).some((p) => p.recuperando) && equipo(sesion2).some((p) => !p.d && !p.reto && p.x >= 1498 && Math.abs(p.y - 722) < 58)) {
+    if (sesion2.partida.modo === "puerta" && modalidad(sesion2).salida(equipo(sesion2), sesion2.terreno.mundo?.salida))
       cerrarSala(sesion2, "resumen");
-      return;
-    }
   }
   function moverJugadorLocal(sesion2, dt) {
     if (sesion2.partida.heroe.d && !sesion2.partida.heroe.recuperando) {
@@ -10251,54 +10577,8 @@ body.tactil {
   }
   function actualizarVecinos(sesion2, dt) {
     for (const vecino of [...sesion2.vecinos]) {
-      if (!vecino.d && sesion2.partida.modo === "juego" && (vecino.pelea > sesion2.partida.tiempo || vecino.mira)) {
-        continue;
-      }
-      if (sesion2.partida.modo === "juego" && (vecino.jefe || vecino.caza || vecino.enojo)) {
-        const objetivo = vecino.agente ? objetivoPolicia(sesion2, vecino) : masCercano(sesion2, vecino);
-        if (!objetivo) {
-          continue;
-        }
-        if (vecino.jefe) {
-          if (vecino.entrada > 0) {
-            vecino.entrada = Math.max(0, vecino.entrada - dt);
-          } else {
-            rival(sesion2, vecino, dt, objetivo);
-          }
-        } else if (!vecino.d && vecino.caza) {
-          perseguir(sesion2, vecino, dt, objetivo);
-        } else if (!vecino.d && vecino.enojo && !sesion2.vecinos.some((q) => q.objetivo) && !sesion2.nubes.some((n) => n.rival)) {
-          apuntar(sesion2, vecino, objetivo);
-        }
-        if (sesion2.partida.modo === "derrota") {
-          return;
-        }
-        if (vecino.jefe || !vecino.d && vecino.caza || sesion2.partida.modo === "reintento") {
-          continue;
-        }
-      }
-      if (vecino.d > 0) {
-        vecino.d = Math.max(0, vecino.d - dt);
-        if (!vecino.d && (vecino.enojo || vecino.caza)) {
-          vecino.brillo = sesion2.partida.tiempo;
-          sesion2.eventos.emitir("alerta", vecino);
-        }
-        continue;
-      }
-      if (sesion2.riesgos.hipo?.p === vecino) {
-        continue;
-      }
-      if (sesion2.riesgos.charco?.p === vecino && sesion2.riesgos.charco.edad < 0.42) {
-        continue;
-      }
-      if (vecino.caza) {
-        continue;
-      }
-      if (vecino.objetivo) {
-        if (avanzarAtaque(sesion2, vecino, dt)) sesion2.eventos.emitir("pum");
-      } else {
-        caminar(sesion2, vecino, dt);
-      }
+      decidir({ s: sesion2, v: vecino, dt });
+      if (sesion2.partida.modo === "derrota") return;
     }
   }
   function actualizarProyectiles(sesion2, dt) {
@@ -10353,7 +10633,7 @@ body.tactil {
         const lugar = registro ? registro.cuerpos.get(q) : q;
         return puedeAlcanzar(sesion2, nube, q, lugar, radio);
       };
-      if (sesion2.partida.competitivo) {
+      if (modalidad(sesion2).duelo) {
         blanco = equipo(sesion2).find(
           (q) => q.numero !== nube.autor && !q.d && !q.reto && !q.escudo && toca(q, 28)
         );
@@ -10383,7 +10663,7 @@ body.tactil {
     consumirNube(sesion2, nube, indiceNube, blanco);
   }
   function impactarVecino(sesion2, nube, indiceNube, vecino) {
-    if (vecino.aerosol > sesion2.partida.tiempo) {
+    if ((vecino.aerosol ?? 0) > sesion2.partida.tiempo) {
       consumirNube(sesion2, nube, indiceNube, vecino);
       return;
     }
@@ -10847,8 +11127,8 @@ body.tactil {
       }
       const acento = e.rosa ? "#ff559b" : e.agente ? "#6feaff" : "#ff8b38";
       const colores = [acento, "#fff07b", "#72ffe1", "#ff84cb", "#fff6cf"];
-      const quieto = reducido?.matches;
-      const radio = quieto ? 60 : 18 + 72 * (1 - (1 - Math.min(1, edad / 0.29)) ** 3);
+      const quieto2 = reducido?.matches;
+      const radio = quieto2 ? 60 : 18 + 72 * (1 - (1 - Math.min(1, edad / 0.29)) ** 3);
       g.save();
       g.translate(e.x, e.y);
       if (edad < 0.5) {
@@ -10871,7 +11151,7 @@ body.tactil {
         g.fillStyle = acento;
         g.fill();
       }
-      if (!quieto) {
+      if (!quieto2) {
         g.globalAlpha = Math.min(1, (1 - k) * 2);
         for (let i = 0; i < 28; i++) {
           const a = i * 2.4 + e.id;
@@ -10891,11 +11171,11 @@ body.tactil {
       g.restore();
       g.save();
       g.globalAlpha = Math.min(1, (1 - k) * 4);
-      g.translate(Math.max(122, Math.min(1438, e.x)), Math.max(159, e.y - (quieto ? 0 : 70 * k)));
-      if (!quieto) {
+      g.translate(Math.max(122, Math.min(1438, e.x)), Math.max(159, e.y - (quieto2 ? 0 : 70 * k)));
+      if (!quieto2) {
         g.rotate(-0.12);
       }
-      const tam = quieto ? 41 : 42 + 14 * Math.sin(Math.PI * Math.min(1, edad / 0.3));
+      const tam = quieto2 ? 41 : 42 + 14 * Math.sin(Math.PI * Math.min(1, edad / 0.3));
       texto("\xA1PUM!", 0, 4, tam, acento, 10);
       texto("\xA1PUM!", 0, 0, tam, "#fff39a", 5);
       g.restore();
@@ -10976,7 +11256,7 @@ body.tactil {
       }
     }
     actualizar() {
-      const { modo, heroe, competitivo } = partida;
+      const { modo, heroe, competitivo: competitivo2 } = partida;
       const enSala = modo === "juego" || modo === "puerta";
       if (this.#modo !== modo) {
         this.#modo = modo;
@@ -10994,13 +11274,13 @@ body.tactil {
       if (heroe.reto) {
         this.#cerrarPaneles();
       }
-      const marcador2 = competitivo ? heroe.tantos : partida.puntos;
+      const marcador2 = competitivo2 ? heroe.tantos : partida.puntos;
       textoSiCambia(this.#nivel, "Sala " + (partida.sala + 1));
       textoSiCambia(this.#vidas, "\u2665 " + heroe.vidas);
       textoSiCambia(this.#puntos, (marcador2 || 0) + " pts");
       textoSiCambia(
         this.#meta,
-        modo === "puerta" ? "Salida \u279C" : competitivo ? tiempo(sesion) : partida.impactos + " / " + meta(sesion)
+        modo === "puerta" ? "Salida \u279C" : competitivo2 ? tiempo(sesion) : partida.impactos + " / " + meta(sesion)
       );
       if (!this.#tabla.hidden) {
         const filas = equipo(sesion).map(

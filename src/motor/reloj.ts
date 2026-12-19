@@ -1,5 +1,5 @@
 import type { SesionJuego } from './sesion';
-import { avanzar } from '../juego/simulacion.js';
+import { avanzar } from '../juego/simulacion.ts';
 
 const PASO_FISICA = 0.01;
 

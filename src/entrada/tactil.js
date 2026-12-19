@@ -13,7 +13,7 @@ import {
   extras,
   vecinos,
 } from '../interfaz/sesion.js';
-import { policia } from '../juego/equipo.js';
+import { policia } from '../juego/equipo.ts';
 import { Caida } from '../base/recursos.js';
 import { distancia, visible } from '../mundo/colisiones.js';
 import { disparar, puntero } from './escritorio.js';

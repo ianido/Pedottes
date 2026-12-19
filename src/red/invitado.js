@@ -1,8 +1,10 @@
 /** Predicción de movimiento, reconciliación de órdenes y aplicación de instantáneas. */
 
+import { ReceptorSucesos, versionSucesos } from './sucesos.ts';
+const receptor = new ReceptorSucesos();
 import { ajustes } from '../base/parametros.js';
 import { codificar } from '../motor/comandos.ts';
-import { velocidad } from '../mundo/lago.js';
+import { velocidad } from '../mundo/lago.ts';
 import {
   sesion,
   partida,
@@ -20,7 +22,7 @@ import { salir, enviar } from './canal.js';
 import { leerInstantanea, aplicarInstantanea } from './replica.js';
 
 import { sonido, aplausos, sonarPelea, grunido, reaccion } from '../audio/efectos.js';
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 import { reproducirAviso } from '../vista/avisos.js';
 import { interpolar } from './latencia.js';
 import { reiniciarMusica } from '../audio/musica.js';
@@ -58,10 +60,28 @@ export function recibir(mensaje) {
   const instantanea = leerInstantanea(sesion, mensaje);
   if (!instantanea) return;
   const { estado, jugadorLocal } = instantanea;
-  reproducirCambios(estado, jugadorLocal);
+  const moderno = mensaje.versionSucesos === versionSucesos;
+  if (!enlace.ultimoEstado) receptor.ultimo = 0;
+  if (!moderno) reproducirCambios(estado, jugadorLocal);
+  else {
+    if (
+      estado.modo === 'mini' &&
+      jugadorLocal.quemado > estado.t &&
+      partida.heroe.quemado !== jugadorLocal.quemado
+    )
+      sonido(false);
+    for (const p of estado.vecinos) {
+      const previo = vecinos.find((q) => q.idEntidad === p.idEntidad);
+      if (previo?.hasta > estado.t) {
+        p.frase = previo.frase;
+        p.hasta = previo.hasta;
+      }
+    }
+  }
   prepararInterpolacion(estado, jugadorLocal);
   const reinicio = prepararTransicion(estado, jugadorLocal);
   aplicarInstantanea(sesion, estado, jugadorLocal);
+  if (moderno) receptor.recibir(sesion, mensaje.sucesos);
   if (!reinicio) {
     reconciliar(jugadorLocal.seq || 0, mensaje.aplicado || 0);
   }
@@ -162,7 +182,13 @@ function prepararInterpolacion(estado, jugadorLocal) {
         );
       }
     }
-    estado.vecinos.forEach((p, i) => interpolar(p, vecinos[i], ms));
+    estado.vecinos.forEach((p, i) =>
+      interpolar(
+        p,
+        p.idEntidad ? vecinos.find((q) => q.idEntidad === p.idEntidad) : vecinos[i],
+        ms,
+      ),
+    );
   }
 }
 

@@ -1,5 +1,5 @@
 /** Límites, obstáculos, cuerpos y línea de visión. */
-import { dentroAgua } from './agua.js';
+import { dentroAgua } from './agua.ts';
 
 const rumbos = [
   [1, 0],
@@ -47,7 +47,12 @@ export function bloqueador(sesion, p, x, y, objetivo) {
 
 export function transitable(sesion, p, x, y, objetivo) {
   return (
-    !(sesion.terreno.mundo?.agua && p?.tipo != null && dentroAgua(sesion, x, y)) &&
+    !(
+      sesion.terreno.mundo?.agua &&
+      p?.tipo != null &&
+      !p.componentes?.natacion &&
+      dentroAgua(sesion, x, y)
+    ) &&
     libre(sesion, x, y, 18) &&
     !bloqueador(sesion, p, x, y, objetivo)
   );

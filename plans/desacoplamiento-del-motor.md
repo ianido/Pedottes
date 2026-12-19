@@ -20,7 +20,7 @@ flowchart TD
     class A,B,C,D,E,F,G,H listo
 ```
 
-Las ocho fases están completadas. La versión 2.5.0 incorporó las fases 1 a 3, la 2.6.0 las fases 4 a 6 y la 2.7.0 las fases 7 y 8.
+Las ocho fases están completadas. La versión 2.5.0 incorporó las fases 1 a 3, la 2.6.0 las fases 4 a 6 y la 3.0.0 las fases 7 y 8.
 
 ## Fases realizadas
 
@@ -36,9 +36,9 @@ Las ocho fases están completadas. La versión 2.5.0 incorporó las fases 1 a 3,
 |---|---|---|
 | 4 · Comandos y estados | [Cinco intenciones y seis estados](../doc/12-extensiones.md). Ataques, retos y caídas reciben al jugador directamente. Se retiró `conJugador`. | [Repetición directa y mediante mensajes](../tests/extensiones.js), bloqueo durante reto y recuperación |
 | 5 · Configuración | [Seis grupos de parámetros](../doc/04-parametros.md), validación antes de compilar y planos exportados por C# | [Prueba con 73 segundos](../tests/configuracion.mjs) para ayuda y reloj, más casos inválidos |
-| 6 · Extensiones | [Catálogo por sesión](../src/motor/catalogo.ts), niveles definidos en JSON y [comportamientos de enemigos](../src/juego/comportamientos.js) | [Biblioteca y Limón](../tests/extensiones.js) se añaden en una sesión sin modificar el bucle ni la campaña pública |
+| 6 · Extensiones | [Catálogo por sesión](../src/motor/catalogo.ts), niveles definidos en JSON y [comportamientos de enemigos](../src/juego/comportamientos.ts) | [Biblioteca y Limón](../tests/extensiones.js) se añaden en una sesión sin modificar el bucle ni la campaña pública |
 
-### Entrega 2.7.0
+### Entrega 3.0.0
 
 | Fase | Implementación | Evidencia |
 |---|---|---|
@@ -47,7 +47,7 @@ Las ocho fases están completadas. La versión 2.5.0 incorporó las fases 1 a 3,
 
 ### Medición
 
-| Indicador | Base 2.4.0 | Entrega 2.7.0 | Destino de largo plazo |
+| Indicador | Base 2.4.0 | Entrega 3.0.0 | Destino de largo plazo |
 |---|---:|---:|---:|
 | Parejas con importación recíproca en toda la app | 22 | 0 | 0 |
 | Tamaño del mayor grupo conectado circularmente | 37 | Sin grupos circulares | Sin grupos circulares |
@@ -63,3 +63,5 @@ El análisis anterior cubría 48 módulos JS. El actual incluye 89 módulos JS y
 - Añadir primero un caso de regresión, después el cambio y por último la actualización del [catálogo](../doc/05-modulos.md).
 - Usar las pruebas simuladas para reglas, la partida en Node para integración y navegadores reales para entrada, dibujo y red.
 - Conservar el [procedimiento de publicación y reversión](../doc/09-despliegue.md). Los jugadores siguen accediendo por navegador.
+
+[Continuar al segundo plan · fases 9 a 18](evolucion-del-motor.md)

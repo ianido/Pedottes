@@ -6,7 +6,7 @@ import { soplar } from '../mundo/clima.js';
 import { Viento, Caida } from '../base/parametros.js';
 import { libre, distancia, visible } from '../mundo/colisiones.js';
 import { poderDe } from './botines.js';
-import { policia } from './equipo.js';
+import { policia } from './equipo.ts';
 
 // El aire acelera la nube lateralmente. Fuera del chorro conserva inercia.
 

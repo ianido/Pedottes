@@ -5,10 +5,13 @@ import {
   ajustes,
   niveles,
   validarConfiguracion,
+  validarEntidades,
   completarAyuda,
 } from '../scripts/configuracion.mjs';
 
 validarConfiguracion(ajustes, niveles);
+assert.throws(() => validarEntidades({ perro: { persecucion: { velocidad: -1 } } }, {}), /Entidad/);
+assert.throws(() => validarEntidades({}, { activo: true, espera: 0 }), /cocodrilos/);
 for (const cambiar of [
   (c) => (c.red.estadoMs = 0.05),
   (c) => (c.participantes.maximo = 5),
@@ -40,7 +43,7 @@ const resultado = await build({
     contents: [
       "import {SesionJuego} from './src/motor/sesion.ts';",
       "import {iniciar,tiempo} from './src/juego/salas.js';",
-      "import {admitir} from './src/juego/participantes.js';",
+      "import {admitir} from './src/juego/participantes.ts';",
       "import {simularIntervalo} from './src/motor/reloj.ts';",
       "const s=new SesionJuego(); s.partida.competitivo=true; s.enlace.codigo='12345'; iniciar(s,0);",
       "admitir(s,{nombre:'Bot',perfil:1}); simularIntervalo(s,1);",

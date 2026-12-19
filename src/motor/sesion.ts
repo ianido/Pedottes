@@ -5,7 +5,7 @@ import {
   EstadoEnlace,
   EstadoControlesLocales,
   EstadoPremios,
-} from '../base/estado.js';
+} from './estado.ts';
 import { BuscadorRutas } from '../mundo/rutas.js';
 import { catalogoBase, type Catalogo } from './catalogo.ts';
 import { Eventos } from './eventos.ts';
@@ -24,7 +24,14 @@ export interface OpcionesSesion {
   entrada?: Entrada;
 }
 
-export type Posicion = { x: number; y: number };
+import {
+  RegistroEntidades,
+  type Jugador,
+  type Nube,
+  type Posicion,
+  type Vecino,
+} from './entidades.ts';
+export type { Posicion } from './entidades.ts';
 type Muestra = { t: number; cuerpos: Map<object, Posicion> };
 
 /** Una instancia por mundo. El reloj real se usa solo para el límite de las preguntas.
@@ -38,9 +45,10 @@ export class SesionJuego {
   readonly controlesLocales = new EstadoControlesLocales();
   readonly premios = new EstadoPremios();
 
-  readonly nubes: Posicion[] = [];
-  readonly vecinos: Posicion[] = [];
-  readonly extras: Posicion[] = [];
+  readonly entidades = new RegistroEntidades();
+  readonly nubes: Nube[] = [];
+  readonly vecinos: Vecino[] = [];
+  readonly extras: Jugador[] = [];
   readonly historial: Muestra[] = [];
   readonly limitesReto = new WeakMap<object, number>();
   readonly alcanzados = new WeakMap<object, WeakSet<object>>();

@@ -19,10 +19,13 @@ const {
 });
 const grafo = new Map(
   Object.entries(inputs)
-    .filter(([n]) => n.startsWith('src/'))
+    .filter(([n]) => n.startsWith('src/') && /\.[jt]s$/.test(n))
     .map(([n, f]) => [n, f.imports.map((i) => i.path)]),
 );
-const motor = (n) => /^src\/(motor\/|mundo\/|juego\/|base\/(estado|parametros)\.js$)/.test(n);
+const motor = (n) =>
+  /^src\/(motor\/|modalidades\/|funcionalidades\/(?!.*\/vista\.)|mundo\/|juego\/|base\/parametros\.js$)/.test(
+    n,
+  );
 function alcanzables(origen) {
   const vistos = new Set();
   const cola = [origen];
@@ -40,6 +43,8 @@ assert.equal(grafo.size, entradas.length, 'Hay archivos sin analizar');
 for (const [n, enlaces] of grafo) {
   const grupo = [...caminos.get(n)].filter((d) => caminos.get(d).has(n));
   assert(grupo.length === 1 && !enlaces.includes(n), 'Ciclo de dependencias: ' + grupo.join(', '));
+  for (const i of inputs[n].imports)
+    assert(!i.path.startsWith('herramientas/'), 'El juego importa el laboratorio desde ' + n);
   if (!motor(n)) continue;
   logica++;
   for (const destino of enlaces)
@@ -48,6 +53,8 @@ for (const [n, enlaces] of grafo) {
         [
           'recursos/juego.json',
           'config/juego.json',
+          'config/entidades.json',
+          'src/funcionalidades/cocodrilos/configuracion.json',
           'config/niveles.json',
           'config/destinos.json',
           'config/habilidades.json',

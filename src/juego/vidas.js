@@ -1,12 +1,14 @@
+import { modalidad } from '../modalidades/reglas.ts';
 /** Caídas, recuperación, donación y elección de una posición segura. */
 
 import { admiteTransicion } from '../motor/estados.ts';
 import { ajustes, datos } from '../base/parametros.js';
-import { equipo, posicion } from './equipo.js';
+import { equipo, posicion } from './equipo.ts';
 import { iniciarCierre } from './transiciones.js';
-import { tierra, enLago } from '../mundo/agua.js';
+import { tierra, enLago } from '../mundo/agua.ts';
 import { transitable, distancia, separacion, visible } from '../mundo/colisiones.js';
 
+/** @param {number|null} [causante] Número del jugador que provocó la caída. */
 export function tumbarJugador(sesion, jugador, duracion = datos.CaidaNino, causante = null) {
   if (!admiteTransicion(jugador, 'caido') || jugador.escudo || sesion.partida.modo !== 'juego') {
     return;
@@ -21,11 +23,12 @@ export function tumbarJugador(sesion, jugador, duracion = datos.CaidaNino, causa
   if (--jugador.vidas > 0) {
     return;
   }
-  if (!sesion.enlace.codigo) {
+  const destino = modalidad(sesion).sinVidas(equipo(sesion));
+  if (destino === 'reintento') {
     sesion.partida.modo = 'reintento';
     return;
   }
-  if (equipo(sesion).length > 1 && equipo(sesion).every((p) => p.vidas <= 0)) {
+  if (destino === 'derrota') {
     iniciarCierre(sesion, 'derrota');
     return;
   }
@@ -135,7 +138,7 @@ export function recogerYReanimar(sesion) {
       p.vidas++;
       sesion.eventos.emitir('recogerCorazon');
     }
-    if (!sesion.enlace.codigo || participaron.has(p)) {
+    if (!modalidad(sesion).donar || participaron.has(p)) {
       continue;
     }
     const q = grupo.find(

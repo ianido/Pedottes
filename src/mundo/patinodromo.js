@@ -1,5 +1,5 @@
 /** Patrullas, peleas de animales y ataques espontáneos de la quinta sala. */
-import { equipo, policia, jefes, posicion, masCercano } from '../juego/equipo.js';
+import { equipo, policia, jefes, posicion, masCercano } from '../juego/equipo.ts';
 import { transitable, distancia, visible } from './colisiones.js';
 import { apuntar } from '../juego/vecinos.js';
 
@@ -59,6 +59,7 @@ export function actividadParque(sesion, dt) {
     if (!transitable(sesion, agente, agente.x, agente.y)) {
       posicion(sesion, agente);
     }
+    sesion.entidades.identificar(agente);
     sesion.vecinos.push(agente);
     sesion.riesgos.jefe = agente;
     sesion.riesgos.proximaPatrulla = sesion.partida.tiempo + 15;

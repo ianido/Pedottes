@@ -1,10 +1,12 @@
+import type { SesionJuego } from '../motor/sesion.ts';
+import type { Jugador, Movimiento } from '../motor/entidades.ts';
 /** Punto de entrada común de mandos, bots y mensajes WebRTC. */
 import { decodificar } from '../motor/comandos.ts';
 import { admiteComando } from '../motor/estados.ts';
 import { ajustes } from '../base/parametros.js';
-import { policia } from '../juego/equipo.js';
+import { policia } from '../juego/equipo.ts';
 import { reaparecer } from '../juego/vidas.js';
-import { velocidad } from '../mundo/lago.js';
+import { velocidad } from '../mundo/lago.ts';
 import { mover } from '../mundo/colisiones.js';
 import { resbalar } from '../juego/peligros.js';
 import { resolver } from '../juego/retos.js';
@@ -12,7 +14,7 @@ import { ocupar, legendario } from '../juego/eventos.js';
 import { poderDe, recargaDe } from '../juego/botines.js';
 import { lanzar } from '../juego/proyectiles.js';
 
-export function moverInvitados(sesion, dt) {
+export function moverInvitados(sesion: SesionJuego, dt: number) {
   for (const p of sesion.extras) {
     if (p.wc || p.reto || p.recuperando || (sesion.partida.modo === 'mini' && p.d)) {
       continue;
@@ -32,14 +34,15 @@ export function moverInvitados(sesion, dt) {
     const m = p.patin || p.mov;
     if (
       m &&
-      (p.patin || sesion.partida.tiempo - p.orden < ajustes.red.caducidadMovimientoMs / 1000)
+      (p.patin ||
+        sesion.partida.tiempo - (p.orden ?? -Infinity) < ajustes.red.caducidadMovimientoMs / 1000)
     ) {
       avanzarMovimiento(sesion, p, m, velocidad(sesion, p) * dt);
     }
   }
 }
 
-function avanzarMovimiento(sesion, p, m, limite) {
+function avanzarMovimiento(sesion: SesionJuego, p: Jugador, m: Movimiento, limite: number) {
   const paso = Math.min(limite, m.resto ?? Infinity);
   const { x, y } = p;
   if (paso > 0) mover(sesion, p, m.u * paso, m.v * paso);
@@ -47,7 +50,7 @@ function avanzarMovimiento(sesion, p, m, limite) {
   if (sesion.riesgos.rastro) resbalar(sesion, x, y, p);
 }
 
-export function moverLocal(sesion, limite) {
+export function moverLocal(sesion: SesionJuego, limite: number) {
   const muestra = sesion.entrada.orientar();
   const { direccionX: x, direccionY: y } = sesion.controlesLocales;
   const p = sesion.partida.heroe;
@@ -55,13 +58,13 @@ export function moverLocal(sesion, limite) {
     ejecutarComando(sesion, p, { tipo: 'mover', x, y, distancia: Math.min(1500, muestra) });
   if (
     p.mov &&
-    sesion.partida.tiempo - p.orden < ajustes.red.caducidadMovimientoMs / 1000 &&
+    sesion.partida.tiempo - (p.orden ?? -Infinity) < ajustes.red.caducidadMovimientoMs / 1000 &&
     admiteComando(p, 'mover', sesion.partida.modo)
   )
     avanzarMovimiento(sesion, p, p.mov, limite);
 }
 
-export function orden(sesion, jugador, mensaje, latenciaMs = 0) {
+export function orden(sesion: SesionJuego, jugador: Jugador, mensaje: unknown, latenciaMs = 0) {
   const comando = decodificar(mensaje);
   // Limitar únicamente la repetición de paquetes de interacción, nunca el teclado local.
   if (comando?.tipo === 'interactuar' && jugador !== sesion.partida.heroe) {
@@ -72,7 +75,12 @@ export function orden(sesion, jugador, mensaje, latenciaMs = 0) {
 }
 
 /** @param {import('../motor/comandos.ts').Comando} comando */
-export function ejecutarComando(sesion, jugador, comando, latenciaMs = 0) {
+export function ejecutarComando(
+  sesion: SesionJuego,
+  jugador: Jugador,
+  comando: import('../motor/comandos.ts').Comando,
+  latenciaMs = 0,
+) {
   const { modo, tiempo } = sesion.partida;
   if (!admiteComando(jugador, comando.tipo, modo)) return false;
   switch (comando.tipo) {
@@ -110,7 +118,7 @@ export function ejecutarComando(sesion, jugador, comando, latenciaMs = 0) {
 }
 
 /** El invitado reserva la recarga al predecir el sonido. La autoridad vuelve a validarla. */
-export function prepararDisparo(sesion, jugador = sesion.partida.heroe) {
+export function prepararDisparo(sesion: SesionJuego, jugador = sesion.partida.heroe) {
   const local = jugador === sesion.partida.heroe;
   if (
     !admiteComando(jugador, 'disparar', sesion.partida.modo) ||

@@ -13,7 +13,9 @@ const resultado = await build({
 for (const ruta of Object.keys(resultado.metafile.inputs)) {
   if (
     ruta.startsWith('src/') &&
-    !/^src\/(juego|motor|mundo|base\/(estado|parametros)\.js)/.test(ruta)
+    !/^src\/(juego|motor|mundo|funcionalidades|modalidades|base\/(estado|parametros)\.js)/.test(
+      ruta,
+    )
   )
     throw Error('Dependencia del motor inesperada: ' + ruta);
 }

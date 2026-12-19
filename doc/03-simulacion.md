@@ -26,7 +26,7 @@ flowchart TD
 
 ## Orden de un paso
 
-[`avanzar`](../src/juego/simulacion.js) incrementa `partida.tiempo` incluso durante el resumen. Sale temprano según el modo.
+[`avanzar`](../src/juego/simulacion.ts) incrementa `partida.tiempo` incluso durante el resumen. Sale temprano según el modo.
 
 | Orden | Operación | Por qué importa |
 |---|---|---|
@@ -110,7 +110,7 @@ flowchart TD
 
 En interiores [ventiladores](../src/mundo/ventiladores.js) elige uno y puede añadir otro separado al menos 290 unidades. La corriente termina en el primer sólido. Al aire libre se usa viento global y cambia cada 10 s. [Clima](../src/mundo/clima.js) evita iniciar un desastre durante un evento de aventura activo. Con agua, la lluvia o el ciclón elevan la crecida en 6 s y esta retrocede en 8 s.
 
-[La geometría de agua](../src/mundo/agua.js) usa una elipse que se amplía con la crecida. En [la actividad del lago](../src/mundo/lago.js), tras 3 s consecutivos de nado aparece un cocodrilo por objetivo. Salir del agua cancela la persecución. `tierra` añade 42 unidades de margen al comprobar una reaparición.
+[La geometría de agua](../src/mundo/agua.ts) usa una elipse que se amplía con la crecida. En [la actividad del lago](../src/mundo/lago.ts), tras 3 s consecutivos de nado aparece un cocodrilo por objetivo. Salir del agua cancela la persecución. `tierra` añade 42 unidades de margen al comprobar una reaparición.
 
 ---
 

@@ -1,7 +1,7 @@
 /** Estadísticas por participante, bonificaciones y cuenta atrás entre salas. */
 
 import { iniciarCierre } from './transiciones.js';
-import { equipo } from './equipo.js';
+import { equipo } from './equipo.ts';
 import { avanceMision } from './eventos.js';
 import { bonificacion } from './estadisticas.ts';
 import { sumar } from './vidas.js';

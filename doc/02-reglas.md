@@ -35,7 +35,7 @@ stateDiagram-v2
     derrota --> inicio
 ```
 
-El campo es `partida.modo`. [Salas](../src/juego/salas.js) inicia y completa, [simulación](../src/juego/simulacion.js) comprueba el cruce y [resumen](../src/juego/resumen.js) aplica los bonos. Desde cualquier fase activa se puede salir al menú. El diálogo de salida pausa la simulación individual, pero la partida en red sigue. Si sale el anfitrión, termina para todos.
+El campo es `partida.modo`. [Salas](../src/juego/salas.js) inicia y completa, [simulación](../src/juego/simulacion.ts) comprueba el cruce y [resumen](../src/juego/resumen.js) aplica los bonos. Desde cualquier fase activa se puede salir al menú. El diálogo de salida pausa la simulación individual, pero la partida en red sigue. Si sale el anfitrión, termina para todos.
 
 ## Recorrido
 

@@ -1,4 +1,5 @@
 /** PeerJS descubre la sala. El transporte gestiona los datos de cada participante. */
+import { versionSucesos } from './sucesos.ts';
 import { salir, enviar, enlaces, salaRed } from './canal.js';
 import { sesion, partida, enlace } from '../interfaz/sesion.js';
 import { avisoNombre, elemento, portada } from '../base/pantalla.js';
@@ -70,6 +71,7 @@ function conectar(intentos = 0) {
       if (enlace.canal !== canal || enlace.peer !== actual) return;
       enviar({
         perfil: partida.perfil,
+        versionSucesos,
         nombre: partida.jugador,
         ...preferencias(),
       });

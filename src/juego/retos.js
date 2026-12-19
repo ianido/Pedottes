@@ -1,7 +1,8 @@
+import { otorgarPoder } from '../motor/efectos.ts';
 /** Preguntas educativas, cárcel y cofre. Cada jugador tiene un plazo independiente. */
 
 import { admiteTransicion } from '../motor/estados.ts';
-import { policia, posicion } from './equipo.js';
+import { policia, posicion } from './equipo.ts';
 import { transitable } from '../mundo/colisiones.js';
 
 import { ajustes, datos } from '../base/parametros.js';
@@ -80,11 +81,13 @@ export function cerrarReto(sesion, jugador, acierto = false) {
   }
   jugador.ficha.preguntas = (jugador.ficha.preguntas || 0) + 1;
   if (q.cofre) {
-    jugador.poder = {
-      tipo: elegir(sesion, sesion.catalogo.menu),
-      id: ++sesion.premios.idComida,
-      fin: sesion.partida.tiempo + datos.DuracionPoder,
-    };
+    otorgarPoder(
+      jugador,
+      elegir(sesion, sesion.catalogo.menu),
+      ++sesion.premios.idComida,
+      datos.DuracionPoder,
+      sesion.partida.tiempo,
+    );
     sesion.eventos.emitir('comida');
   }
   sesion.eventos.emitir('acierto');

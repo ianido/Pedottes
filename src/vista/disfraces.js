@@ -1,6 +1,6 @@
 import { g } from '../base/pantalla.js';
 import { barra, circulo, tinta, texto } from './lienzo.js';
-import { policia } from '../juego/equipo.js';
+import { policia } from '../juego/equipo.ts';
 import { tintes } from '../juego/vestuario.js';
 export function vestir(p) {
   if (!p.traje || p.d) {

@@ -2,6 +2,8 @@
 
 [← Escalabilidad](10-escalabilidad.md) · [Índice](README.md) · [Plan y siguientes fases](../plans/desacoplamiento-del-motor.md)
 
+La [campaña](../tests/campana.js) también se puede [grabar, repetir o abrir en el laboratorio](15-laboratorio.md).
+
 ## Probar en un minuto
 
 En la raíz, con Node y npm disponibles, ejecuta los comandos siguientes. Si ya preparaste las dependencias de esta versión puedes omitir el primer paso.

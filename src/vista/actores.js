@@ -7,7 +7,7 @@ import { Duracion, Premio } from '../base/recursos.js';
 import { dibujarAbuela } from './objetos.js';
 import { baliza } from './pista.js';
 import { vestir } from './disfraces.js';
-import { policia, equipo } from '../juego/equipo.js';
+import { policia, equipo } from '../juego/equipo.ts';
 import { reducido } from '../audio/efectos.js';
 import { visual } from '../red/latencia.js';
 import { puedeDonar } from '../juego/vidas.js';

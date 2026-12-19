@@ -1,3 +1,4 @@
+import { otorgarPoder, vigente } from '../motor/efectos.ts';
 /** Comida y recompensas al derrotar a un jefe, con recogida exclusiva. */
 
 import { Recarga, datos } from '../base/parametros.js';
@@ -5,8 +6,7 @@ import { distancia, rumbos, libre, visible } from '../mundo/colisiones.js';
 import { catalogoBase, habilidad } from '../motor/catalogo.ts';
 
 const { menu, habilidades: comidas } = catalogoBase;
-const poderDe = (sesion, p) =>
-  p.poder && p.poder.fin > sesion.partida.tiempo + 1e-8 ? p.poder.tipo : null;
+const poderDe = (sesion, p) => vigente(p.poder, sesion.partida.tiempo)?.tipo ?? null;
 const recargaDe = (sesion, p) => habilidad(sesion, poderDe(sesion, p))?.segundosRecarga ?? Recarga;
 
 // El anfitrión elige la comida y resuelve el primer contacto de cada paso.
@@ -85,11 +85,7 @@ export function recogerComida(sesion, antes) {
       continue;
     }
     sesion.premios.botines.splice(i, 1);
-    ganador.poder = {
-      tipo: c.tipo,
-      id: c.id,
-      fin: sesion.partida.tiempo + datos.DuracionPoder,
-    };
+    otorgarPoder(ganador, c.tipo, c.id, datos.DuracionPoder, sesion.partida.tiempo);
     sesion.eventos.emitir('comida');
   }
 }

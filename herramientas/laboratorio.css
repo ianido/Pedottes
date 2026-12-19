@@ -1,0 +1,213 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #11182b;
+  color: #eff4ff;
+  font:
+    15px system-ui,
+    sans-serif;
+}
+header,
+main,
+.barra,
+.linea,
+nav,
+#equipo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  height: 76px;
+  background: #1b2641;
+  padding: 0 3vw;
+  border-bottom: 1px solid #394667;
+}
+strong {
+  font: 1000 24px Arial;
+  letter-spacing: -1px;
+  color: #ffd561;
+}
+strong span {
+  color: #ff85a3;
+}
+header b {
+  font-size: 18px;
+}
+nav {
+  margin-left: auto;
+}
+small,
+label,
+p {
+  color: #b9c9e6;
+}
+small {
+  font: bold 12px monospace;
+  letter-spacing: 1px;
+}
+main {
+  margin: 22px auto;
+  padding: 0 3vw;
+  align-items: flex-start;
+  gap: 24px;
+  max-width: 1800px;
+}
+aside {
+  border: 1px solid #354669;
+  background: #1b2641;
+  padding: 20px;
+  border-radius: 18px;
+  width: 300px;
+  flex-shrink: 0;
+}
+section {
+  min-width: 0;
+  flex: 1;
+}
+h1,
+h2 {
+  margin: 0;
+}
+h1 {
+  font-size: 26px;
+}
+h2 {
+  font-size: 18px;
+  margin-bottom: 13px;
+}
+h2:not(:first-child) {
+  margin-top: 18px;
+}
+select,
+input,
+button {
+  border: 1px solid #48587b;
+  border-radius: 9px;
+  background: #273758;
+  color: #eff4ff;
+  font: 600 14px system-ui;
+  padding: 9px 10px;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+}
+button:hover {
+  background: #405883;
+}
+button[aria-pressed='true'],
+.primario {
+  background: #ffd361;
+  color: #16213c;
+  border-color: #ffd361;
+}
+.primario {
+  width: 100%;
+  margin: 8px 0;
+}
+.primario:hover {
+  background: #ffea92;
+}
+label {
+  font-size: 13px;
+  display: block;
+  margin-bottom: 11px;
+}
+label select,
+input[type='number'] {
+  width: 100%;
+  display: block;
+  margin-top: 5px;
+  background: #111a2e;
+}
+input[type='checkbox'] {
+  accent-color: #ffdb69;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.dos,
+#piezas,
+#acciones,
+#riesgos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#acciones button,
+#piezas button {
+  padding: 6px 4px;
+}
+#acciones button:last-child {
+  grid-column: 1/-1;
+}
+canvas {
+  display: block;
+  width: 100%;
+  background: #b1dd9b;
+  outline: 0;
+  touch-action: none;
+  border-radius: 15px;
+  cursor: crosshair;
+}
+.barra {
+  margin: 0 0 13px;
+  flex-wrap: wrap;
+}
+#reloj {
+  margin: 12px 0;
+  gap: 7px;
+}
+#tiempo,
+#metricas {
+  font: 600 14px monospace;
+  color: #70e5da;
+  margin-right: auto;
+}
+#metricas {
+  margin: 0 0 0 auto;
+}
+#nota {
+  color: #ffdc86;
+  min-height: 24px;
+}
+#equipo {
+  flex-wrap: wrap;
+}
+#equipo span {
+  border-left: 5px solid;
+  padding: 10px;
+  background: #202e4d;
+  border-radius: 7px;
+  flex: auto;
+}
+p {
+  line-height: 1.5;
+  font-size: 14px;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 3px solid #6cddff;
+}
+@media (max-width: 940px) {
+  main {
+    flex-direction: column-reverse;
+  }
+  aside,
+  section {
+    width: 100%;
+  }
+  header small,
+  header b {
+    display: none;
+  }
+  #acciones,
+  #piezas {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

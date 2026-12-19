@@ -2,7 +2,7 @@ import { reconstruir } from './mensajes.js';
 import { montarPlano } from '../mundo/escenarios.js';
 import { colocar } from '../mundo/ventiladores.js';
 import { actualizarSolidos } from '../mundo/clima.js';
-import { jefes } from '../juego/equipo.js';
+import { jefes } from '../juego/equipo.ts';
 
 /** El cliente gráfico y las pruebas reconstruyen la misma copia antes de predecir movimientos. */
 export function leerInstantanea(sesion, mensaje) {

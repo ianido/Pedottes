@@ -2,7 +2,7 @@
 
 import { ajustes } from '../base/parametros.js';
 import { elegir } from '../juego/retos.js';
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 import { distancia } from './colisiones.js';
 import { tumbarJugador } from '../juego/vidas.js';
 
@@ -201,7 +201,7 @@ export function actividadMundo(sesion, dt) {
     c.proximoGiro += ajustes.clima.segundosGiro;
     girarViento(sesion);
   }
-  if (!c.tipo && c.reloj >= c.proximo) {
+  if (!c.tipo && c.reloj >= c.proximo && sesion.terreno.mundo.riesgos.length) {
     if (
       sesion.partida.aventura.evento == null ||
       sesion.partida.aventura.fin <= sesion.partida.tiempo

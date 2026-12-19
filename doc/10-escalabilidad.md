@@ -46,7 +46,7 @@ La fórmula omite transporte y retransmisiones. Además, al crecer la lista de j
 
 ## 2 · Evolución incremental propuesta
 
-La versión 2.7.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
+La versión 3.0.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
 
 1. **Establecer una referencia.** Repetir sesiones de 90 s en casa, feria y un exterior con 1, 2 y 4 jugadores. Registrar tiempos de cuadro p50 y p95, bytes y pausas largas. Un p95 de 30 ms significa que el 95 % de los cuadros tardó como máximo 30 ms. F3 muestra promedios, los percentiles requieren instrumentación adicional.
 2. **Repetir la prueba de transporte.** `npm run prueba:red` ejercita conexiones, órdenes, interrupción, reanudación en memoria y convergencia. [La decisión de infraestructura](13-infraestructura.md) recoge los costes y los criterios para reconsiderarla.

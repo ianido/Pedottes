@@ -1,25 +1,28 @@
+import type { SesionJuego } from '../motor/sesion.ts';
+import type { Jugador, Vecino, Posicion, Nube } from '../motor/entidades.ts';
+import { modalidad } from '../modalidades/reglas.ts';
 /** Paso autoritativo del mundo. Solo lo ejecutan el anfitrión y las partidas individuales. */
 
-import { avanzarAtaque, reaccionarAlImpacto } from './comportamientos.js';
+import { reaccionarAlImpacto } from './comportamientos.ts';
 import { hayPeligro, habilidad } from '../motor/catalogo.ts';
 import { pasoMini } from './minijuegos.js';
 import { duracionPum, recogerComida } from './botines.js';
 import { caducarCorazones, reaparecer, recogerYReanimar, tumbarJugador } from './vidas.js';
 import { registrarPosiciones } from './historial.js';
-import { equipo, masCercano } from './equipo.js';
+import { equipo } from './equipo.ts';
 import { revisarReto } from './retos.js';
-import { completar, meta, enSalida, anotar, premiar } from './salas.js';
+import { completar, anotar, premiar } from './salas.js';
 import { actividadMundo } from '../mundo/clima.js';
 import { actividadExtra, activo, deslizar } from './eventos.js';
 import { Paso, datos, Duracion } from '../base/parametros.js';
 import { transitable, distancia } from '../mundo/colisiones.js';
-import { velocidad, actividadLago } from '../mundo/lago.js';
+import { velocidad, actividadLago } from '../mundo/lago.ts';
 import { resbalar, huellas, peste, eructosTaller } from './peligros.js';
-import { moverLocal, moverInvitados } from './ordenes.js';
-import { agenteHumano, doble, entrada, rival, perseguir, huir } from './jefes.js';
+import { moverLocal, moverInvitados } from './ordenes.ts';
+import { agenteHumano, doble, entrada, huir } from './jefes.js';
 import { cerrarSala, registrarImpacto } from './resumen.js';
-import { actividadParque, objetivoPolicia } from '../mundo/patinodromo.js';
-import { apuntar, caminar } from './vecinos.js';
+import { actividadParque } from '../mundo/patinodromo.js';
+import { decidir } from './conductas.ts';
 import { desplazar, puedeAlcanzar, radioNube, consumirNube } from './proyectiles.js';
 /**
  * Ejecuta un paso de hasta 10 ms. Primero actualiza los relojes, después los jugadores
@@ -27,7 +30,7 @@ import { desplazar, puedeAlcanzar, radioNube, consumirNube } from './proyectiles
  * @param {import('../motor/sesion.ts').SesionJuego} sesion Mundo que se va a avanzar.
  * @param {number} segundos Tiempo simulado, en segundos.
  */
-export function avanzar(sesion, segundos) {
+export function avanzar(sesion: SesionJuego, segundos: number) {
   sesion.partida.tiempo += segundos;
   if (sesion.partida.modo === 'mini') {
     pasoMini(sesion, segundos);
@@ -65,26 +68,11 @@ export function avanzar(sesion, segundos) {
       revisarReto(sesion, p);
     }
   }
-  if (sesion.partida.competitivo && equipo(sesion).length < 2) {
-    return;
-  }
-  if (sesion.partida.competitivo && sesion.partida.modo === 'juego') {
-    sesion.partida.restante = Math.max(0, sesion.partida.restante - segundos);
-    if (sesion.partida.restante < 1e-8) {
-      sesion.partida.restante = 0;
-      completar(sesion);
-      if (sesion.partida.modo === 'victoria') {
-        return;
-      }
-    }
-  }
-  if (
-    !sesion.partida.competitivo &&
-    sesion.partida.modo === 'juego' &&
-    sesion.partida.impactos >= meta(sesion)
-  ) {
+  const reglas = modalidad(sesion);
+  if (reglas.duelo && equipo(sesion).length < 2) return;
+  if (sesion.partida.modo === 'juego' && reglas.terminar(sesion, segundos)) {
     completar(sesion);
-    return;
+    if (!reglas.duelo || modoActual(sesion) === 'victoria') return;
   }
   if (sesion.partida.heroe.reto && equipo(sesion).length === 1) {
     return;
@@ -100,7 +88,7 @@ export function avanzar(sesion, segundos) {
   if (['derrota', 'reintento', 'resumen'].includes(sesion.partida.modo)) {
     return;
   }
-  if (sesion.partida.competitivo && sesion.partida.modo === 'puerta') {
+  if (modalidad(sesion).duelo && sesion.partida.modo === 'puerta') {
     return;
   }
   if (hayPeligro(sesion, 'patines') && sesion.partida.modo === 'juego') {
@@ -109,7 +97,7 @@ export function avanzar(sesion, segundos) {
   doble(sesion, segundos);
   entrada(sesion, segundos);
   actualizarVecinos(sesion, segundos);
-  if (sesion.partida.modo === 'derrota') {
+  if (modoActual(sesion) === 'derrota') {
     return;
   }
   actualizarProyectiles(sesion, segundos);
@@ -121,7 +109,11 @@ export function avanzar(sesion, segundos) {
   eructosTaller(sesion);
 }
 
-function actualizarJugadores(sesion, dt) {
+// Cada sistema puede cambiar el modo durante el paso.
+function modoActual(s: SesionJuego) {
+  return s.partida.modo;
+}
+function actualizarJugadores(sesion: SesionJuego, dt: number) {
   // Conservar el punto de partida para detectar también recogidas entre dos pasos.
   const antesComida = sesion.premios.botines.length
     ? equipo(sesion)
@@ -150,24 +142,15 @@ function actualizarJugadores(sesion, dt) {
   for (const p of equipo(sesion)) {
     agenteHumano(sesion, p);
   }
-  if (sesion.partida.competitivo && sesion.partida.modo === 'puerta') {
-    if (equipo(sesion).every(enSalida)) {
-      cerrarSala(sesion, 'resumen');
-    }
-    return;
-  }
   if (
     sesion.partida.modo === 'puerta' &&
-    !equipo(sesion).some((p) => p.recuperando) &&
-    equipo(sesion).some((p) => !p.d && !p.reto && p.x >= 1498 && Math.abs(p.y - 722) < 58)
-  ) {
+    modalidad(sesion).salida(equipo(sesion), sesion.terreno.mundo?.salida)
+  )
     cerrarSala(sesion, 'resumen');
-    return;
-  }
 }
 
 /** Movimiento local con prioridad para el resbalón. Se conserva el vector al entrar en el rastro. */
-function moverJugadorLocal(sesion, dt) {
+function moverJugadorLocal(sesion: SesionJuego, dt: number) {
   if (sesion.partida.heroe.d && !sesion.partida.heroe.recuperando) {
     sesion.partida.heroe.d = Math.max(0, sesion.partida.heroe.d - dt);
     if (!sesion.partida.heroe.d) {
@@ -201,71 +184,15 @@ function moverJugadorLocal(sesion, dt) {
 }
 
 /** La lista se copia porque una captura puede quitar un jefe durante el recorrido. */
-function actualizarVecinos(sesion, dt) {
+function actualizarVecinos(sesion: SesionJuego, dt: number) {
   for (const vecino of [...sesion.vecinos]) {
-    if (
-      !vecino.d &&
-      sesion.partida.modo === 'juego' &&
-      (vecino.pelea > sesion.partida.tiempo || vecino.mira)
-    ) {
-      continue;
-    }
-    if (sesion.partida.modo === 'juego' && (vecino.jefe || vecino.caza || vecino.enojo)) {
-      const objetivo = vecino.agente ? objetivoPolicia(sesion, vecino) : masCercano(sesion, vecino);
-      if (!objetivo) {
-        continue;
-      }
-
-      if (vecino.jefe) {
-        if (vecino.entrada > 0) {
-          vecino.entrada = Math.max(0, vecino.entrada - dt);
-        } else {
-          rival(sesion, vecino, dt, objetivo);
-        }
-      } else if (!vecino.d && vecino.caza) {
-        perseguir(sesion, vecino, dt, objetivo);
-      } else if (
-        !vecino.d &&
-        vecino.enojo &&
-        !sesion.vecinos.some((q) => q.objetivo) &&
-        !sesion.nubes.some((n) => n.rival)
-      ) {
-        apuntar(sesion, vecino, objetivo);
-      }
-      if (sesion.partida.modo === 'derrota') {
-        return;
-      }
-      if (vecino.jefe || (!vecino.d && vecino.caza) || sesion.partida.modo === 'reintento') {
-        continue;
-      }
-    }
-    if (vecino.d > 0) {
-      vecino.d = Math.max(0, vecino.d - dt);
-      if (!vecino.d && (vecino.enojo || vecino.caza)) {
-        vecino.brillo = sesion.partida.tiempo;
-        sesion.eventos.emitir('alerta', vecino);
-      }
-      continue;
-    }
-    if (sesion.riesgos.hipo?.p === vecino) {
-      continue;
-    }
-    if (sesion.riesgos.charco?.p === vecino && sesion.riesgos.charco.edad < 0.42) {
-      continue;
-    }
-    if (vecino.caza) {
-      continue;
-    }
-    if (vecino.objetivo) {
-      if (avanzarAtaque(sesion, vecino, dt)) sesion.eventos.emitir('pum');
-    } else {
-      caminar(sesion, vecino, dt);
-    }
+    decidir({ s: sesion, v: vecino, dt });
+    if (sesion.partida.modo === 'derrota') return;
   }
 }
 
 /** Recorre de atrás hacia delante: consumir una nube elimina su posición en el array. */
-function actualizarProyectiles(sesion, dt) {
+function actualizarProyectiles(sesion: SesionJuego, dt: number) {
   for (let indiceNube = sesion.nubes.length - 1; indiceNube >= 0; indiceNube--) {
     const nube = sesion.nubes[indiceNube];
     const { blanco, vecino, bloqueada } = avanzarNube(sesion, nube, dt);
@@ -296,7 +223,7 @@ function actualizarProyectiles(sesion, dt) {
 }
 
 /** Durante el adelanto por latencia se usan posiciones históricas y obstáculos actuales. */
-function avanzarNube(sesion, nube, dt) {
+function avanzarNube(sesion: SesionJuego, nube: Nube, dt: number) {
   let blanco = null;
   let vecino = null;
   let bloqueada = false;
@@ -318,11 +245,11 @@ function avanzarNube(sesion, nube, dt) {
       vuelo > 1e-8
         ? sesion.historial.find((r) => r.t >= sesion.partida.tiempo - vuelo - 0.005)
         : null;
-    const toca = (q, radio) => {
+    const toca = (q: Posicion, radio: number) => {
       const lugar = registro ? registro.cuerpos.get(q) : q;
       return puedeAlcanzar(sesion, nube, q, lugar, radio);
     };
-    if (sesion.partida.competitivo) {
+    if (modalidad(sesion).duelo) {
       blanco = equipo(sesion).find(
         (q) => q.numero !== nube.autor && !q.d && !q.reto && !q.escudo && toca(q, 28),
       );
@@ -338,7 +265,7 @@ function avanzarNube(sesion, nube, dt) {
   return { blanco, vecino, bloqueada };
 }
 
-function impactarJugador(sesion, nube, indiceNube, blanco) {
+function impactarJugador(sesion: SesionJuego, nube: Nube, indiceNube: number, blanco: Jugador) {
   registrarImpacto(sesion, nube, blanco);
   const hielo = habilidad(sesion, nube.poder)?.segundosHielo ?? 0;
   tumbarJugador(sesion, blanco, datos.CaidaNino + hielo, nube.autor);
@@ -353,8 +280,8 @@ function impactarJugador(sesion, nube, indiceNube, blanco) {
   consumirNube(sesion, nube, indiceNube, blanco);
 }
 
-function impactarVecino(sesion, nube, indiceNube, vecino) {
-  if (vecino.aerosol > sesion.partida.tiempo) {
+function impactarVecino(sesion: SesionJuego, nube: Nube, indiceNube: number, vecino: Vecino) {
+  if ((vecino.aerosol ?? 0) > sesion.partida.tiempo) {
     consumirNube(sesion, nube, indiceNube, vecino);
     return;
   }

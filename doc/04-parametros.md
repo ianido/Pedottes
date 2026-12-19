@@ -47,12 +47,14 @@ El sufijo `PxS` indica unidades lógicas del tablero por segundo y `Ms` indica m
 | [retos](../src/juego/retos.js) · `segundosReto` | 30 s | Usa tiempo de juego y límite real |
 | [vidas](../src/juego/vidas.js) · `reaparecer`, `puedeDonar` | 3 vidas tras espera, escudo 2 s, donante ≥ 2 | El rescate entrega una sola vida |
 | [proyectiles](../src/juego/proyectiles.js) · `escalaNube` | 0,8 | Comprueba radio de choque y aspecto |
-| [lago](../src/mundo/lago.js) · `velocidad` | Nadar ×0,6 y lluvia ×0,7 | Se multiplican. Juntos dejan el 42 % |
+| [lago](../src/mundo/lago.ts) · `velocidad` | Nadar ×0,6 y lluvia ×0,7 | Se multiplican. Juntos dejan el 42 % |
 | [eventos](../src/juego/eventos.js) · `empezarEvento` | Duración 7 s, siguiente tras 25 a 40 s | `finEvento` revierte cambios temporales |
 | [vestuario](../src/juego/vestuario.js) · `precios` | 0, 0, 0, 0, 50, 120, 220, 350, 500 | Umbrales por índice de traje |
-| [participantes](../src/juego/participantes.js) y [conexión](../src/red/conexion.js) | 3 invitados, perfiles 0 a 4 | [Límites relacionados](10-escalabilidad.md) |
+| [participantes](../src/juego/participantes.ts) y [conexión](../src/red/conexion.js) | 3 invitados, perfiles 0 a 4 | [Límites relacionados](10-escalabilidad.md) |
 | [anfitrión](../src/red/anfitrion.js) · `sincronizar` | 50 ms, 8192 bytes en cola | [Frecuencias de red](06-red.md) |
-| [menú](../src/interfaz/menu.js) · `montarInicio` | Versión visible 2.7.0 | El prefijo de red `pedottes-v11-` se gestiona aparte |
+| [Entidades](../config/entidades.json) | Persecución, mordida y captura | px/s, px e impactos |
+| [Cocodrilos](../src/funcionalidades/cocodrilos/configuracion.json) | Activo, espera, velocidad, alcance y caída | Booleano, segundos y píxeles |
+| [versión](../src/motor/repeticion.ts) · `versionMotor` | Versión visible 3.0.0 | El prefijo de red `pedottes-v11-` se gestiona aparte |
 
 [Planos.cs](../Planos.cs) contiene `Muebles`, `Arcade` y `Taller`, los puntos `Vecinos`, `Invitados` y `Artesanos` y los candidatos `Sitios` para ventiladores. El exportador renombra `Muebles` como `muebles` y `Vecinos` como `inicio`. [`colocar`](../src/mundo/ventiladores.js) centra y reduce al 90 % muchos rectángulos originales y añade el ala lateral. Comprueba el resultado en pantalla.
 

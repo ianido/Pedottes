@@ -1,8 +1,10 @@
+import type { SesionJuego } from '../motor/sesion.ts';
+import type { Jugador, Vecino, Posicion } from '../motor/entidades.ts';
 /** Identidad, aparición inicial y selección de participantes. */
 
 import { nivelActual } from '../motor/catalogo.ts';
 import { ajustes } from '../base/parametros.js';
-import { tierra } from '../mundo/agua.js';
+import { tierra } from '../mundo/agua.ts';
 import { transitable, distancia } from '../mundo/colisiones.js';
 
 const perfiles = ['Nico', 'Luna', 'Leo', 'Rosa', 'Policía'];
@@ -14,11 +16,11 @@ const finalistas = [
   [904, 535],
   [1330, 810],
 ];
-const equipo = (sesion) => [sesion.partida.heroe, ...sesion.extras];
-const jefes = (sesion) => sesion.vecinos.filter((p) => p.jefe);
-const policia = (p) => p.perfil === 4;
+const equipo = (sesion: SesionJuego) => [sesion.partida.heroe, ...sesion.extras];
+const jefes = (sesion: SesionJuego) => sesion.vecinos.filter((p) => p.jefe);
+const policia = (p: Pick<Jugador, 'perfil'>) => p.perfil === 4;
 
-export function posicion(sesion, jugador) {
+export function posicion(sesion: SesionJuego, jugador: Posicion) {
   const lugares = [
     [1130, 450],
     [1380, 355],
@@ -48,7 +50,7 @@ export function posicion(sesion, jugador) {
   }
 }
 
-export function prepararEquipo(sesion) {
+export function prepararEquipo(sesion: SesionJuego) {
   sesion.riesgos.turno = 0;
   sesion.riesgos.ola = 0;
   sesion.controlesLocales.respuesta = sesion.controlesLocales.errorReto = '';
@@ -86,12 +88,12 @@ export function prepararEquipo(sesion) {
   }
 }
 
-export function masCercano(sesion, p) {
+export function masCercano(sesion: SesionJuego, p: Posicion) {
   return equipo(sesion)
     .filter((q) => !q.reto && (!policia(q) || equipo(sesion).length === 1))
     .sort((a, b) => distancia(a, p) - distancia(b, p))[0];
 }
-const crearVecinos = (sesion, lista) =>
+const crearVecinos = (sesion: SesionJuego, lista: number[][]): Vecino[] =>
   lista.map(([x, y], tipo) => ({
     x,
     y,
@@ -108,6 +110,11 @@ const crearVecinos = (sesion, lista) =>
     recalcular: 0,
     pasos: [],
     mordida: 0,
+    entrada: 0,
+    mira: 0,
+    pelea: 0,
+    aviso: 0,
+    brillo: -10,
   }));
 
 export { policia, perfiles, equipo, jefes, crearVecinos, finalistas };

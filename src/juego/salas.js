@@ -1,24 +1,22 @@
+import { modalidad, enSalida } from '../modalidades/reglas.ts';
 /** Inicio de sala, objetivos y transición a la puerta. El tiempo se mide en segundos. */
 
 import { nivelActual, hayPeligro } from '../motor/catalogo.ts';
 import { ajustes, datos, Premio, inicio } from '../base/parametros.js';
 import { sumar, crearCorazon } from './vidas.js';
-import { equipo, crearVecinos, finalistas, prepararEquipo } from './equipo.js';
+import { equipo, crearVecinos, finalistas, prepararEquipo } from './equipo.ts';
 import { reiniciarParque, patinadores } from '../mundo/patinodromo.js';
 import { nuevaFicha, cerrarSala } from './resumen.js';
 
 import { prepararMundo, campistas } from '../mundo/escenarios.js';
 import { limpiarRastro } from './peligros.js';
 import { distribuir } from '../mundo/ventiladores.js';
-import { excursionistas } from '../mundo/lago.js';
+import { excursionistas } from '../mundo/lago.ts';
 import { nuevaAventura, finEvento } from './eventos.js';
 import { cerrarReto } from './retos.js';
 import { calmar } from './vecinos.js';
 
-const meta = (sesion) =>
-  nivelActual(sesion).meta *
-  (sesion.enlace.codigo && !sesion.partida.competitivo ? ajustes.balance.factorCooperativo : 1);
-const enSalida = (p) => !p.d && !p.reto && p.x >= 1360 && Math.abs(p.y - 722) <= 82;
+const meta = (sesion) => modalidad(sesion).meta(sesion);
 const tiempo = (sesion) =>
   Math.floor(Math.ceil(sesion.partida.restante) / 60) +
   ':' +
@@ -28,7 +26,7 @@ export function anotar(sesion, p, duelo) {
   if (!p) {
     return;
   }
-  const valor = Premio * (duelo ? ajustes.puntuacion.factorDuelo : 1);
+  const valor = modalidad(sesion).puntos(duelo);
   p.tantos += valor;
   p.ficha.puntos += valor;
   sumar(sesion, valor);
@@ -57,6 +55,7 @@ export function iniciar(sesion, indiceSala) {
     p.abducido = 0;
     p.hielo = 0;
     p.esperaJabon = 0;
+    delete p.modificadores;
     p.nado = 0;
     p.mordisco = 0;
     if (avanzarSala && p.poder && p.poder.fin > sesion.partida.inicioResumen) {
@@ -145,6 +144,7 @@ export function iniciar(sesion, indiceSala) {
     sesion.vecinos[6].tipo = 4;
   }
   prepararEquipo(sesion);
+  for (const actor of [...sesion.vecinos, ...equipo(sesion)]) sesion.entidades.identificar(actor);
   nuevaAventura(sesion);
   for (const resto of pendientesVida) {
     crearCorazon(sesion, resto);
@@ -152,7 +152,7 @@ export function iniciar(sesion, indiceSala) {
 }
 
 export function premiar(sesion, p, autor) {
-  if (sesion.partida.competitivo) {
+  if (modalidad(sesion).duelo) {
     if (hayPeligro(sesion, 'refuerzos') && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
       sesion.riesgos.pendientes++;
     }

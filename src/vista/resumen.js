@@ -1,4 +1,4 @@
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 import { medalla, tareas } from '../juego/eventos.js';
 import { sesion, partida } from '../interfaz/sesion.js';
 import { g } from '../base/pantalla.js';

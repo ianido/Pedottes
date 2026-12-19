@@ -3,11 +3,11 @@
 import { hayPeligro } from '../motor/catalogo.ts';
 import { ajustes } from '../base/parametros.js';
 import { admiteTransicion } from '../motor/estados.ts';
-import { policia, equipo, crearVecinos, posicion } from './equipo.js';
+import { policia, equipo, crearVecinos, posicion } from './equipo.ts';
 import { trajes } from './vestuario.js';
 import { elegir, abrirReto } from './retos.js';
 import { libre, distancia, visible, transitable, rumbos } from '../mundo/colisiones.js';
-import { dentroAgua } from '../mundo/agua.js';
+import { dentroAgua } from '../mundo/agua.ts';
 import { precision } from './estadisticas.ts';
 import { cerca, tocar } from '../mundo/ventiladores.js';
 import { lugarLejano, crearCorazon } from './vidas.js';
@@ -221,11 +221,13 @@ export function empezarEvento(sesion, i) {
       if (!q) {
         break;
       }
-      sesion.vecinos.push({
+      const intruso = {
         ...crearVecinos(sesion, [[q.x, q.y]])[0],
         tipo: 3,
         intruso: true,
-      });
+      };
+      sesion.entidades.identificar(intruso);
+      sesion.vecinos.push(intruso);
     }
   }
   if (i === 5) {
@@ -324,6 +326,7 @@ export function actividadExtra(sesion, dt) {
     if (!transitable(sesion, a, a.x, a.y)) {
       posicion(sesion, a);
     }
+    sesion.entidades.identificar(a);
     sesion.vecinos.push(a);
     sesion.riesgos.jefe = a;
     sesion.partida.aventura.abuela = sesion.partida.tiempo + 16;

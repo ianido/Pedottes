@@ -2,7 +2,7 @@
 
 import { ajustes } from '../base/parametros.js';
 import { catalogoBase } from '../motor/catalogo.ts';
-import { arboles } from './lago.js';
+import { arboles } from './lago.ts';
 import { girarViento } from './clima.js';
 
 // El anfitrión baraja los destinos. La semilla basta para reconstruir el plano en cada navegador.

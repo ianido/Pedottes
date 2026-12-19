@@ -1,3 +1,4 @@
+import { versionMotor } from '../motor/repeticion.ts';
 /** Navegación por las tarjetas de configuración y validación del perfil. */
 
 import { ajustes, niveles } from '../base/parametros.js';
@@ -6,7 +7,7 @@ import { park, img, icon, art } from './ilustraciones.js';
 import { verTabla, marcasLocales } from './records.js';
 import { interfazLocal, partida } from './sesion.js';
 import { tactil } from '../base/pantalla.js';
-import { perfiles } from '../juego/equipo.js';
+import { perfiles } from '../juego/equipo.ts';
 
 const keys = ['solo', 'multi', 'cup', 'book'];
 const labels = ['Un jugador', 'Multijugador', 'Récords', 'Cómo jugar'];
@@ -122,7 +123,9 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.7.0</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · ' +
+    versionMotor +
+    '</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       elemento('tipo').value = id;

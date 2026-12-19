@@ -1,7 +1,7 @@
 /** Peste, resbalones y eructos de las primeras habitaciones. */
 
 import { hayPeligro } from '../motor/catalogo.ts';
-import { equipo } from './equipo.js';
+import { equipo } from './equipo.ts';
 import { libre, distancia } from '../mundo/colisiones.js';
 import { tumbarJugador } from './vidas.js';
 

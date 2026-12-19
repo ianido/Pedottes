@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pedottes · Laboratorio</title>
+    <style>
+      /*estilos*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>PEDOTTES<span>!</span></strong
+      ><b>Laboratorio</b>
+      <nav>
+        <button id="juego" aria-pressed="true">Simulador</button
+        ><button id="editor">Editor de salas</button>
+      </nav>
+      <small id="version"></small>
+    </header>
+    <main>
+      <aside>
+        <div id="ajustes">
+          <h2>Partida de prueba</h2>
+          <label>Sala<select id="sala"></select></label>
+          <div class="dos">
+            <label>Jugadores<input id="cantidad" type="number" min="1" max="4" value="4" /></label
+            ><label>Semilla<input id="semilla" type="number" value="777" /></label>
+          </div>
+          <label
+            >Latencia de ida y vuelta (ms)<input
+              id="rtt"
+              type="number"
+              min="0"
+              max="2000"
+              step="10"
+              value="120"
+          /></label>
+          <label class="linea"><input type="checkbox" id="duelo" checked /> Competitivo</label>
+          <label class="linea"
+            ><input type="checkbox" id="auto" checked /> Bot para el jugador rojo</label
+          >
+          <button id="iniciar" class="primario">Aplicar y reiniciar</button>
+          <h2>Intervenir</h2>
+          <div id="acciones"></div>
+        </div>
+        <div id="diseno" hidden>
+          <h2>Mi escenario</h2>
+          <label class="linea"><input id="exterior" type="checkbox" checked /> Al aire libre</label>
+          <div id="riesgos"></div>
+          <h2>Piezas</h2>
+          <div id="piezas"></div>
+          <p>
+            Elige una pieza y toca el plano. Arrastra para moverla. Usa Supr para quitar la
+            selección.
+          </p>
+          <div class="dos">
+            <button id="borrar">Quitar</button><button id="validar">Validar</button>
+          </div>
+          <button class="primario" id="probar">Probar escenario</button>
+          <div class="dos">
+            <button id="guardar">Guardar JSON</button><button id="abrir">Abrir JSON</button>
+          </div>
+        </div>
+      </aside>
+      <section>
+        <div class="barra">
+          <div>
+            <small id="estado">SIMULACIÓN</small>
+            <h1 id="titulo">Parque</h1>
+          </div>
+          <div id="metricas"></div>
+        </div>
+        <canvas
+          width="1560"
+          height="850"
+          tabindex="0"
+          aria-label="Vista del mundo de pruebas"
+        ></canvas>
+        <div id="reloj" class="barra">
+          <button id="pausa">Pausar</button><button id="paso">+10 ms</button>
+          <select aria-label="Velocidad" id="ritmo">
+            <option value=".25">¼ ×</option>
+            <option value=".5">½ ×</option>
+            <option value="1" selected>1 ×</option>
+            <option value="2">2 ×</option>
+            <option value="4">4 ×</option>
+          </select>
+          <output id="tiempo"></output>
+          <button id="repetir">Repetir</button><button id="exportar">Descargar</button
+          ><button id="importar">Cargar cinta</button>
+        </div>
+        <div id="nota" role="status"></div>
+        <div id="equipo"></div>
+        <p id="ayuda">
+          Para controlar al rojo desmarca su bot y pulsa el tablero. Usa flechas o WASD para
+          moverte, clic para disparar y E para interactuar. Pulsa R para resolver un reto de prueba.
+        </p>
+        <input type="file" id="archivo" hidden accept=".json" />
+      </section>
+    </main>
+    <script>
+      /*aplicacion*/
+    </script>
+  </body>
+</html>

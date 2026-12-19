@@ -4,7 +4,7 @@ import { hayPeligro } from '../motor/catalogo.ts';
 import { cercano, cerca, tocar } from '../mundo/ventiladores.js';
 import { activo } from './actividad.js';
 import { ruta } from '../mundo/rutas.js';
-import { enLago, lago } from '../mundo/agua.js';
+import { enLago, lagoActual } from '../mundo/agua.ts';
 import { libre, bloqueador, distancia, mover, rumbos, transitable } from '../mundo/colisiones.js';
 import { datos } from '../base/parametros.js';
 
@@ -24,6 +24,7 @@ export function visitar(sesion, p, fan = cercano(sesion, p)) {
 export function caminar(sesion, vecino, dt) {
   if (enLago(sesion, vecino)) {
     // Si la orilla los alcanza, los vecinos vuelven a terreno seco.
+    const lago = lagoActual(sesion);
     const a = Math.atan2(vecino.y - lago.y, vecino.x - lago.x);
     const x = vecino.x + Math.cos(a) * dt * 84;
     const y = vecino.y + Math.sin(a) * dt * 84;

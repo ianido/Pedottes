@@ -16,10 +16,10 @@ import { dibujarPeste, dibujarHipo, halo, salpicar, alertas } from './avisos.js'
 import { dibujarCorazones } from './corazones.js';
 import { decorarExtra, dibujarOnda } from './objetos.js';
 import { dibujarCocodrilos, flotarOvni, ondasNado, sueloNuevo, dibujarParque } from './entorno.js';
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 import { visual } from '../red/latencia.js';
 import { dibujarJefe, avatar, personaje } from './actores.js';
-import { enLago } from '../mundo/agua.js';
+import { enLago } from '../mundo/agua.ts';
 import { Duracion, Caida } from '../base/recursos.js';
 import { escalaNube } from '../juego/proyectiles.js';
 import { comidas } from '../juego/botines.js';

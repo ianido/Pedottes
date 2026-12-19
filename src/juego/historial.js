@@ -1,7 +1,7 @@
 /** Posiciones elegibles para compensar disparos remotos. */
 
 import { ajustes } from '../base/parametros.js';
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 
 export function registrarPosiciones(sesion) {
   const cuerpos = new Map();

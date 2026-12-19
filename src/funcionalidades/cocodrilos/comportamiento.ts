@@ -1,38 +1,13 @@
-/** Natación, velocidad y persecución de cocodrilos. */
-
-import { lago, enLago } from './agua.js';
-import { Paso } from '../base/parametros.js';
-import { llueve } from './clima.js';
-import { distancia } from './colisiones.js';
-import { equipo } from '../juego/equipo.js';
-import { tumbarJugador } from '../juego/vidas.js';
-
-const excursionistas = [
-  [346, 305],
-  [721, 194],
-  [1190, 394],
-  [192, 628],
-  [641, 798],
-  [1350, 807],
-];
-const arboles = [
-  [110, 208],
-  [331, 204],
-  [899, 192],
-  [1240, 238],
-  [1400, 468],
-  [1232, 715],
-  [485, 791],
-  [157, 772],
-  [353, 581],
-  [110, 384],
-].map(([x, y]) => [x - 30, y - 21, 60, 42]);
-
-const velocidad = (sesion, p) =>
-  Paso * (enLago(sesion, p) ? 0.6 : 1) * (llueve(sesion, p) ? 0.7 : 1);
-
-export function nuevoCoco(sesion, p) {
-  let sitio;
+import type { SesionJuego } from '../../motor/sesion.ts';
+import type { Jugador, Cocodrilo } from '../../motor/entidades.ts';
+import reglas from './configuracion.json';
+import { lagoActual, enLago } from '../../mundo/agua.ts';
+import { distancia } from '../../mundo/colisiones.js';
+import { equipo } from '../../juego/equipo.ts';
+import { tumbarJugador } from '../../juego/vidas.js';
+export function nuevoCoco(sesion: SesionJuego, p: Jugador): Cocodrilo {
+  const lago = lagoActual(sesion);
+  let sitio = { x: lago.x, y: lago.y };
   for (let i = 0; i < 20; i++) {
     const a = sesion.azar() * Math.PI * 2;
     const r = Math.sqrt(sesion.azar()) * 0.9;
@@ -58,12 +33,17 @@ export function nuevoCoco(sesion, p) {
   };
 }
 
-export function actividadLago(sesion, dt) {
-  const jugadores = equipo(sesion);
+export function actividadLago(sesion: SesionJuego, dt: number, config = reglas) {
+  const jugadores: Jugador[] = equipo(sesion);
+  if (!config.activo) sesion.terreno.cocodrilos.length = 0;
   for (const p of jugadores) {
     const nadando = enLago(sesion, p) && !p.d && !p.reto;
     p.nado = nadando ? (p.nado || 0) + dt : 0;
-    if (p.nado >= 3 - 1e-8 && !sesion.terreno.cocodrilos.some((c) => c.objetivo === p.numero)) {
+    if (
+      config.activo &&
+      p.nado >= config.espera - 1e-8 &&
+      !sesion.terreno.cocodrilos.some((c) => c.objetivo === p.numero)
+    ) {
       sesion.terreno.cocodrilos.push(nuevoCoco(sesion, p));
     }
   }
@@ -75,15 +55,14 @@ export function actividadLago(sesion, dt) {
       continue;
     }
     c.angulo = Math.atan2(p.y - c.y, p.x - c.x);
-    const paso = Math.min(distancia(c, p), 235 * dt);
+    const paso = Math.min(distancia(c, p), config.velocidad * dt);
     c.x += paso * Math.cos(c.angulo);
     c.y += paso * Math.sin(c.angulo);
-    if (distancia(c, p) <= 38 && !p.escudo) {
+    if (distancia(c, p) <= config.alcance && !p.escudo) {
       sesion.terreno.cocodrilos.splice(i, 1);
       p.mordisco = sesion.partida.tiempo + 0.92;
       p.nado = 0;
-      tumbarJugador(sesion, p, 1.65);
+      tumbarJugador(sesion, p, config.caida);
     }
   }
 }
-export { arboles, velocidad, excursionistas };

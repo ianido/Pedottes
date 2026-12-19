@@ -5,7 +5,7 @@ import { tactil } from '../base/pantalla.js';
 import { tono } from './tono.js';
 export { tono };
 import { datos } from '../base/recursos.js';
-import { enLago } from '../mundo/agua.js';
+import { enLago } from '../mundo/agua.ts';
 import { cancelarVoz, precargarVoces, vigilarVoz } from './voces.js';
 export { cancelarVoz, reaccion, voz } from './voces.js';
 

@@ -17,7 +17,7 @@ flowchart TD
     J -->|No| L["Descartar"]
 ```
 
-El [contrato](../src/motor/comandos.ts) separa las intenciones del formato de red. El [adaptador](../src/entrada/comandos.js) predice el sonido en el invitado. [La autoridad](../src/juego/ordenes.js) vuelve a comprobar la recarga y aplica el adelanto por latencia. Las muestras locales de dirección se toman por paso. Los mensajes de movimiento remoto caducan si dejan de renovarse.
+El [contrato](../src/motor/comandos.ts) separa las intenciones del formato de red. El [adaptador](../src/entrada/comandos.js) predice el sonido en el invitado. [La autoridad](../src/juego/ordenes.ts) vuelve a comprobar la recarga y aplica el adelanto por latencia. Las muestras locales de dirección se toman por paso. Los mensajes de movimiento remoto caducan si dejan de renovarse.
 
 | Comando | Representación de red | Restricción principal |
 |---|---|---|
@@ -90,7 +90,7 @@ iniciar(sesion, catalogo.niveles.length - 1)
 
 - **Poderes.** Los ángulos están en radianes. El catálogo permite combinar ángulos, rebotes, duración de vuelo, factor de velocidad, recarga, congelación y área. [Proyectiles](../src/juego/proyectiles.js) interpreta esas propiedades. Un efecto físico inédito requiere programar su comportamiento y representación.
 - **Salas.** `fijo` usa un plano existente de 0 a 4. `destino` reserva un tema. `sorteo` toma uno de los temas restantes sin repetirlo. En competitivo manda el reloj. Para los demás modos se elige `impactos` o `jefes` y una meta. Una sala de jefes requiere `refuerzos` o `pareja`. El campo opcional `intermedio` selecciona pollo, lava o patata en Fiesta.
-- **Enemigos.** [Comportamientos](../src/juego/comportamientos.js) comparte el aviso y lanzamiento entre vecinos y jefes, y la ruta entre mascotas y perseguidores. [Jefes](../src/juego/jefes.js) decide si el contacto implica captura o daño.
+- **Enemigos.** [Comportamientos](../src/juego/comportamientos.ts) comparte el aviso y lanzamiento entre vecinos y jefes, y la ruta entre mascotas y perseguidores. [Jefes](../src/juego/jefes.js) decide si el contacto implica captura o daño.
 - **Publicación.** Todos los clientes deben compilar los mismos catálogos. La red intercambia identificadores y semillas. Las extensiones de prueba viven en el proceso de Node. Para incorporar una al juego público sigue [las recetas](08-cambios.md) y revisa gráficos, música, ayuda y sincronización.
 
 [Volver al índice](README.md) · [Decisión de infraestructura →](13-infraestructura.md)

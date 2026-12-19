@@ -1,6 +1,6 @@
 import { elemento } from '../base/pantalla.js';
 import { sesion, enlace, partida } from './sesion.js';
-import { equipo } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.ts';
 import { tareas } from '../juego/eventos.js';
 import { meta, tiempo } from '../juego/salas.js';
 

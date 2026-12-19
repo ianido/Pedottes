@@ -5,7 +5,7 @@ import { circulo, tinta, barra, texto, etiqueta } from './lienzo.js';
 import { comidas, poderDe } from '../juego/botines.js';
 import { sesion, partida, premios, interfazLocal } from '../interfaz/sesion.js';
 import { reducido, reaccion } from '../audio/efectos.js';
-import { equipo, policia } from '../juego/equipo.js';
+import { equipo, policia } from '../juego/equipo.ts';
 import { visual } from '../red/latencia.js';
 import { datos } from '../base/recursos.js';
 import { activo, eventos, tareas } from '../juego/eventos.js';

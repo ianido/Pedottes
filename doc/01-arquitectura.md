@@ -48,10 +48,10 @@ El proyecto [.NET](../Pedottes.csproj) es una herramienta de autoría en Windows
 ```mermaid
 flowchart TB
     I["Portada, teclado, ratón y táctil"] --> P["principal.js · cuadro"]
-    P -->|Individual o anfitrión| S["simulacion.js · avanzar"]
+    P -->|Individual o anfitrión| S["simulacion.ts · avanzar"]
     P -->|Invitado| G["invitado.js · controles"]
     G --> N["Transporte · WebRTC o memoria"]
-    N --> R["SalaRed"] --> H["ordenes.js · orden"]
+    N --> R["SalaRed"] --> H["ordenes.ts · orden"]
     S <--> M["Mundo · rutas, clima y colisiones"]
     H --> E["Estado de SesionJuego"]
     S --> E
@@ -64,7 +64,7 @@ Es un mapa de responsabilidades de varios roles. Una misma pestaña no procesa a
 
 ## Quién conserva cada dato
 
-[estado.js](../src/base/estado.js) define las clases de estado. [SesionJuego](../src/motor/sesion.ts) construye una instancia de cada clase de simulación por mundo. [El cliente](../src/interfaz/sesion.js) crea la sesión de la pestaña y mantiene el teclado, interfaz y sonido aparte. Las reglas reciben la sesión como primer argumento cuando la necesitan. El protocolo selecciona explícitamente qué se copia.
+[estado.ts](../src/motor/estado.ts) define las clases de estado. [SesionJuego](../src/motor/sesion.ts) construye una instancia de cada clase de simulación por mundo. [El cliente](../src/interfaz/sesion.js) crea la sesión de la pestaña y mantiene el teclado, interfaz y sonido aparte. Las reglas reciben la sesión como primer argumento cuando la necesitan. El protocolo selecciona explícitamente qué se copia.
 
 | Instancia | Guarda | Quién cambia el dato |
 |---|---|---|
@@ -77,7 +77,7 @@ Es un mapa de responsabilidades de varios roles. Una misma pestaña no procesa a
 | `sonidoLocal` e `interfazLocal` | Contexto de audio, avisos y disponibilidad de récords | Audio e interfaz del dispositivo |
 | `nubes` | Proyectiles activos | Lanzamiento, simulación o réplica |
 
-[Equipo](../src/juego/equipo.js) mantiene aparte `extras` y `vecinos`. `equipo()` reúne al héroe y al resto de jugadores. En el invitado el héroe es quien usa ese dispositivo, aunque su número sea 2, 3 o 4. Para identificarlo usa `numero`, nunca el índice de la lista.
+[Equipo](../src/juego/equipo.ts) mantiene aparte `extras` y `vecinos`. `equipo()` reúne al héroe y al resto de jugadores. En el invitado el héroe es quien usa ese dispositivo, aunque su número sea 2, 3 o 4. Para identificarlo usa `numero`, nunca el índice de la lista.
 
 ## Relaciones entre entidades en memoria
 
@@ -117,7 +117,7 @@ Este diagrama representa una partida en curso. Una persona puede tener varias nu
 ```mermaid
 flowchart TD
     A["principal.js"] --> B["motor/reloj.ts"]
-    B --> C["juego/simulacion.js"]
+    B --> C["juego/simulacion.ts"]
     C --> S["salas.js"]
     C --> J["jefes.js"]
     J --> S
@@ -129,7 +129,7 @@ flowchart TD
 
 Las flechas representan importaciones ejecutables seleccionadas. La transición de derrota y el cierre normal comparten una función en [transiciones.js](../src/juego/transiciones.js). Esto permite que vidas y resumen cooperen sin importarse mutuamente. El mismo criterio separa la geometría de agua de la actividad de cocodrilos.
 
-El grafo de 2.7.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
+El grafo de 3.0.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
 
 Las reglas reciben al participante de forma explícita. Por ejemplo, `tumbarJugador(sesion, jugador, duracion, causante)` aplica el daño a su destinatario y mantiene la identidad del anfitrión. [Ver comandos, transiciones y extensiones](12-extensiones.md).
 
