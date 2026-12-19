@@ -28,6 +28,7 @@
   },
   "red": {
     "estadoMs": 50,
+    "limiteColaBytes": 8192,
     "movimientoMs": 32,
     "caducidadMovimientoMs": 300,
     "compensacionMaximaMs": 150

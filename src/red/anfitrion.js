@@ -1,36 +1,10 @@
-/** Publica el estado autoritativo a intervalos configurables. */
+import { enlace } from '../interfaz/sesion.js';
+import { salir, salaRed } from './canal.js';
 
-import { ajustes } from '../base/parametros.js';
-import { sesion, partida, enlace } from '../interfaz/sesion.js';
-import { salir, enlaces } from './canal.js';
-import { foto, paquete, bases } from './mensajes.js';
-import { transmitir } from './medidas.js';
-
+/** El reloj de caducidad del canal sigue avanzando aunque la partida se detenga. */
 export function sincronizar() {
-  if (enlace.invitado && enlace.ultimoEstado && performance.now() - enlace.ultimoEstado > 30000) {
+  const ahora = performance.now();
+  if (enlace.invitado && enlace.ultimoEstado && ahora - enlace.ultimoEstado > 30000)
     return salir('Se perdió la conexión.');
-  }
-  if (!enlaces.size || performance.now() - enlace.ultimoEnvio < ajustes.red.estadoMs) {
-    return;
-  }
-  enlace.ultimoEnvio = performance.now();
-  const estado = foto(sesion);
-  for (const [c, p] of enlaces) {
-    if (!c.open || c.dataChannel?.bufferedAmount > 8192) {
-      continue;
-    }
-    const aplicado =
-      Math.round(
-        Math.min(
-          ajustes.red.caducidadMovimientoMs / 1000,
-          partida.tiempo - (p.orden ?? partida.tiempo),
-        ) * 1000,
-      ) / 1000;
-    transmitir(c, {
-      ...paquete(bases.get(c), estado),
-      numero: p.numero,
-      aplicado,
-    });
-    bases.set(c, estado);
-  }
+  if (!enlace.invitado) salaRed.publicar(ahora);
 }

@@ -31,7 +31,7 @@ Edita [config/juego.json](../config/juego.json). [El validador](../scripts/confi
 | `combate` | `velocidadNubePxS` 335, `segundosRecarga` 0,34, `segundosAviso` 1,4, `segundosCaida` 1,5, `segundosSueno` 3, `segundosPoder` 10 | Disparo, alerta inicial, daño y botines |
 | `clima` | `velocidadVientoPxS` 395, `segundosGiro` 10 | Ventiladores y reloj de ráfagas |
 | `puntuacion` | `puntosImpacto` 10, `factorDuelo` 3, `puntosCorazon` 50, `segundosCorazon` 15 | Impactos, corazones y ayuda |
-| `red` | `estadoMs` 50, `movimientoMs` 32, `caducidadMovimientoMs` 300, `compensacionMaximaMs` 150 | Anfitrión, invitado, historial y compensación |
+| `red` | `estadoMs` 50, `movimientoMs` 32, `caducidadMovimientoMs` 300, `compensacionMaximaMs` 150, `limiteColaBytes` 8192 | Anfitrión, invitado, historial y compensación |
 
 El sufijo `PxS` indica unidades lógicas del tablero por segundo y `Ms` indica milisegundos. Escribe los decimales con punto en el JSON. El intervalo de movimiento debe ser inferior al de caducidad. El cupo acepta de dos a cuatro personas. Las pruebas de campaña con cuatro bots requieren la configuración de cuatro participantes.
 
@@ -52,7 +52,7 @@ El sufijo `PxS` indica unidades lógicas del tablero por segundo y `Ms` indica m
 | [vestuario](../src/juego/vestuario.js) · `precios` | 0, 0, 0, 0, 50, 120, 220, 350, 500 | Umbrales por índice de traje |
 | [participantes](../src/juego/participantes.js) y [conexión](../src/red/conexion.js) | 3 invitados, perfiles 0 a 4 | [Límites relacionados](10-escalabilidad.md) |
 | [anfitrión](../src/red/anfitrion.js) · `sincronizar` | 50 ms, 8192 bytes en cola | [Frecuencias de red](06-red.md) |
-| [menú](../src/interfaz/menu.js) · `montarInicio` | Versión visible 2.6.0 | El prefijo de red `pedottes-v11-` se gestiona aparte |
+| [menú](../src/interfaz/menu.js) · `montarInicio` | Versión visible 2.7.0 | El prefijo de red `pedottes-v11-` se gestiona aparte |
 
 [Planos.cs](../Planos.cs) contiene `Muebles`, `Arcade` y `Taller`, los puntos `Vecinos`, `Invitados` y `Artesanos` y los candidatos `Sitios` para ventiladores. El exportador renombra `Muebles` como `muebles` y `Vecinos` como `inicio`. [`colocar`](../src/mundo/ventiladores.js) centra y reduce al 90 % muchos rectángulos originales y añade el ala lateral. Comprueba el resultado en pantalla.
 

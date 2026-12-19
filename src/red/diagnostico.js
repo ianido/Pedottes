@@ -6,30 +6,13 @@ import { canvas } from '../base/pantalla.js';
 import { estadoAudio } from '../audio/efectos.js';
 import { intervaloVisual, compensacion } from './latencia.js';
 import { barra, texto } from '../vista/lienzo.js';
-import { medidas, red, transmitir } from './medidas.js';
+import { medidas, red, sondear } from './medidas.js';
+
 export function diagnostico() {
   const ahora = performance.now();
   const lapso = ahora - red.inicio;
   const canales = enlace.invitado ? [enlace.canal] : [...enlaces.keys()];
-  for (const c of canales) {
-    if (!c?.open) {
-      continue;
-    }
-    let m = medidas.get(c);
-    if (!m) {
-      m = {
-        enviado: -Infinity,
-      };
-      medidas.set(c, m);
-    }
-    if (ahora - m.enviado >= 1000) {
-      m.enviado = ahora;
-      m.pendiente = true;
-      transmitir(c, {
-        ping: ahora,
-      });
-    }
-  }
+  sondear(canales, ahora);
   red.cuadros++;
   if (lapso >= 1000) {
     red.fps = Math.round((red.cuadros * 1000) / lapso);
@@ -42,7 +25,7 @@ export function diagnostico() {
   if (!enlace.mostrarRed) {
     return;
   }
-  const lista = canales.filter((c) => c?.open);
+  const lista = canales.filter((c) => c?.abierto);
   const lineas = [
     'F3   •   ' +
       (enlace.invitado ? 'Invitado' : enlace.codigo ? 'Anfitrión' : 'Individual') +
@@ -67,7 +50,7 @@ export function diagnostico() {
         (ms == null ? '…' : Math.round(ms) + ' ms') +
         '   •   ' +
         (enlace.invitado
-          ? 'Cola ' + c.dataChannel.bufferedAmount + ' B'
+          ? 'Cola ' + c.pendientes + ' B'
           : 'Compensa ' + Math.round(compensacion(c)) + ' ms')
       );
     }),

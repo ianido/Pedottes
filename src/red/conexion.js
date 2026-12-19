@@ -1,66 +1,12 @@
-import { salir, enviar, enlaces } from './canal.js';
-/** Crea la sala PeerJS, admite invitados y libera canales al salir. */
-import { sesion, partida, enlace, nubes, extras } from '../interfaz/sesion.js';
-
-import { avisarEntrada } from '../vista/marcador.js';
-import { admitir } from '../juego/participantes.js';
-import { equipo } from '../juego/equipo.js';
-
-import { avisoNombre, nombreValido, elemento, portada } from '../base/pantalla.js';
-import { transmitir, medir } from './medidas.js';
-import { orden } from '../juego/ordenes.js';
-import { compensacion } from './latencia.js';
+/** PeerJS descubre la sala. El transporte gestiona los datos de cada participante. */
+import { salir, enviar, enlaces, salaRed } from './canal.js';
+import { sesion, partida, enlace } from '../interfaz/sesion.js';
+import { avisoNombre, elemento, portada } from '../base/pantalla.js';
+import { medir } from './medidas.js';
+import { CanalWebRTC } from './webrtc.ts';
 import { iniciar } from '../juego/salas.js';
 import { preferencias } from '../interfaz/vestuario.js';
 import { recibir } from './invitado.js';
-function aceptar(c) {
-  let p = null;
-  c.on('data', (o) => {
-    if (p) {
-      if (!medir(c, o)) {
-        orden(sesion, p, o, compensacion(c));
-      }
-      return;
-    }
-    if (!nombreValido(o?.nombre) || !Number.isInteger(o?.perfil) || o.perfil < 0 || o.perfil > 4) {
-      return;
-    }
-    p = admitir(sesion, o);
-    if (!p) {
-      c.send({ error: 'La partida está llena o ya tiene policía.' });
-      return;
-    }
-    enlaces.set(c, p);
-    avisarEntrada(p);
-    for (const otro of enlaces.keys()) {
-      if (otro.open) {
-        transmitir(otro, {
-          entrada: {
-            nombre: p.nombre,
-            perfil: p.perfil,
-          },
-        });
-      }
-    }
-  });
-  function quitar() {
-    if (enlaces.delete(c)) {
-      for (const q of equipo(sesion)) {
-        if (q.causante === p.numero) {
-          q.causante = null;
-        }
-      }
-      extras.splice(extras.indexOf(p), 1);
-      for (let i = nubes.length - 1; i >= 0; i--) {
-        if (nubes[i].autor === p.numero) {
-          nubes.splice(i, 1);
-        }
-      }
-    }
-  }
-  c.on('close', quitar);
-  c.on('error', quitar);
-}
 
 function conectar(intentos = 0) {
   const unir = elemento('accion').value === 'unir';
@@ -98,7 +44,10 @@ function conectar(intentos = 0) {
       fallo();
     }
   });
-  actual.on('connection', (c) => (unir ? c.close() : aceptar(c)));
+  actual.on('connection', (c) => {
+    if (unir || enlace.peer !== actual) return c.close();
+    salaRed.aceptar(new CanalWebRTC(c));
+  });
   actual.on('open', () => {
     if (enlace.peer !== actual) {
       return;
@@ -111,23 +60,26 @@ function conectar(intentos = 0) {
       return;
     }
     enlace.invitado = true;
-    enlace.canal = actual.connect(id, {
+    const conexion = actual.connect(id, {
       serialization: 'json',
       reliable: true,
     });
-    enlace.canal.on('open', () =>
+    const canal = new CanalWebRTC(conexion);
+    enlace.canal = canal;
+    conexion.on('open', () => {
+      if (enlace.canal !== canal || enlace.peer !== actual) return;
       enviar({
         perfil: partida.perfil,
         nombre: partida.jugador,
         ...preferencias(),
-      }),
-    );
-    enlace.canal.on('data', (o) => {
-      if (enlace.peer === actual && !medir(enlace.canal, o)) {
+      });
+    });
+    canal.alRecibir((o) => {
+      if (enlace.peer === actual && !medir(canal, o)) {
         recibir(o);
       }
     });
-    enlace.canal.on('close', () => {
+    canal.alCerrar(() => {
       if (enlace.peer === actual) {
         salir(
           enlace.ultimoEstado
@@ -136,7 +88,6 @@ function conectar(intentos = 0) {
         );
       }
     });
-    enlace.canal.on('error', fallo);
   });
 }
 

@@ -1,0 +1,50 @@
+{
+  "¡Uy, qué peste!": [
+    0.0,
+    1.10971
+  ],
+  "¡Ay, no!": [
+    1.17637,
+    0.80753
+  ],
+  "¡Me vengaré!": [
+    2.05057,
+    0.9785
+  ],
+  "¡Ahora verás!": [
+    3.09574,
+    0.97111
+  ],
+  "¡Ya vas a ver!": [
+    4.13351,
+    0.98032
+  ],
+  "Apagón": [
+    5.1805,
+    0.75102
+  ],
+  "Ventiladores a tope": [
+    5.99819,
+    1.31202
+  ],
+  "Suelo enjabonado": [
+    7.37687,
+    1.17506
+  ],
+  "Invasión de gatos": [
+    8.61859,
+    1.26036
+  ],
+  "Gravedad cero": [
+    9.94562,
+    0.93293
+  ],
+  "Lluvia de corazones": [
+    10.94522,
+    1.20376
+  ],
+  "¡La abuela se quitó la chancleta!": [
+    12.21565,
+    2.18367
+  ]
+}

@@ -38,7 +38,44 @@ sequenceDiagram
 
 [`conectar`](../src/red/conexion.js) usa PeerJS 1.5.5. El primer intento de registro puede tener hasta cuatro reintentos si el identificador ya está ocupado. El límite de conexión es 18 s. Se aceptan altas en `juego` y `puerta`. Una vez recibida la primera foto, pasar más de 30 s sin estado provoca la salida del invitado. El anfitrión elimina al desconectado y sus nubes. No hay migración del anfitrión ni recuperación persistente de una sala.
 
-[Conexión](../src/red/conexion.js) valida el mensaje de alta y [participantes](../src/juego/participantes.js) asigna el cupo y la posición. [Canal](../src/red/canal.js) centraliza envío y cierre. [El códec](../src/motor/comandos.ts) convierte cada mensaje en una intención y rechaza acciones ambiguas. [El ejecutor](../src/juego/ordenes.js) aplica las mismas reglas que para los bots y el anfitrión. Consulta [los cinco comandos](12-extensiones.md) y [los intervalos de red](04-parametros.md). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
+[Conexión](../src/red/conexion.js) crea el adaptador, [SalaRed](../src/red/sala.js) valida el mensaje de alta y [participantes](../src/juego/participantes.js) asigna el cupo y la posición. [Canal](../src/red/canal.js) centraliza envío y cierre. [El códec](../src/motor/comandos.ts) convierte cada mensaje en una intención y rechaza acciones ambiguas. [El ejecutor](../src/juego/ordenes.js) aplica las mismas reglas que para los bots y el anfitrión. Consulta [los cinco comandos](12-extensiones.md) y [los intervalos de red](04-parametros.md). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
+
+## El mismo protocolo en navegador y Node
+
+```mermaid
+flowchart TD
+    A["PeerJS · descubrimiento"] --> B["CanalWebRTC"]
+    M["Reloj virtual · pruebas"] --> N["EnlaceMemoria"]
+    B --> T["Transporte"]
+    N --> T
+    T -->|Alta u orden| S["SalaRed · número asociado al canal"]
+    S --> J["Motor del anfitrión"]
+    J --> F["foto y paquete por canal"]
+    F --> T
+    T -->|Estado| R["Réplica del invitado"]
+    R --> V["Predicción y presentación o aserciones en Node"]
+```
+
+[Transporte](../src/red/transporte.ts) define `abierto`, `pendientes` en bytes, `enviar`, `alRecibir`, `alCerrar`, `alReanudar` y `cerrar`. Cada suscripción devuelve una función para retirarla. El retorno de `enviar` indica aceptación local del envío. El destinatario procesa el mensaje posteriormente. El identificador del jugador procede del canal admitido.
+
+[WebRTC](../src/red/webrtc.ts) traduce los eventos de PeerJS. Se conserva el prefijo `pedottes-v11-`, la serialización JSON y el formato de altas, órdenes, ping, fotos y diferencias. [La réplica](../src/red/replica.js) mantiene una base sin predicción y entrega una copia al mundo local. Audio, animaciones y correcciones visuales viven en [invitado.js](../src/red/invitado.js).
+
+```mermaid
+stateDiagram-v2
+    [*] --> pendiente
+    pendiente --> activo: alta válida
+    activo --> activo: órdenes y diferencias
+    activo --> interrumpido: corte simulado
+    interrumpido --> activo: reanudar y enviar foto completa
+    pendiente --> cerrado: cancelar
+    activo --> cerrado: salida o error definitivo
+    interrumpido --> cerrado: finalizar
+    cerrado --> [*]
+```
+
+En [memoria](../src/red/memoria.ts) cada dirección tiene una cola ordenada de mensajes serializados y un retardo configurable. El corte vacía ambas colas. Al reanudar se conserva el participante, se invalida la base de diferencias y la siguiente publicación es completa. **En el navegador, cerrar definitivamente el canal elimina al participante.** Volver a entrar con el código crea un alta nueva. El cierre del anfitrión finaliza la partida.
+
+`npm run prueba:red` usa tres invitados y un anfitrión. [El ensayo](../tests/red.js) comprueba los comandos v11, el rechazo del quinto participante, el cierre, una cola congestionada y la igualdad de las tres réplicas respecto de la foto autoritativa tras drenar los mensajes. [Ver resultados y costes](13-infraestructura.md).
 
 ## Qué viaja realmente
 

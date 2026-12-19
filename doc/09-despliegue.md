@@ -64,6 +64,8 @@ flowchart TD
 - `npm run format` reescribe las rutas indicadas en [package.json](../package.json) con Prettier. Revisa el diff antes de confirmar.
 - `npm test` comprueba los contratos TypeScript, analiza los ciclos y la frontera del motor, ejecuta las regresiones y termina con [la campaña sin pantalla](11-motor.md).
 - `node pruebas.cjs` inicia [pruebas.cjs](../pruebas.cjs), compila [regresion.js](../tests/regresion.js) con esbuild y usa DOM, audio y almacenamiento remoto simulados. Incluye salas, impactos, transiciones, rutas, sincronización y contrato de récords.
+- `npm run prueba:red` valida la compatibilidad de mensajes y la convergencia de tres invitados con retrasos y cortes simulados. `npm run medir:infraestructura` genera la [tabla de referencia](13-infraestructura.md) bajo demanda. Los tiempos dependen del equipo y quedan fuera del criterio de aprobación de Vercel.
+- `node tests/voces.mjs` comprueba que los doce segmentos existan, tengan muestras audibles y respeten la cancelación y el silencio.
 - `npm run check` verifica formato y ejecuta las pruebas. La compilación de Vercel corre `npm test` antes del empaquetado, sin el paso de formato.
 - Una prueba de navegador comprueba otras fronteras. Una partida local correcta no garantiza que el CDN encuentre un WAV ni que dos navegadores puedan negociar WebRTC.
 
@@ -88,6 +90,26 @@ El archivo [tsconfig.json](../tsconfig.json) habilita TypeScript estricto para l
 | Solo falla el multijugador | Verificar carga de PeerJS, código, conectividad y [diagnóstico](06-red.md) |
 
 Si una revisión rompe producción, identifica el último commit funcional. En una rama limpia prepara `git revert SHA_DEL_CAMBIO`, revisa la reversión, repite las pruebas e intégrala en `main`. Verifica el nuevo despliegue. Una reversión de Git no revierte datos persistidos en Redis.
+
+## Voces en dispositivos táctiles
+
+```mermaid
+flowchart TD
+    A["Gesto para jugar"] --> B["Activar AudioContext"]
+    B --> C["Dispositivo táctil · precargar voces.wav"]
+    R["Reacción o aviso"] --> D{"¿Táctil?"}
+    D -->|Sí| E["Frase fija según voces.json"]
+    D -->|No| S["Voz española del sistema"]
+    S -->|Ausente, error o sin inicio en 850 ms| E
+    E --> F["Canal de efectos con volumen y silencio"]
+    C --> F
+```
+
+[Las voces](../src/audio/voces.js) emplean un [WAV](../audio/voces.wav) compartido y [marcas de inicio y duración](../audio/voces.json) en segundos. El HTML autónomo lo incluye en el archivo y la web lo descarga por separado. En táctil el bocadillo mantiene el nombre personalizado y la reproducción usa una frase genérica. El apodo solo se pronuncia con síntesis que el navegador identifique como local. El juego conserva la separación mínima entre reacciones. Si la descarga o decodificación falla quedan el bocadillo y un efecto sintetizado.
+
+**Comprobación en iPhone.** Con el volumen multimedia activo, recarga, entra en una partida y toca el botón de disparo para acertar a una persona. Verifica que el bocadillo tenga voz. Silencia desde el engranaje, vuelve a activar el sonido y repite tras cambiar de pestaña. La prueba de WebKit en Windows cubre navegación y controles. Esa compilación carece de Web Audio, así que hay que comprobar el sonido final en un dispositivo físico.
+
+**Autoría opcional.** Los doce textos de [generar-voces.py](../scripts/generar-voces.py) son frases fijas del juego. Se generaron localmente con Piper TTS 1.9.2 y el modelo [es_ES-davefx-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_ES/davefx/medium). [Su ficha](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_ES/davefx/medium/MODEL_CARD) identifica el conjunto de datos como CC0. Para cambiarlos, prepara un entorno Python aislado con `piper-tts` y NumPy, coloca el ONNX y su `.onnx.json` juntos y ejecuta `python scripts/generar-voces.py ruta/al/modelo.onnx`. Revisa los clips resultantes de oído, actualiza las pruebas si cambia el repertorio y versiona únicamente el WAV, el índice y el generador. El juego y la compilación web funcionan sin Python ni el modelo.
 
 ---
 

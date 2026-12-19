@@ -122,7 +122,7 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.6.0</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.7.0</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       elemento('tipo').value = id;

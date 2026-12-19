@@ -1,10 +1,12 @@
-import { partida, enlace, extras } from '../interfaz/sesion.js';
+import { sesion, partida, enlace, extras } from '../interfaz/sesion.js';
 import { registrarMarca } from '../interfaz/records.js';
-import { entradas } from '../vista/marcador.js';
+import { entradas, avisarEntrada } from '../vista/marcador.js';
 import { pedirNombre } from '../interfaz/inicio.js';
 import { avisoNombre } from '../base/pantalla.js';
 import { transmitir } from './medidas.js';
-const enlaces = new Map();
+import { SalaRed } from './sala.js';
+export const salaRed = new SalaRed(sesion, avisarEntrada);
+const enlaces = salaRed.enlaces;
 
 export function salir(mensaje = '') {
   if (partida.modo !== 'inicio') {
@@ -12,9 +14,11 @@ export function salir(mensaje = '') {
   }
   const previo = enlace.peer;
   enlace.peer = null;
+  enlace.canal?.cerrar();
+  salaRed.cerrar();
   previo?.destroy();
   enlace.canal = null;
-  enlaces.clear();
+
   entradas.length = 0;
   partida.competitivo = false;
   enlace.codigo = '';
@@ -25,7 +29,7 @@ export function salir(mensaje = '') {
 }
 
 export function enviar(datos) {
-  if (enlace.canal?.open) {
+  if (enlace.canal?.abierto) {
     transmitir(enlace.canal, datos);
   }
 }

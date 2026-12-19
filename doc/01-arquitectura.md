@@ -50,12 +50,12 @@ flowchart TB
     I["Portada, teclado, ratón y táctil"] --> P["principal.js · cuadro"]
     P -->|Individual o anfitrión| S["simulacion.js · avanzar"]
     P -->|Invitado| G["invitado.js · controles"]
-    G --> N["Canal PeerJS"]
-    N --> H["ordenes.js · orden"]
+    G --> N["Transporte · WebRTC o memoria"]
+    N --> R["SalaRed"] --> H["ordenes.js · orden"]
     S <--> M["Mundo · rutas, clima y colisiones"]
     H --> E["Estado de SesionJuego"]
     S --> E
-    N -->|Recibir instantánea| E
+    N -->|Recibir instantánea| T["replica.js"] --> E
     E --> D["Vista, marcador y audio locales"]
     E -->|foto y paquete| N
 ```
@@ -129,7 +129,7 @@ flowchart TD
 
 Las flechas representan importaciones ejecutables seleccionadas. La transición de derrota y el cierre normal comparten una función en [transiciones.js](../src/juego/transiciones.js). Esto permite que vidas y resumen cooperen sin importarse mutuamente. El mismo criterio separa la geometría de agua de la actividad de cocodrilos.
 
-El grafo de 2.6.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
+El grafo de 2.7.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
 
 Las reglas reciben al participante de forma explícita. Por ejemplo, `tumbarJugador(sesion, jugador, duracion, causante)` aplica el daño a su destinatario y mantiene la identidad del anfitrión. [Ver comandos, transiciones y extensiones](12-extensiones.md).
 

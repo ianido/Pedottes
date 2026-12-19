@@ -8,11 +8,8 @@ import {
   partida,
   enlace,
   premios,
-  terreno,
   controlesLocales,
-  riesgos,
   teclas,
-  nubes,
   vecinos,
   extras,
 } from '../interfaz/sesion.js';
@@ -20,17 +17,17 @@ import { Paso } from '../base/recursos.js';
 import { mover } from '../mundo/colisiones.js';
 import { avisarEntrada } from '../vista/marcador.js';
 import { salir, enviar } from './canal.js';
-import { reconstruir } from './mensajes.js';
-import { ultimaSala, destinos, montarPlano } from '../mundo/escenarios.js';
+import { leerInstantanea, aplicarInstantanea } from './replica.js';
+
 import { sonido, aplausos, sonarPelea, grunido, reaccion } from '../audio/efectos.js';
-import { equipo, jefes } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.js';
 import { reproducirAviso } from '../vista/avisos.js';
 import { interpolar } from './latencia.js';
 import { reiniciarMusica } from '../audio/musica.js';
-import { colocar } from '../mundo/ventiladores.js';
+
 import { portada, campo, avisoNombre } from '../base/pantalla.js';
 import { sonidoComida, victoriaJefe, avisoRescate } from '../audio/premios.js';
-import { actualizarSolidos } from '../mundo/clima.js';
+
 import { orientar } from '../entrada/escritorio.js';
 import { procesarDisparo } from '../entrada/tactil.js';
 function predecir(movimiento, dt) {
@@ -50,6 +47,7 @@ export function reconciliar(seq, aplicado) {
 }
 
 export function recibir(mensaje) {
+  if (!mensaje || typeof mensaje !== 'object') return;
   if (mensaje.entrada) {
     avisarEntrada(mensaje.entrada);
     return;
@@ -57,41 +55,16 @@ export function recibir(mensaje) {
   if (mensaje.error) {
     return salir('La sala está llena o el policía ya está elegido.');
   }
-  enlace.baseRecibida = reconstruir(enlace.baseRecibida, mensaje);
-  if (!enlace.baseRecibida) {
-    return;
-  }
-  // El dibujo añade frases y la predicción mueve al jugador. Aislar la base.
-  const estado = structuredClone(enlace.baseRecibida);
-  if (
-    !estado ||
-    !Array.isArray(estado.jugadores) ||
-    !Array.isArray(estado.vecinos) ||
-    !Array.isArray(estado.nubes) ||
-    !Array.isArray(estado.ventiladores) ||
-    !['juego', 'puerta', 'reintento', 'victoria', 'mini', 'resumen', 'derrota'].includes(
-      estado.modo,
-    ) ||
-    !Number.isInteger(estado.sala) ||
-    estado.sala < 0 ||
-    estado.sala > ultimaSala ||
-    (sesion.catalogo.niveles[estado.sala].generador !== 'fijo' &&
-      !Object.hasOwn(destinos, estado.plano?.tema))
-  ) {
-    return;
-  }
-  const jugadorLocal = estado.jugadores.find((p) => p.numero === mensaje.numero);
-  if (!jugadorLocal) {
-    return;
-  }
+  const instantanea = leerInstantanea(sesion, mensaje);
+  if (!instantanea) return;
+  const { estado, jugadorLocal } = instantanea;
   reproducirCambios(estado, jugadorLocal);
   prepararInterpolacion(estado, jugadorLocal);
   const reinicio = prepararTransicion(estado, jugadorLocal);
-  aplicarInstantanea(estado, jugadorLocal);
+  aplicarInstantanea(sesion, estado, jugadorLocal);
   if (!reinicio) {
     reconciliar(jugadorLocal.seq || 0, mensaje.aplicado || 0);
   }
-  riesgos.jefe = jefes(sesion)[0] || null;
   enlace.ultimoEstado = performance.now();
 }
 
@@ -214,15 +187,6 @@ function prepararTransicion(estado, jugadorLocal) {
       reiniciarMusica();
       premios.contado = 0;
     }
-    partida.sala = estado.sala;
-    montarPlano(sesion, estado.plano);
-    colocar(
-      sesion,
-      estado.ventiladores.map((f) => [f.x, f.y, f.dir]),
-    );
-    if (estado.modo === 'mini') {
-      terreno.muebles = [];
-    }
   }
   if (!enlace.ultimoEstado) {
     portada.hidden = true;
@@ -237,62 +201,6 @@ function prepararTransicion(estado, jugadorLocal) {
     controlesLocales.errorReto = '';
   }
   return reinicio;
-}
-
-/** Traducir las claves estables del protocolo al estado de simulación del cliente. */
-function aplicarInstantanea(estado, jugadorLocal) {
-  if (
-    estado.clima &&
-    estado.modo !== 'mini' &&
-    estado.clima.quitados.length &&
-    (!terreno.clima ||
-      estado.clima.quitados.length !== terreno.clima.quitados.length ||
-      estado.modo !== partida.modo ||
-      !enlace.ultimoEstado)
-  ) {
-    terreno.clima = estado.clima;
-    actualizarSolidos(sesion);
-  }
-  terreno.clima = estado.clima;
-  ({
-    aventura: partida.aventura,
-    inicioResumen: partida.inicioResumen,
-    cocodrilos: terreno.cocodrilos = [],
-    corazones: premios.corazones,
-    botines: premios.botines = [],
-    explosiones: premios.explosiones = [],
-    estallidos: premios.estallidos = [],
-    competitivo: partida.competitivo,
-    restante: partida.restante,
-    sala: partida.sala,
-    t: partida.tiempo,
-    caidas: partida.caidas,
-    impactos: partida.impactos,
-    puntos: partida.puntos,
-    modo: partida.modo,
-    fiesta: partida.inicioConfeti,
-    personas: riesgos.personas,
-    pendientes: riesgos.pendientes,
-    anuncio: riesgos.anuncio,
-    ola: riesgos.ola,
-    ventiladores: terreno.ventiladores,
-    charco: riesgos.charco,
-    hipo: riesgos.hipo,
-    rastro: riesgos.rastro,
-  } = estado);
-  Object.assign(
-    partida.heroe,
-    {
-      aparicion: null,
-    },
-    jugadorLocal,
-    {
-      reto: jugadorLocal.reto || null,
-    },
-  );
-  extras.splice(0, extras.length, ...estado.jugadores.filter((p) => p !== jugadorLocal));
-  vecinos.splice(0, vecinos.length, ...estado.vecinos);
-  nubes.splice(0, nubes.length, ...estado.nubes);
 }
 
 export function controles(dt) {

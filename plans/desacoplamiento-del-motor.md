@@ -17,10 +17,10 @@ flowchart TD
     D --> G["7 · Transporte sustituible"]
     G --> H["8 · Evaluar servidor"]
     classDef listo fill:#c5f3da,color:#16392b,stroke:#238557
-    class A,B,C,D,E,F listo
+    class A,B,C,D,E,F,G,H listo
 ```
 
-En verde aparecen las fases 1 a 3 de la versión 2.5.0 y las fases 4 a 6 de la versión 2.6.0. El transporte y la decisión de infraestructura quedan para las fases 7 y 8.
+Las ocho fases están completadas. La versión 2.5.0 incorporó las fases 1 a 3, la 2.6.0 las fases 4 a 6 y la 2.7.0 las fases 7 y 8.
 
 ## Fases realizadas
 
@@ -38,9 +38,16 @@ En verde aparecen las fases 1 a 3 de la versión 2.5.0 y las fases 4 a 6 de la v
 | 5 · Configuración | [Seis grupos de parámetros](../doc/04-parametros.md), validación antes de compilar y planos exportados por C# | [Prueba con 73 segundos](../tests/configuracion.mjs) para ayuda y reloj, más casos inválidos |
 | 6 · Extensiones | [Catálogo por sesión](../src/motor/catalogo.ts), niveles definidos en JSON y [comportamientos de enemigos](../src/juego/comportamientos.js) | [Biblioteca y Limón](../tests/extensiones.js) se añaden en una sesión sin modificar el bucle ni la campaña pública |
 
+### Entrega 2.7.0
+
+| Fase | Implementación | Evidencia |
+|---|---|---|
+| 7 · Transporte | [Contrato, WebRTC y memoria](../doc/06-red.md). La sala y la réplica comparten protocolo en navegador y Node. | [Prueba de red](../tests/red.js) con tres invitados, retardo variable, interrupción temporal, reanudación, congestión y cierre. Se conserva v11. |
+| 8 · Decisión de infraestructura | [Mediciones, costes y recuperación](../doc/13-infraestructura.md). Mantener al anfitrión en el navegador para partidas de hasta cuatro personas. | [Nueve ensayos reproducibles](../tests/infraestructura.js). El cierre del creador termina la partida. Una necesidad de continuidad o verificación externa reabriría la decisión. |
+
 ### Medición
 
-| Indicador | Base 2.4.0 | Entrega 2.6.0 | Destino de largo plazo |
+| Indicador | Base 2.4.0 | Entrega 2.7.0 | Destino de largo plazo |
 |---|---:|---:|---:|
 | Parejas con importación recíproca en toda la app | 22 | 0 | 0 |
 | Tamaño del mayor grupo conectado circularmente | 37 | Sin grupos circulares | Sin grupos circulares |
@@ -48,14 +55,7 @@ En verde aparecen las fases 1 a 3 de la versión 2.5.0 y las fases 4 a 6 de la v
 | Campaña de cuatro participantes en Node | No | Sí | Añadir semillas y modalidades |
 | Sesiones simultáneas en memoria | No | Sí | Conservar aislamiento |
 
-El análisis anterior cubría 48 módulos JS. El actual incluye 83 módulos JS y TS, con las reexportaciones ejecutables. Las cifras sirven para orientar la revisión. La comprobación rechaza ciclos en toda la aplicación. Los 38 módulos del motor solo pueden acceder al propio motor y a los JSON de configuración y planos. La interfaz monta una sesión por pestaña. Queda código JavaScript pendiente de tipado y hay adaptadores de navegador que comparten referencias a la sesión local.
-
-## Próximas entregas
-
-| Fase | Decisión de diseño | Prueba de aceptación |
-|---|---|---|
-| 7 · Transporte | Definir el contrato de envío, recepción y cierre. Conservar WebRTC y crear un transporte en memoria para retrasos, desconexión y reanudación | Simular tres invitados con RTT variable y verificar la convergencia con el anfitrión. Revisar compatibilidad de mensajes |
-| 8 · Decisión de infraestructura | Medir si se necesita continuidad, autoridad externa o más jugadores y comparar costes de procesos persistentes frente al anfitrión local | Aprobar la migración solo con una necesidad medida, resultados reproducibles y plan de recuperación |
+El análisis anterior cubría 48 módulos JS. El actual incluye 89 módulos JS y TS, con las reexportaciones ejecutables. Las cifras sirven para orientar la revisión. La comprobación rechaza ciclos en toda la aplicación. Los 38 módulos del motor solo pueden acceder al propio motor y a los JSON de configuración y planos. La interfaz monta una sesión por pestaña. Queda código JavaScript pendiente de tipado y hay adaptadores de navegador que comparten referencias a la sesión local.
 
 ## Política para los siguientes cambios
 

@@ -46,16 +46,16 @@ La fórmula omite transporte y retransmisiones. Además, al crecer la lista de j
 
 ## 2 · Evolución incremental propuesta
 
-La versión 2.6.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
+La versión 2.7.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
 
 1. **Establecer una referencia.** Repetir sesiones de 90 s en casa, feria y un exterior con 1, 2 y 4 jugadores. Registrar tiempos de cuadro p50 y p95, bytes y pausas largas. Un p95 de 30 ms significa que el 95 % de los cuadros tardó como máximo 30 ms. F3 muestra promedios, los percentiles requieren instrumentación adicional.
-2. **Probar el transporte.** Los comandos ya son comunes y cada regla recibe al jugador afectado. La siguiente fase propone simular retrasos y desconexiones, con la misma secuencia de comandos que emplea el navegador.
+2. **Repetir la prueba de transporte.** `npm run prueba:red` ejercita conexiones, órdenes, interrupción, reanudación en memoria y convergencia. [La decisión de infraestructura](13-infraestructura.md) recoge los costes y los criterios para reconsiderarla.
 3. **Optimizar donde se mida coste.** Si domina la búsqueda de vecinos, evaluar una cuadrícula espacial. Si domina JSON, comparar grupos que cambian, medir bytes por campo y considerar identificadores estables. Si domina el dibujo, reutilizar capas estáticas y limitar partículas.
 4. **Versionar los contratos.** Antes de introducir mensajes incompatibles, definir una versión explícita y ensayar clientes antiguos y nuevos. Conservar la reconstrucción completa para altas y cambios de sala.
 
 ## 3 · Si se necesitan salas mayores o continuidad
 
-Elevar `extras.length >= 3` por sí solo deja sin resolver la asignación de números 2 a 4, la posición inicial en intermedios, las filas del resumen, el espacio del marcador móvil, el área de la puerta y la subida del creador. Primero prueba estos límites con clientes simulados y luego con equipos físicos.
+Elevar `participantes.maximo` y su límite de validación por sí solo deja sin resolver la asignación de números 2 a 4, la posición inicial en intermedios, las filas del resumen, el espacio del marcador móvil, el área de la puerta y la subida del creador. Primero prueba estos límites con clientes simulados y luego con equipos físicos.
 
 Una simulación independiente del navegador tendría sentido si la partida debe sobrevivir a la salida del creador, si se requieren resultados verificables o si los dispositivos anfitriones son el cuello de botella. Este es un **diseño futuro**.
 
@@ -72,7 +72,7 @@ flowchart TB
 
 Cada sala tendría un único responsable de avanzar su reloj. El servicio de asignación dirigiría a los participantes al mismo proceso. La posición de cada cuadro quedaría en memoria, con puntos de recuperación periódicos solo si se necesita reanudar tras fallos. La API HTTP actual sirve para clasificaciones, no conserva una partida viva entre peticiones.
 
-**Criterio de migración.** Mantén el sistema actual mientras una partida familiar de cuatro participantes funcione dentro de los tiempos medidos y sea aceptable terminar al salir el anfitrión. Si decides centralizar, usa el motor aislado e introduce un transporte independiente del cliente. Prueba la misma secuencia de entradas contra ambos motores antes de mover partidas reales.
+**Criterio de migración.** Mantén el sistema actual mientras una partida familiar de cuatro participantes funcione dentro de los tiempos medidos y sea aceptable terminar al salir el anfitrión. Si decides centralizar, reutiliza el motor aislado y añade un adaptador al contrato de transporte. Prueba la misma secuencia de entradas contra ambos motores antes de mover partidas reales.
 
 ---
 

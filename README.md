@@ -8,7 +8,11 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.6.0
+## Versión 2.7.0
+
+El [transporte de red](doc/06-red.md) comparte el protocolo del navegador y los ensayos sin pantalla. La [decisión de infraestructura](doc/13-infraestructura.md) recoge los resultados para uno, dos y cuatro participantes y el coste estimado de centralizar las partidas.
+
+Los controles táctiles usan doce frases españolas incluidas en el juego. Se reproducen por el canal de efectos y respetan el silencio. En el iPhone el apodo aparece en el bocadillo y la voz dice la parte genérica de la frase. [Pruebas y regeneración de voces](doc/09-despliegue.md#voces-en-dispositivos-táctiles).
 
 [Plan de desacoplamiento](plans/desacoplamiento-del-motor.md) · [Motor sin pantalla](doc/11-motor.md)
 
@@ -129,6 +133,8 @@ Abre la carpeta del repositorio en tu editor. **index.html es un resultado gener
 | Tarea | Comando |
 | --- | --- |
 | Regenerar el juego local y luego recargar el navegador | `npm run build` |
+| Probar tres invitados con retardo variable, cortes y cierre | `npm run prueba:red` |
+| Medir el coste de simulación y envío en nueve escenarios | `npm run medir:infraestructura` |
 | Ejecutar las pruebas de regresión | `npm test` |
 | Aplicar el formato del proyecto | `npm run format` |
 | Comprobar formato y comportamiento | `npm run check` |

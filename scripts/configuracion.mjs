@@ -91,6 +91,7 @@ const esquema = {
   },
   red: {
     estadoMs: [10, 250],
+    limiteColaBytes: [1024, 1048576],
     movimientoMs: [10, 250],
     caducidadMovimientoMs: [50, 1000],
     compensacionMaximaMs: [0, 300],

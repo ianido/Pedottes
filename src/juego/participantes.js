@@ -35,3 +35,6 @@ export function admitir(sesion, o) {
   }
   return p;
 }
+
+export const nombreValido = (nombre) =>
+  typeof nombre === 'string' && /^[\p{L}][\p{L}\p{M} '’\-]{0,15}$/u.test(nombre);

@@ -6,15 +6,8 @@ import { tono } from './tono.js';
 export { tono };
 import { datos } from '../base/recursos.js';
 import { enLago } from '../mundo/agua.js';
-const voz = window.speechSynthesis;
-voz?.getVoices();
-// El audio es local. Nunca reiniciar la sesión WebRTC para cambiar el dispositivo.
-
-export function cancelarVoz() {
-  sonidoLocal.fraseActiva = null;
-  sonidoLocal.limiteVoz = 0;
-  voz?.cancel();
-}
+import { cancelarVoz, precargarVoces, vigilarVoz } from './voces.js';
+export { cancelarVoz, reaccion, voz } from './voces.js';
 
 export function desconectarAudio() {
   pararSirena();
@@ -64,6 +57,7 @@ export function activar() {
     sonidoLocal.bus.connect(sonidoLocal.contexto.destination);
     sonidoLocal.marcaAudio = performance.now();
     sonidoLocal.relojAudio = sonidoLocal.contexto.currentTime;
+    if (tactil) precargarVoces();
   }
   if (sonidoLocal.contexto.state === 'suspended' || sonidoLocal.contexto.state === 'interrupted') {
     sonidoLocal.proximoIntento = performance.now() + 1500;
@@ -91,9 +85,7 @@ export function reiniciarAudio(manual = false) {
 }
 
 export function vigilarAudio(ahora = performance.now()) {
-  if (sonidoLocal.fraseActiva && ahora >= sonidoLocal.limiteVoz) {
-    cancelarVoz();
-  }
+  vigilarVoz(ahora);
   if (sonidoLocal.mudo || partida.modo === 'inicio' || document.hidden || !sonidoLocal.contexto) {
     return;
   }
@@ -267,91 +259,6 @@ export function aplausos() {
     a.start(sonidoLocal.contexto.currentTime + 0.18 + i * 0.026 + Math.random() * 0.09);
   }
 }
-const frases = ['¡Uy, qué peste!', '¡Ay, no!', '¡Me vengaré!'];
-
-export function reaccion(p, i, anuncioVoz) {
-  // Un nombre nunca se entrega a motores de voz remotos.
-  const personal = i === 2 && partida.jugador.length > 0 && Math.random() < 0.55;
-  const amenaza = personal && Math.random() < 0.5 ? '¡Ahora verás' : '¡Ya vas a ver';
-  p.frase = personal ? amenaza + ', ' + partida.jugador + '!' : frases[i];
-  if (anuncioVoz) {
-    p.frase = anuncioVoz;
-  }
-  p.hasta = partida.tiempo + (personal ? 2 : 1.25);
-  if (
-    sonidoLocal.mudo ||
-    !sonidoLocal.bus ||
-    partida.tiempo - sonidoLocal.ultimaVoz < 1.1 ||
-    voz?.speaking
-  ) {
-    return;
-  }
-  if (!voz) {
-    sonidoLocal.ultimaVoz = partida.tiempo;
-    balbuceo(i);
-    return;
-  }
-  const disponibles = voz.getVoices().filter((v) => /^es(-|$)/i.test(v.lang));
-  const preferencia = (v) =>
-    ({
-      'es-mx': 0,
-      'es-us': 1,
-      'es-es': 2,
-    })[v.lang.toLowerCase()] ?? 3;
-  disponibles.sort((a, b) => preferencia(a) - preferencia(b));
-  const locales = disponibles.filter((v) => v.localService === true);
-  const remotas = disponibles.filter((v) => !v.localService);
-  const elegida = locales[0] || (window.navigator?.onLine && remotas[p.tipo % remotas.length]);
-  sonidoLocal.ultimaVoz = partida.tiempo;
-  if (!elegida) {
-    balbuceo(i);
-    return;
-  }
-  const frase = new SpeechSynthesisUtterance(
-    elegida.localService === true ? p.frase : anuncioVoz || frases[i],
-  );
-  frase.voice = elegida;
-  frase.lang = elegida.lang;
-  frase.volume = 0.9;
-  frase.rate = 1;
-  frase.pitch = 1;
-  const inicio = partida.tiempo;
-  sonidoLocal.fraseActiva = frase;
-  sonidoLocal.limiteVoz = performance.now() + 4200;
-  frase.onend = () => {
-    if (sonidoLocal.fraseActiva === frase) {
-      sonidoLocal.fraseActiva = null;
-    }
-  };
-  frase.onerror = () => {
-    if (sonidoLocal.fraseActiva !== frase) {
-      return;
-    }
-    sonidoLocal.fraseActiva = null;
-    if (!sonidoLocal.mudo && partida.tiempo - inicio < 2) {
-      balbuceo(i);
-    }
-  };
-  try {
-    voz.speak(frase);
-  } catch {
-    frase.onerror();
-  }
-}
-
-function balbuceo(i) {
-  tono(
-    [
-      [410, 690, 330],
-      [640, 420, 270],
-      [280, 180, 320],
-    ][i],
-    'triangle',
-    0.17,
-    0.27,
-  );
-  tono([420, 210], 'sine', 0.09, 0.19, 0.21);
-}
 const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
 export function aguaSonora() {
@@ -448,4 +355,4 @@ export function sonarPelea(tipo) {
     tono(gato ? [740, 1130, 854, 482] : [105, 80, 116, 65], 'sawtooth', 0.047, 0.23, 0.17 * i);
   }
 }
-export { reducido, voz };
+export { reducido };

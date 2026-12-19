@@ -2,7 +2,7 @@
 
 [← Parámetros y configuración](04-parametros.md) · [Índice](README.md) · [Multijugador y sincronización →](06-red.md)
 
-Los enlaces abren los **87 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
+Los enlaces abren los **93 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
 
 [Base](#entrada-y-estado) · [Interfaz](#interfaz-y-estilos) · [Juego](#reglas-de-la-partida) · [Mundo](#espacio-y-entorno) · [Red](#red) · [Vista y audio](#dibujo-y-sonido) · [C#](#generador-en-c) · [Herramientas](#herramientas-y-servicios)
 
@@ -52,7 +52,7 @@ Los enlaces abren los **87 archivos de src** y las piezas externas que los acomp
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
 | [juego/transiciones.js](../src/juego/transiciones.js) | `iniciarCierre` | Cierre común de sala y derrota. |
-| [juego/participantes.js](../src/juego/participantes.js) | `admitir` | Cupo, perfil de policía y alta de invitados o bots. |
+| [juego/participantes.js](../src/juego/participantes.js) | `admitir`, `nombreValido` | Validación del nombre, cupo, perfil de policía y alta de invitados o bots. |
 | [juego/comportamientos.js](../src/juego/comportamientos.js) | `seguirRuta`, `avanzarAtaque`, `reaccionarAlImpacto` | Conductas compartidas entre enemigos. |
 | [juego/ordenes.js](../src/juego/ordenes.js) | `ejecutarComando`, `orden`, `moverLocal`, `moverInvitados` | Normalización de intenciones, marcha remota y validación de recarga. |
 | [juego/historial.js](../src/juego/historial.js) | `registrarPosiciones` | Ventana por sesión para compensar disparos. |
@@ -91,9 +91,14 @@ Los enlaces abren los **87 archivos de src** y las piezas externas que los acomp
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
+| [red/transporte.ts](../src/red/transporte.ts) | `Transporte`, `Canal` | Envío, recepción, suscripciones, bytes pendientes y cierre. |
+| [red/webrtc.ts](../src/red/webrtc.ts) | `CanalWebRTC` | Adaptador del canal de datos de PeerJS para navegador. |
+| [red/memoria.ts](../src/red/memoria.ts) | `EnlaceMemoria` | Dos extremos, colas FIFO, latencia, corte y reanudación con reloj virtual. |
+| [red/sala.js](../src/red/sala.js) | `SalaRed` | Admisión, identificación del emisor, publicación y retirada. |
+| [red/replica.js](../src/red/replica.js) | `leerInstantanea`, `aplicarInstantanea` | Reconstrucción y actualización del mundo del invitado. |
 | [red/medidas.js](../src/red/medidas.js) | `medir`, `transmitir` | Medición de tráfico JSON, ping y pong. |
 | [red/canal.js](../src/red/canal.js) | `enlaces`, `salir`, `enviar` | Canales abiertos, envío de órdenes y salida. |
-| [red/conexion.js](../src/red/conexion.js) | `comenzar`, `conectar`, `aceptar` | Carga PeerJS, negocia el canal y valida los datos de entrada. |
+| [red/conexion.js](../src/red/conexion.js) | `comenzar`, `conectar` | Carga PeerJS, negocia el canal y conecta el adaptador. |
 | [red/anfitrion.js](../src/red/anfitrion.js) | `sincronizar` | Distribuye cambios por conexión y controla la vigencia de la réplica. |
 | [red/invitado.js](../src/red/invitado.js) | `controles`, `recibir`, `reconciliar` | Predice movimiento, reconstruye el mundo y corrige discrepancias. |
 | [red/mensajes.js](../src/red/mensajes.js) | `foto`, `paquete`, `reconstruir` | Define instantáneas, diferencias por campos y reconstrucción. |
@@ -120,6 +125,7 @@ Los enlaces abren los **87 archivos de src** y las piezas externas que los acomp
 | [vista/marcador.js](../src/vista/marcador.js) | `panel`, `final`, `bienvenida` | Puntuación, fase final y anuncio de incorporaciones. |
 | [audio/tono.js](../src/audio/tono.js) | `tono` | Primitiva de síntesis compartida por música y efectos. |
 | [audio/premios.js](../src/audio/premios.js) | `victoriaJefe`, `sonidoComida`, `avisoRescate` | Sonidos de recompensas y rescate. |
+| [audio/voces.js](../src/audio/voces.js) | `precargarVoces`, `reaccion`, `cancelarVoz` | Bocadillos, frases locales y respaldo de la síntesis del navegador. |
 | [audio/efectos.js](../src/audio/efectos.js) | `activar`, `sonido`, `actualizarSirena`, `vigilarAudio` | Grabaciones, síntesis, voces, ambiente y recuperación del audio. |
 | [audio/musica.js](../src/audio/musica.js) | `musica`, `persecucion`, `pararMusica` | Programa notas, música por escenario y tensión del jefe. |
 
@@ -173,6 +179,9 @@ classDiagram
 | [scripts/compilar.mjs](../scripts/compilar.mjs) | Selecciona salida autónoma o minificada con recursos separados |
 | [package.json](../package.json), [bloqueo de versiones](../package-lock.json) y [Prettier](../.prettierrc.json) | Comandos, versiones y estilo |
 | [TypeScript](../tsconfig.json) y [arquitectura](../scripts/arquitectura.mjs) | Contratos estrictos y verificación de las importaciones |
+| [Autoría de voces](../scripts/generar-voces.py) y [prueba de clips](../tests/voces.mjs) | Generación opcional y validación del WAV y sus marcas |
+| [Ejecutor de red](../scripts/probar-red.mjs) y [mesa de prueba](../tests/mesa.js) | Compilación sin navegador y creación de un anfitrión con clientes virtuales |
+| [Transporte](../tests/red.js) y [mediciones](../tests/infraestructura.js) | Pruebas del protocolo y medición de trabajo por cuadro |
 | [Ejecutor](../scripts/probar-motor.mjs) y [campaña](../tests/partida.js) | Aislamiento y recorrido con cuatro bots sin pantalla |
 | [pruebas.cjs](../pruebas.cjs) y [tests/regresion.js](../tests/regresion.js) | Entorno simulado, compilación de las pruebas y casos funcionales |
 | [vercel.json](../vercel.json) y [api/records.js](../api/records.js) | Publicación, caché y función de clasificación |

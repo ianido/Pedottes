@@ -62,7 +62,7 @@ export function foto(sesion) {
     ),
   );
 }
-const bases = new WeakMap();
+
 const listas = ['jugadores', 'vecinos', 'nubes', 'ventiladores'];
 
 function cambios(previo, actual) {
@@ -138,8 +138,16 @@ export function reconstruir(base, mensaje) {
       estado[k] = base[k].slice();
     }
   }
-  for (const [k, i, d] of mensaje.filas) {
-    if (!listas.includes(k) || !Number.isInteger(i) || !estado[k][i]) {
+  for (const fila of mensaje.filas) {
+    if (!Array.isArray(fila) || fila.length !== 3) return null;
+    const [k, i, d] = fila;
+    if (
+      !listas.includes(k) ||
+      !Number.isInteger(i) ||
+      !estado[k]?.[i] ||
+      !d ||
+      typeof d !== 'object'
+    ) {
       return null;
     }
     estado[k][i] = {
@@ -149,4 +157,3 @@ export function reconstruir(base, mensaje) {
   }
   return estado;
 }
-export { bases };

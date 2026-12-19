@@ -93,4 +93,4 @@ iniciar(sesion, catalogo.niveles.length - 1)
 - **Enemigos.** [Comportamientos](../src/juego/comportamientos.js) comparte el aviso y lanzamiento entre vecinos y jefes, y la ruta entre mascotas y perseguidores. [Jefes](../src/juego/jefes.js) decide si el contacto implica captura o daño.
 - **Publicación.** Todos los clientes deben compilar los mismos catálogos. La red intercambia identificadores y semillas. Las extensiones de prueba viven en el proceso de Node. Para incorporar una al juego público sigue [las recetas](08-cambios.md) y revisa gráficos, música, ayuda y sincronización.
 
-[Volver al índice](README.md)
+[Volver al índice](README.md) · [Decisión de infraestructura →](13-infraestructura.md)
