@@ -950,6 +950,19 @@ console.log('OK tres jugadores, llegada a un ventilador bloqueado, ruta agotada 
  assert.equal(miraMovil.dedo,null);
  console.log('OK dos dedos, disparo independiente, cancelación, asistencia, manual, aliados, escudos y cobertura');
 }
+{
+ const previo=audio;
+ let disparosDirectos=0,pausados=0;
+ window.Audio=class {
+  constructor(src){assert(src.startsWith('data:audio/wav;base64,UklGR'))}
+  play(){disparosDirectos++;return Promise.resolve()}
+  pause(){pausados++}
+ };
+ audio=null;mudo=false;sonido(false);eructo();assert.equal(disparosDirectos,2);
+ silencio();sonido(false);assert.equal(disparosDirectos,2);assert.equal(pausados,2);
+ audio=previo;delete window.Audio;
+ console.log('OK efectos WAV y silencio sin Web Audio');
+}
 console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');

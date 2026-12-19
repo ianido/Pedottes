@@ -1,0 +1,11 @@
+{
+  "name": "Pedottes",
+  "short_name": "Pedottes",
+  "lang": "es",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#241d34",
+  "theme_color": "#241d34",
+  "icons": [{"src": "pedottes.png", "sizes": "512x512", "type": "image/png"}]
+}

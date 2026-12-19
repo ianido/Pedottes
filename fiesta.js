@@ -11,13 +11,24 @@ function cancelarVoz(){
 }
 function desconectarAudio(){
  pararSirena();pararMusica();bus?.disconnect();bus=null;
+ for(const clip of audioDirecto)clip?.pause();
  cancelarVoz();ultimaVoz=-5;
+ if(mudo||modo==='inicio')sesionSonora('auto');
+}
+// Solicitar la sesión multimedia durante la partida y devolverla al silenciar o salir.
+function sesionSonora(tipo){
+ try{
+  const sesion=window.navigator?.audioSession;
+  if(tactil&&sesion&&sesion.type!==tipo)sesion.type=tipo;
+ }catch{} // La API es opcional.
 }
 function activar(){
- if(mudo||!window.AudioContext)return;
+ const Contexto=window.AudioContext||window.webkitAudioContext;
+ if(mudo||!Contexto)return;
+ sesionSonora('playback');
  if(audio?.state==='closed'){desconectarAudio();audio=null}
  if(!audio){
-  try{audio=new AudioContext()}catch{return}
+  try{audio=new Contexto()}catch{return}
   proximoIntento=0;
  }
  if(!bus){
@@ -75,15 +86,29 @@ const pedos=[
  [139,81,120,63,98,55,89,45,58,38],[80,53,88,69,110,91,156,127,211],
  [184,170,105,137,89,100,59],[68,68,112,70,110,66,107,44,51,36]
 ];
-const clips=[];
-function grabacion(i){
- if(!audio?.decodeAudioData||mudo||!bus)return false;
+const clips=[],audioDirecto=[];
+function grabacion(i,respaldo){
+ if(mudo)return false;
+ // Un navegador sin Web Audio todavía puede reproducir los dos WAV directamente.
+ if(!audio&&window.Audio){
+  try{
+   const clip=audioDirecto[i]??=new window.Audio('data:audio/wav;base64,'+datos.sonidos[i]);
+   clip.currentTime=0;
+   clip.play()?.catch(()=>{});
+   return true;
+  }catch{return false}
+ }
+ if(!audio?.decodeAudioData||!bus)return false;
  if(!clips[i]){
-  clips[i]=audio.decodeAudioData(Uint8Array.from(atob(datos.sonidos[i]),c=>c.charCodeAt(0)).buffer).catch(()=>null);
+  try{
+   const bytes=Uint8Array.from(atob(datos.sonidos[i]),c=>c.charCodeAt(0));
+   clips[i]=audio.decodeAudioData(bytes.buffer).catch(()=>null);
+  }catch{return false}
  }
  const salida=bus;
  clips[i].then(b=>{
-  if(!b||mudo||bus!==salida)return;
+  if(mudo||bus!==salida)return;
+  if(!b)return respaldo();
   const fuente=audio.createBufferSource(),v=audio.createGain();
   fuente.buffer=b;fuente.playbackRate.value=.9+Math.random()*.35;
   v.gain.value=.45;fuente.connect(v).connect(salida);fuente.start();
@@ -91,14 +116,18 @@ function grabacion(i){
  return true;
 }
 function sonido(acierto){
- if(!acierto&&grabacion(0))return;
  if(acierto)return tono([550,720,930,1100],'sine',.15,.29);
+ if(!grabacion(0,pedoSintetico))pedoSintetico();
+}
+function pedoSintetico(){
  ultimoPedo=(ultimoPedo+1+Math.floor(Math.random()*3))%4;
  tono(pedos[ultimoPedo],ultimoPedo%2?'triangle':'sawtooth',ultimoPedo%2?.17:.075,.25+.048*ultimoPedo);
 }
 let variante=0;
 function eructo(){
- if(grabacion(1))return;
+ if(!grabacion(1,eructoSintetico))eructoSintetico();
+}
+function eructoSintetico(){
  variante=(variante+1)%4;
  if(variante===1){
   tono([110,132,196,131,87,66,80,51],'sawtooth',.075,.46);
@@ -392,6 +421,7 @@ function iniciar(n){
  prepararEquipo();nuevaAventura();
  for(const resto of pendientesVida)crearCorazon(resto);
  cancelarVoz();ultimaVoz=-5;
+ if(mudo||modo==='inicio')sesionSonora('auto');
 }
 function premiar(p,autor){
  if(competitivo){

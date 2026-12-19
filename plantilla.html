@@ -3,6 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>¡Pedottes!</title>
+<meta name="theme-color" content="#241d34">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pedottes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="pedottes.png">
 <style>
 body{margin:0;display:grid;place-items:center;height:100vh;background:#241d34}
 canvas{width:min(100vw,156vh);display:block}
@@ -39,7 +46,14 @@ canvas{width:min(100vw,156vh);display:block}
 <canvas width="1560" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
 <button id="salir" type="button" hidden title="Salir de la partida (Esc)">Salir ↗</button>
 </div>
-<div id="girar" hidden><b>↻</b>¡Gira el teléfono para jugar!<small>Usa los dos pulgares en horizontal</small></div>
+<div id="girar" hidden><b>↻</b>¡Gira el teléfono para jugar!<small>Usa los dos pulgares en horizontal</small>
+ <small id="pistaIOS" hidden>¿Sin barras de Safari? Toca Compartir → Añadir a pantalla de inicio y abre el icono de Pedottes.</small>
+</div>
+<dialog id="ayudaPantalla">
+ <h2>Jugar sin barras</h2>
+ <p id="explicaPantalla"></p>
+ <button type="button" id="cerrarPantalla">Entendido</button>
+</dialog>
 <div id="mandos" hidden>
  <div id="andar" class="palanca" aria-label="Mover"><b>✥</b><span>Mover</span></div>
  <div id="lanzador" class="palanca" aria-label="Apuntar y disparar"><b>◎</b><span>Disparar</span></div>
@@ -161,7 +175,7 @@ if(botonSalir){
  dialogoSalida.onclose=()=>botonSalir.blur();
 }
 onkeydown=e=>{
- if(dialogoSalida?.open||manual?.open)return;
+ if(dialogoSalida?.open||manual?.open||elemento('ayudaPantalla')?.open)return;
  if(e.code==='Escape'&&!e.repeat){
   if(modo!=='inicio'){e.preventDefault();solicitarSalida()}
   else if(peer||elemento('casa')?.inert&&elemento('fondoMenu').hidden)salir();else if(elemento('pantalla'))inicioMenu();
@@ -462,7 +476,12 @@ formulario.onsubmit=e=>{
  }
  if(peer||!validarModo())return;
  iniciarMarca();jugador=nombre;campo.value='';campo.blur();portada.hidden=true;
- if(tactil)ampliarPantalla();activar();comenzar();
+ activar();
+ if(tactil){
+  if(bus&&!mudo)tono([523,659,784],'sine',.10,.22);
+  ampliarPantalla();
+ }
+ comenzar();
 };
 campo.oninput=()=>avisoNombre.textContent='';
 pedirNombre();

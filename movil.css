@@ -30,3 +30,11 @@ body.tactil{overflow:hidden;height:100dvh;overscroll-behavior:none;touch-action:
 #girar small{color:#fff;margin-top:16px;font-size:4vw}
 @media (orientation:portrait){#girar{display:flex;flex-direction:column;justify-content:center;align-items:center}}
 @media(max-aspect-ratio: 16/10){#mandos{--lado:clamp(86px,21vw,138px);--izq:max(1vw,env(safe-area-inset-left));--der:max(1vw,env(safe-area-inset-right))}}
+
+#mandos .palanca,#mandos .palanca *{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+#mandos .palanca *{pointer-events:none}
+#girar #pistaIOS{max-width:80vw;font-size:3.5vw;line-height:1.45;color:#b6f7ff;margin-top:8vh}
+#ayudaPantalla{width:min(76vw,440px);text-align:center;background:#fff6d8;color:#302547;border:4px solid #302547;border-radius:22px;padding:18px;font:700 16px/1.35 'Segoe UI',sans-serif}
+#ayudaPantalla::backdrop{background:#1d1734aa}
+#ayudaPantalla h2{margin:0;font-size:22px}
+#cerrarPantalla{border-radius:20px;border:2px solid #302547;background:#bcff6d;color:#302547;font:inherit;padding:8px 22px}

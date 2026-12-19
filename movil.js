@@ -67,10 +67,19 @@ function montarPalanca(m){
  };
  el.onpointercancel=el.onlostpointercapture=e=>{if(m.dedo===e.pointerId)soltar(m)};
 }
-function ampliarPantalla(){
- const raiz=document.documentElement;
- if(!document.fullscreenElement&&document.fullscreenEnabled)
-  raiz.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+const independiente=()=>window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
+const esIOS=()=>/iPhone|iPad|iPod/.test(window.navigator.userAgent)||window.navigator.platform==='MacIntel'&&window.navigator.maxTouchPoints>1;
+async function ampliarPantalla(explicar=false){
+ if(document.fullscreenElement||independiente())return;
+ if(document.fullscreenEnabled&&document.documentElement.requestFullscreen){
+  try{await document.documentElement.requestFullscreen({navigationUI:'hide'});return}catch{}
+ }
+ if(!explicar)return;
+ soltarMandos();
+ elemento('explicaPantalla').textContent=esIOS()?
+  'En Safari, toca Compartir y luego Añadir a pantalla de inicio. Activa «Abrir como app web» si aparece. Abre Pedottes desde su icono al terminar esta partida.':
+  'El navegador no permitió la pantalla completa. Prueba a añadir Pedottes a la pantalla de inicio desde el menú del navegador y abre el icono después de la partida.';
+ elemento('ayudaPantalla').showModal();
 }
 function accionCercana(){
  if(heroe.wc)return 'Salir WC';
@@ -108,6 +117,20 @@ if(tactil){
  document.body.classList.add('tactil');
  elemento('girar').hidden=false;
  montarPalanca(marcha);montarPalanca(miraMovil);
+ // Safari puede reservar el doble toque aunque los eventos de puntero ya se manejen.
+ // Cancelar sólo en las palancas, que nunca dependen del clic sintetizado.
+ for(const m of [marcha,miraMovil]){
+  const impedirZoom=e=>{if(e.cancelable)e.preventDefault()};
+  m.el.addEventListener('touchend',impedirZoom,{passive:false});
+  m.el.addEventListener('dblclick',impedirZoom);
+ }
+ // En iOS el final del toque también cuenta como gesto para reanudar Web Audio.
+ document.addEventListener('touchend',()=>{
+  if(modo==='inicio'||mudo)return;
+  if(estadoAudio()==='Sin avance')reiniciarAudio(true);
+  else if(estadoAudio()!=='Activo')activar();
+ },{capture:true,passive:true});
+ window.addEventListener('pageshow',()=>{if(modo!=='inicio'&&!mudo)activar()});
  window.addEventListener('resize',soltarMandos);
  document.addEventListener('visibilitychange',soltarMandos);
  mandos.oncontextmenu=e=>e.preventDefault();
@@ -122,12 +145,19 @@ if(tactil){
   asistencia=!asistencia;reflejar();
   try{localStorage.setItem('pedottes.auto',asistencia?'si':'no')}catch{}
  };
- elemento('ampliar').hidden=!document.fullscreenEnabled;
- elemento('ampliar').onclick=()=>document.fullscreenElement?document.exitFullscreen():ampliarPantalla();
+ elemento('pistaIOS').hidden=!esIOS()||independiente();
+ elemento('ampliar').hidden=!!independiente();
+ elemento('ampliar').onclick=()=>document.fullscreenElement?document.exitFullscreen():ampliarPantalla(true);
+ elemento('cerrarPantalla').onclick=()=>elemento('ayudaPantalla').close();
  elemento('usar').onclick=()=>invitado?enviar({tocar:true}):ocupar(heroe);
  elemento('superTiro').onclick=()=>invitado?enviar({especial:true}):legendario(heroe);
  elemento('musicaTactil').onclick=()=>{conMusica=!conMusica;pararMusica();activar();reflejar()};
- elemento('audioTactil').onclick=()=>{silencio();reflejar()};
+ elemento('audioTactil').onclick=()=>{
+  if(!mudo&&audio&&estadoAudio()!=='Activo')reiniciarAudio(true);
+  else silencio();
+  if(!mudo&&bus)tono([523,784],'sine',.12,.2);
+  reflejar();
+ };
  reflejar();
  for(const key of ['1','2','3','4','5','6','7','8','9','Backspace','0','Enter']){
   const b=document.createElement('button');

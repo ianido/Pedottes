@@ -302,6 +302,18 @@ class Dibujo
         }
     }
 
+    public void Icono()
+    {
+        using var bmp=new Bitmap(512,512);
+        using var lienzo=Graphics.FromImage(bmp);
+        g=lienzo;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        g.Clear(ColorDe(0x79defa));
+        g.TranslateTransform(256,483);
+        g.ScaleTransform(3.55f,3.55f);
+        Personaje(-1,0,false);
+        bmp.Save("pedottes.png",System.Drawing.Imaging.ImageFormat.Png);
+    }
     public string Imagen(int tipo=-2,int paso=0,bool dormido=false)
     {
         bool fondo=tipo<=-2;

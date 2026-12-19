@@ -6,7 +6,11 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.3.0
+## Versión 2.3.1
+
+En Safari para iPhone, girar el dispositivo adapta el tablero al espacio disponible. Para ocultar las barras abre el menú Compartir, elige **Añadir a pantalla de inicio**, activa **Abrir como app web** si aparece y abre el icono de Pedottes antes de empezar. El botón ⛶ muestra las instrucciones si la pantalla completa no está disponible.
+
+Al jugar se solicita audio multimedia en dispositivos táctiles compatibles. Esto puede pausar otras reproducciones. Al silenciar o volver al menú se libera la sesión. Si el navegador no ofrece Web Audio se intenta reproducir directamente el disparo y el eructo.
 
 En teléfono, gira a horizontal y pulsa **¡A jugar!**. Si el navegador lo permite, se abrirá a pantalla completa. El botón ⛶ permite volver a solicitarla. Para jugar con alguien en computadora, creen una partida y usen el mismo código de cinco cifras. Mantengan el juego en primer plano, especialmente en el dispositivo anfitrión.
 
@@ -167,4 +171,4 @@ En el canal fiable y ordenado de PeerJS, cada invitado tiene su propia copia de 
 - [Fart.ogg de El Charpi](https://commons.wikimedia.org/wiki/File:Fart.ogg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [Burp.ogg de ezwa](https://commons.wikimedia.org/wiki/File:Burp.ogg), dominio público.
 
-Archivos originales sin editar. Durante la reproducción se varía la velocidad. Los recursos de terceros mantienen sus propias licencias.
+Se conservan los Ogg originales y el juego integra copias WAV PCM de 16 bits, mono, 24 kHz. Durante la reproducción se varía la velocidad. Los recursos de terceros mantienen sus propias licencias.

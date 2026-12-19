@@ -2,9 +2,10 @@ using System.Text.Json;
 using Pedottes;
 
 var arte=new Dibujo();
+arte.Icono();
 
 var datos=new {
-    sonidos=new[]{"Fart","Burp"}.Select(n=>Convert.ToBase64String(File.ReadAllBytes($"audio/{n}.ogg"))),
+    sonidos=new[]{"Fart","Burp"}.Select(n=>Convert.ToBase64String(File.ReadAllBytes($"audio/{n}.wav"))),
     fondos=new[]{arte.Imagen(),arte.Imagen(-3),arte.Imagen(-4)}, Juego.Taller, Juego.Artesanos, Juego.Sitios, Juego.Metas, Juego.SegundosCompetitivo, Juego.PuntosCorazon, Juego.DuracionCorazon, Juego.DuracionPoder, Juego.Recuperacion, Juego.Arcade, Juego.Invitados,
     figuras=Enumerable.Range(-1,7).Select(t=>new[]{arte.Imagen(t,-1),arte.Imagen(t,1),arte.Imagen(t,0,true)}),
     Juego.Paso,Juego.Caida,Juego.Recarga,Juego.Duracion,Juego.Premio,
