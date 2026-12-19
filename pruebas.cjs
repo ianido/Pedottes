@@ -218,7 +218,7 @@ for(const r of [0,44,84,85,115]){
  if(r<=84){assert(heroe.d>1.3&&heroe.d<=2);paso(202);assert(heroe.escudo&&!heroe.d&&caidas===1)}
 }
 prepararPeste(20);heroe.escudo=3;paso(270);assert(!caidas&&!charco);
-prepararPeste(20);caidas=2;paso(225);assert.equal(modo,'reintento');
+prepararPeste(20);caidas=2;heroe.vidas=1;paso(225);assert.equal(modo,'reintento');
 pulsar('Enter',1);assert(!charco&&!caidas&&sala===1&&proximoCharco>t+5);
 prepararPeste(20);impactos=7;premiar();paso(310);assert(!charco&&!caidas&&modo==='puerta');
 iniciar(0);impactos=5;premiar();proximoCharco=t;paso(300);assert(!charco&&!caidas&&modo==='puerta');
@@ -369,7 +369,7 @@ habla='';paso(115);reaccion(vecinos[0],0);assert(!habla);
 eructo();aplausos();sonido(false);assert.equal(sonidos,62);
 pulsar('KeyM',1);sonido(true);assert.equal(sonidos,63);
 iniciar(2);pendientes=1;paso(205);
-assert(jefe);caidas=2;pendientes=2;
+assert(jefe);caidas=2;heroe.vidas=1;pendientes=2;
 Object.assign(jefe,{x:525,y:764,alerta:0});paso(1);
 assert.equal(modo,'reintento');pulsar('Enter',1);
 assert(sala===2&&puntos===140&&!jefe&&!anuncio&&!pendientes&&!caidas&&!personas);
@@ -417,7 +417,7 @@ const reto=heroe.reto;
 assert(!resolver(heroe,-1));assert(heroe.reto);
 assert(resolver(heroe,reto.suma?reto.a+reto.b:reto.a-reto.b));
 assert(heroe.escudo>0&&!heroe.reto);
-codigo='12345';competitivo=true;iniciar(0);const poli={tantos:0,aciertos:0,perfil:4,numero:2,x:289,y:499,d:0,escudo:0,espera:0};
+codigo='12345';competitivo=true;iniciar(0);const poli={vidas:3,tantos:0,aciertos:0,perfil:4,numero:2,x:289,y:499,d:0,escudo:0,espera:0};
 extras.push(poli);orden(poli,{tiro:[1,0]});assert(!nubes.length);
 paso(1);assert(heroe.reto&&heroe.x>1380);
 assert.equal(foto().jugadores[0].nombre,jugador);
@@ -430,7 +430,7 @@ Object.assign(vecinos[0],{x:289,y:499});paso(1);assert(impactos===1);
 perfil=0;iniciar(0);
 
 codigo='12345';iniciar(0);
-const azul={perfil:1,numero:2,nombre:'Azul',x:320,y:499,d:0,escudo:0,espera:0};
+const azul={vidas:3,perfil:1,numero:2,nombre:'Azul',x:320,y:499,d:0,escudo:0,espera:0};
 extras.push(azul);
 assert.equal(meta(),18);
 vecinos.length=0;disparar(1,0);paso(25);assert(!azul.d);
@@ -475,6 +475,41 @@ assert(comprimido<bruto*.6);console.log('200 mensajes JSON en bytes, antes y des
 iniciar(0);teclas.add('KeyD');const inicioX=heroe.x;
 controles(.02);assert(heroe.x>inicioX);
 heroe.x=inicioX;reconciliar(secuencia,.02);assert.equal(heroe.x,inicioX);
+
+competitivo=false;iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
+sumar(49);assert.equal(corazones.length,0);sumar(1);
+assert.equal(corazones.length,1);assert(equipo().every(q=>distancia(q,corazones[0])>250));
+assert(libre(corazones[0].x,corazones[0].y,18));
+Object.assign(heroe,corazones[0]);paso(2);assert.equal(heroe.vidas,4);assert(!corazones.length);
+Object.assign(heroe,{x:245,y:499,vidas:1});Object.assign(azul,{x:289,y:499,vidas:3});
+tumbar();assert.equal(heroe.d,10);assert(heroe.recuperando);
+paso(1);assert.equal(heroe.vidas,1);assert.equal(azul.vidas,2);assert(heroe.escudo&&!heroe.d);
+Object.assign(azul,{vidas:1,escudo:0});conJugador(azul,()=>tumbar());paso(999);
+assert(azul.recuperando&&heroe.vidas===1&&azul.d>0);
+paso(1);assert(azul.vidas===1&&azul.escudo&&distancia(azul,heroe)>300);
+competitivo=true;iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
+Object.assign(azul,{x:289,y:499,vidas:1,escudo:0});conJugador(azul,()=>tumbar());
+paso(10);assert(azul.recuperando&&heroe.vidas===3);
+const remoto={x:30,y:60};interpolar(remoto,{x:10,y:60},100);
+assert.equal(visual(remoto,127.5).x,20);assert.equal(visual(remoto,160).x,30);
+const salto={x:310,y:60};interpolar(salto,remoto,180);assert.equal(visual(salto,180).x,310);
+const conexion={};medidas.set(conexion,{rtt:800});assert.equal(compensacion(conexion),150);
+medidas.set(conexion,{rtt:180});assert.equal(compensacion(conexion),90);
+function tiroRetrasado(){
+ iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
+ Object.assign(azul,{x:245,y:499,escudo:0});Object.assign(heroe,{x:313,y:499});
+ paso(20);heroe.y+=42;
+ orden(azul,{tiro:[1,0]},150);paso(1);
+}
+tiroRetrasado();assert(heroe.d&&azul.tantos===30);
+iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
+Object.assign(azul,{x:245,y:499,escudo:0});Object.assign(heroe,{x:313,y:499,escudo:2});
+paso(20);orden(azul,{tiro:[1,0]},150);paso(1);assert(!heroe.d&&!azul.tantos);
+nubes.length=0;azul.espera=0;muebles.push([278,455,12,95]);heroe.escudo=0;
+paso(20);orden(azul,{tiro:[1,0]},150);paso(1);assert(!heroe.d&&!nubes.length);
+onkeydown({code:'F3',preventDefault(){}});assert(mostrarRed);
+onkeydown({code:'F3',preventDefault(){}});assert(!mostrarRed);
+console.log('OK corazones, donación, espera, interpolación, compensación, cobertura, escudo y F3');
 console.log('OK equipo, duelo, tiros en ambas direcciones, reaparición, cuenta atrás, puertas, red y predicción');
 console.log('OK policía, cárcel, operaciones, clic izquierdo, cadencia, menús, nombres, privacidad, ratón escalado, F, teclado, Calabú, música, destellos, voces, controles, viento, rutas, cobertura, esquiva, puertas, cuatro salas, tres caídas, reintento, victoria, reinicio, guías y tiempos por sala, persecución, calma, mordida, salida segura, colisiones mutuas, charco fijo, radio, escudo, limpieza y audio simulado');
 `);

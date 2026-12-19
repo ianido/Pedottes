@@ -10,8 +10,12 @@ El policía no dispara. En solitario atrapa vecinos y jefes por contacto. En com
 
 Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
-- **Colaborativo**. Se comparten puntos, impactos y tres vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El policía ayuda atrapando vecinos y jefes. El anfitrión decide los reintentos.
-- **Competitivo**. Con dos o más jugadores el reloj corre durante 60 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Las caídas son ilimitadas. A cero se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. Gana quien suma más puntos en cuatro salas.
+- **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El policía ayuda atrapando vecinos y jefes.
+- **Competitivo**. Con dos o más jugadores el reloj corre durante 60 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. A cero se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. Gana quien suma más puntos en cuatro salas.
+
+Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Los corazones pendientes cambian de sitio al pasar de sala.
+
+En multijugador, a cero vidas esperas 10 segundos y regresas con una vida. En colaborativo, un compañero con dos o más vidas puede tocarte para donar una y levantarte de inmediato. En individual se reintenta la sala. Los parámetros son `PuntosCorazon` y `Recuperacion` en Juego.cs.
 
 Tras una caída, el jugador reaparece lejos del grupo con dos segundos de protección. Cuatro luces marcan la posición, o un círculo si está activada la reducción de movimiento.
 
@@ -26,6 +30,7 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 | Mantener F | Caminar hacia el puntero |
 | Clic izquierdo o Espacio | Lanzar una nube |
 | E | Encender o apagar el ventilador más cercano |
+| F3 | Mostrar u ocultar diagnóstico de red y FPS |
 | M | Silenciar o activar el audio |
 | Enter | Empezar, reintentar o volver a jugar |
 
@@ -68,7 +73,9 @@ Vercel sigue la rama `main`. Incluye el HTML regenerado en cada cambio del juego
 
 ## Cómo se sincroniza la partida
 
-El invitado envía dirección, distancia máxima y número de orden al cambiar de movimiento y aproximadamente cada 32 ms mientras avanza. Envía la parada al soltar el control. Simula su propio movimiento al instante. Al recibir la posición confirmada, vuelve a aplicar el movimiento pendiente. El anfitrión decide las colisiones, los premios y la cárcel. Los demás personajes se dibujan según la última actualización recibida.
+El invitado envía dirección, distancia máxima y número de orden al cambiar de movimiento y aproximadamente cada 32 ms mientras avanza. Envía la parada al soltar el control. Simula su propio movimiento al instante. Al recibir la posición confirmada, vuelve a aplicar el movimiento pendiente. El anfitrión decide las colisiones, los premios y la cárcel. El invitado interpola los movimientos remotos durante 55 ms, sin interpolar reapariciones. El anfitrión compensa los disparos de invitados simulando hasta 150 ms de vuelo según la mitad del tiempo de ida y vuelta. Usa posiciones históricas de los objetivos y el estado actual del viento y de los obstáculos.
+
+F3 muestra FPS, tráfico JSON aproximado en kB/s y ping por conexión. El anfitrión ve la compensación y las muestras de posición. El invitado ve cuánto tiempo pasó desde la última actualización recibida y los bytes pendientes de envío.
 
 En el canal fiable y ordenado de PeerJS, cada invitado tiene su propia copia de referencia. El anfitrión envía los campos modificados, renueva la foto completa aproximadamente cada segundo y al cambiar de sala o fase, y omite envíos cuando la cola supera 8 KiB. Las coordenadas de red se redondean a tres decimales. Las pruebas comparan 200 mensajes JSON con una aproximación al formato anterior sobre el mismo recorrido. Se excluyen cabeceras y tráfico de transporte. La reducción de bytes no mide el tiempo de ida y vuelta.
 

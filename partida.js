@@ -170,11 +170,20 @@ function mostrarJugadores(){
     g.restore();
    }
   }
-  if(p.nombre)texto(p.nombre,Math.max(90,Math.min(1470,p.x)),Math.min(903,p.y+39),18,color,5);
+  const pos=visual(p);
+  if(p.nombre)texto(p.nombre+(codigo?'  ♥'+p.vidas:''),Math.max(112,Math.min(1448,pos.x)),Math.min(903,pos.y+39),18,color,5);
+  if(p.recuperando)etiqueta((!competitivo&&p!==heroe&&heroe.vidas>1?'Toca para donar ♥  ':'')+Math.ceil(p.d)+' s',Math.max(150,Math.min(1410,pos.x)),Math.max(138,pos.y-64),!competitivo&&p!==heroe&&heroe.vidas>1?240:80,'#ffb6cc');
  }
 }
 function panel(){
  if(modo==='juego'||modo==='puerta')mostrarJugadores();
+ if(heroe.recuperando&&(modo==='juego'||modo==='puerta')){
+  const segundos=Math.ceil(heroe.d);
+  const y=heroe.y<450?760:214;
+  barra(464,y-48,632,98,'#30213ef5',22);
+  texto('Espera '+segundos+(segundos===1?' segundo':' segundos')+' para recuperarte',780,y-12,28,'#ffdf68');
+  texto(competitivo?'Volverás con una vida': 'Un compañero puede darte una vida al tocarte',780,y+21,19);
+ }
  if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
  if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando la respuesta de la cárcel',780,180,390,'#ffdb68');
  if(heroe.reto&&(modo==='juego'||modo==='puerta')){

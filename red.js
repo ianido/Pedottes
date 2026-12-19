@@ -19,7 +19,7 @@ function salir(mensaje=''){
  const previo=peer;peer=null;previo?.destroy();canal=null;enlaces.clear();
  competitivo=false;codigo='';invitado=false;extras.length=0;pedirNombre();avisoNombre.textContent=mensaje;
 }
-function enviar(datos){if(canal?.open)canal.send(datos)}
+function enviar(datos){if(canal?.open)transmitir(canal,datos)}
 function masCercano(p){
  return equipo().filter(q=>!q.reto&&(!policia(q)||equipo().length===1)).sort((a,b)=>distancia(a,p)-distancia(b,p))[0];
 }
@@ -30,7 +30,7 @@ function conJugador(p,fn){
 }
 function moverInvitados(dt){
  for(const p of extras){
-  if(p.reto)continue;
+  if(p.reto||p.recuperando)continue;
   if(p.d){p.d=Math.max(0,p.d-dt);if(!p.d)reaparecer(p);continue}
   p.escudo=Math.max(0,p.escudo-dt);p.espera-=dt;
   if(p.patin&&t>=p.patin.fin)p.patin=null;
@@ -44,7 +44,7 @@ function moverInvitados(dt){
   }
  }
 }
-function orden(p,o){
+function orden(p,o,ms=0){
  if(!o||typeof o!=='object')return;
  if(p.reto){if(Number.isInteger(o.resultado))resolver(p,o.resultado);return}
  if(p.d)return;
@@ -54,19 +54,19 @@ function orden(p,o){
  const l=Math.hypot(a[0],a[1])||1,u=a[0]/l,v=a[1]/l;
  if(o.tiro){
   if(!policia(p)&&p.espera<=0&&modo==='juego'){
-   p.espera=Recarga;nubes.push({autor:p.numero,x:p.x,y:p.y,u,v,viento:0,vida:2.5});sonido(false);
+   p.espera=Recarga;nubes.push({adelanto:ms/1000,autor:p.numero,x:p.x,y:p.y,u,v,viento:0,vida:2.5});sonido(false);
   }
  }else{p.mov={u,v,resto:Math.max(0,Math.min(1500,Number(a[2])||0))};p.orden=t;if(Number.isSafeInteger(o.seq))p.seq=o.seq}
 }
 function aceptar(c){
  let p=null;
  c.on('data',o=>{
-  if(p){orden(p,o);return}
+  if(p){if(!medir(c,o))orden(p,o,compensacion(c));return}
   if(!nombreValido(o?.nombre)||!Number.isInteger(o?.perfil)||o.perfil<0||o.perfil>4)return;
   if(extras.length>=3||equipo().some(q=>policia(q)&&o.perfil===4)){
    c.send({error:'La partida está llena o ya tiene policía.'});return;
   }
-  p={nombre:o.nombre,tantos:0,aciertos:0,perfil:o.perfil,numero:[2,3,4].find(i=>!extras.some(q=>q.numero===i)),d:0,escudo:2,dir:1,espera:0};
+  p={vidas:3,recuperando:false,nombre:o.nombre,tantos:0,aciertos:0,perfil:o.perfil,numero:[2,3,4].find(i=>!extras.some(q=>q.numero===i)),d:0,escudo:2,dir:1,espera:0};
   posicion(p);extras.push(p);if(competitivo)reaparecer(p);enlaces.set(c,p);
  });
  function quitar(){if(enlaces.delete(c)){
@@ -80,7 +80,7 @@ function aceptar(c){
 const omitir=new Set(['padre','pasos','visitante','historia','frase','hasta','mov','rumbo','cambio','recalcular','toques','orden','ultimoToque','espera','pisadas']);
 function foto(){
  const filtrar=(k,v)=>omitir.has(k)?undefined:typeof v==='number'?Math.round(v*1000)/1000:v;
- return JSON.parse(JSON.stringify({competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
+ return JSON.parse(JSON.stringify({corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
   vecinos,nubes,ventiladores,charco,hipo,rastro,jugadores:equipo()},filtrar));
 }
 const bases=new WeakMap(),listas=['jugadores','vecinos','nubes','ventiladores'];
@@ -151,6 +151,11 @@ function recibir(o){
   else if(prev.hasta>s.t){p.frase=prev.frase;p.hasta=prev.hasta}
  }
 
+ if(ultimoEstado&&s.sala===sala&&modo===s.modo){
+  const ms=performance.now();
+  for(const p of s.jugadores)if(p!==yo)interpolar(p,extras.find(q=>q.numero===p.numero),ms);
+  s.vecinos.forEach((p,i)=>interpolar(p,vecinos[i],ms));
+ }
  const reinicio=!ultimoEstado||s.sala!==sala||modo!==s.modo||yo.d||yo.reto||yo.patin||yo.aparicion?.inicio!==heroe.aparicion?.inicio;
  if(reinicio){movimientos=[];andando=false;espera=0}
  if(!ultimoEstado||s.sala!==sala||modo!==s.modo) {
@@ -160,7 +165,7 @@ function recibir(o){
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
  if(ultimoEstado&&s.puntos>puntos)sonido(true);
- ({competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
+ ({corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));
  vecinos.splice(0,vecinos.length,...s.vecinos);nubes.splice(0,nubes.length,...s.nubes);
@@ -194,7 +199,7 @@ function sincronizar(){
  for(const [c,p] of enlaces){
   if(!c.open||c.dataChannel?.bufferedAmount>8192)continue;
   const aplicado=Math.round(Math.min(.3,t-(p.orden??t))*1000)/1000;
-  c.send({...paquete(bases.get(c),estado),numero:p.numero,aplicado});
+  transmitir(c,{...paquete(bases.get(c),estado),numero:p.numero,aplicado});
   bases.set(c,estado);
  }
 }
@@ -202,7 +207,7 @@ function conectar(intentos=0){
  const unir=elemento('accion').value==='unir';
  codigo=unir?elemento('codigo').value:String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);
  competitivo=!unir&&elemento('reglas').value==='duelo';
- const id='pedottes-v5-'+codigo;
+ const id='pedottes-v6-'+codigo;
  const actual=peer=new Peer(unir?undefined:id,{secure:true});
  ultimoEstado=0;baseRecibida=null;movimientos=[];andando=false;
  const fallo=()=>{if(peer===actual)salir('No se pudo conectar. Verifica la red y el código e inténtalo de nuevo.')};
@@ -219,7 +224,7 @@ function conectar(intentos=0){
   invitado=true;
   canal=actual.connect(id,{serialization:'json',reliable:true});
   canal.on('open',()=>enviar({perfil,nombre:jugador}));
-  canal.on('data',o=>{if(peer===actual)recibir(o)});
+  canal.on('data',o=>{if(peer===actual&&!medir(canal,o))recibir(o)});
   canal.on('close',fallo);canal.on('error',fallo);
  });
 }
@@ -237,3 +242,85 @@ function comenzar(){
  document.head.append(s);
 }
 if(elemento('tipo'))elemento('tipo').onchange=elemento('accion').onchange=opciones;
+
+// Interpolar solo el dibujo. Las colisiones usan siempre el estado de la simulación.
+const transiciones=new WeakMap();
+const intervaloVisual=55;
+function visual(p,ahora=performance.now()){
+ const a=transiciones.get(p);
+ if(!a)return p;
+ const f=Math.max(0,Math.min(1,(ahora-a.ms)/intervaloVisual));
+ return {x:a.x+(p.x-a.x)*f,y:a.y+(p.y-a.y)*f};
+}
+function interpolar(p,prev,ms){
+ if(!prev||p.tipo!==prev.tipo||p.d||prev.d||p.reto||prev.reto||
+    p.aparicion?.inicio!==prev.aparicion?.inicio||distancia(p,prev)>60)return;
+ const {x,y}=visual(prev,ms);
+ transiciones.set(p,{x,y,ms});
+}
+const historial=[];
+function registrarPosiciones(){
+ const cuerpos=new Map();
+ for(const q of [...equipo(),...vecinos]){
+  if(!q.d&&!q.reto&&!q.escudo&&!q.entrada)cuerpos.set(q,{x:q.x,y:q.y});
+ }
+ historial.push({t,cuerpos});
+ while(historial.length&&historial[0].t<t-.22)historial.shift();
+}
+// La nube nace en la posición validada del tirador. Recupera como máximo
+// 150 ms de vuelo, en pasos cortos contra las posiciones de ese instante.
+function compensacion(c){
+ return Math.min(150,(medidas.get(c)?.rtt||0)/2);
+}
+const medidas=new WeakMap(),codificador=new TextEncoder();
+let mostrarRed=false;
+const red={inicio:performance.now(),entrada:0,salida:0,cuadros:0,fps:0,sube:0,baja:0};
+function transmitir(c,o){
+ red.salida+=codificador.encode(JSON.stringify(o)).length;
+ c.send(o);
+}
+function medir(c,o){
+ red.entrada+=codificador.encode(JSON.stringify(o)).length;
+ if(Number.isFinite(o?.ping)){transmitir(c,{pong:o.ping});return true}
+ if(Number.isFinite(o?.pong)){
+  const m=medidas.get(c);
+  if(m&&m.enviado===o.pong&&m.pendiente){
+   const ms=performance.now()-m.enviado;
+   m.rtt=m.rtt==null?ms:.75*m.rtt+.25*ms;m.pendiente=false;
+  }
+  return true;
+ }
+ return false;
+}
+function diagnostico(){
+ const ahora=performance.now(),lapso=ahora-red.inicio;
+ const canales=invitado?[canal]:[...enlaces.keys()];
+ for(const c of canales){
+  if(!c?.open)continue;
+  let m=medidas.get(c);
+  if(!m){m={enviado:-Infinity};medidas.set(c,m)}
+  if(ahora-m.enviado>=1000){
+   m.enviado=ahora;m.pendiente=true;transmitir(c,{ping:ahora});
+  }
+ }
+ red.cuadros++;
+ if(lapso>=1000){
+  red.fps=Math.round(red.cuadros*1000/lapso);
+  red.sube=red.salida/lapso;red.baja=red.entrada/lapso;
+  red.entrada=red.salida=red.cuadros=0;red.inicio=ahora;
+ }
+ if(!mostrarRed)return;
+ const lista=canales.filter(c=>c?.open);
+ const lineas=[
+  'F3   •   '+(invitado?'Invitado':codigo?'Anfitrión':'Individual')+'   •   '+red.fps+' FPS',
+  'JSON  ↑ '+red.sube.toFixed(1)+'   ↓ '+red.baja.toFixed(1)+' kB/s',
+  invitado?'Última foto hace '+Math.round(ahora-ultimoEstado)+' ms   •   Suavizado '+intervaloVisual+' ms':'Historial de posiciones   '+historial.length+' muestras',
+  ...lista.map(c=>{
+   const ms=medidas.get(c)?.rtt;
+   return (invitado?'Host':'J'+enlaces.get(c).numero)+'   Ping '+(ms==null?'…':Math.round(ms)+' ms')+'   •   '+(invitado?'Cola '+c.dataChannel.bufferedAmount+' B':'Compensa '+Math.round(compensacion(c))+' ms');
+  })
+ ];
+ const y=heroe.recuperando&&heroe.y>=450?340:119;
+ barra(49,y,460,25+lineas.length*30,'#20152eea',14);
+ lineas.forEach((s,i)=>texto(s,279,y+28+i*30,18,i?'white':'#ffdf74'));
+}
