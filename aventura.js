@@ -6,20 +6,14 @@ const tintes=['','#88ef61','#c8edff','#bf96ff','#ff9898','#98ffff','#ffa7f4','#f
 function tienda(){
  try{saldo=Number(localStorage.getItem('pedottes.estrellas'))||saldo}catch{}
  const lista=elemento('disfraz');
- if(!lista?.append)return;
- const elegido=lista.value;lista.replaceChildren();
- trajes.forEach((s,i)=>{
-  const opcion=document.createElement('option');
-  opcion.value=i;opcion.disabled=saldo<precios[i];
-  opcion.textContent=s+(opcion.disabled?' 🔒 Faltan '+(precios[i]-saldo)+' pts':i&&precios[i]===0?' · Gratis':'');
-  lista.append(opcion);
- });
- lista.value=elegido||'0';
+ if(!lista)return;
  const moverTraje=paso=>{
-  const libres=Array.from(lista.options).filter(o=>!o.disabled);
-  const i=libres.findIndex(o=>o.selected);
-  lista.value=libres[(i+paso+libres.length)%libres.length].value;
+  const libres=precios.filter(p=>p<=saldo).length;
+  const i=(Number(lista.value)+paso+libres)%libres;
+  lista.value=i;
+  elemento('trajeActual').textContent=trajes[i];
  };
+ moverTraje(0);
  elemento('anteriorTraje').onclick=()=>moverTraje(-1);
  elemento('otroTraje').onclick=()=>moverTraje(1);
  const siguiente=precios.find(p=>p>saldo);
@@ -291,15 +285,79 @@ function siguiente(){
  modo='mini';teclas.clear();patin=rastro=jefe=null;
  vecinos.length=nubes.length=0;muebles=[];ventiladores=[];
  const tipo=sala===4&&equipo().length===1?0:sala/2;
- aventura.mini={tipo,fin:t+20,cambio:t+3,x:780,y:510,portador:1,pase:t+.8};
+ aventura.mini={tipo,fin:t+20,cambio:t+(tipo===1?3.75:3),x:780,y:510,portador:1,pase:t+.8};
  for(const p of equipo())Object.assign(p,{x:280+320*(p.numero-1),y:745,d:0,patin:null,mov:null,escudo:0,tantosMini:0,aparicion:null});
+}
+// Probar rutas cortas y largas. Penalizar tanto a los perseguidores como a las esquinas.
+function correrPollo(m,dt){
+ const grupo=equipo(),solo=grupo.length===1;
+ const distanciaMinima=q=>Math.min(...grupo.map(p=>distancia(p,q)));
+ const d=distanciaMinima(m);
+ if(d<54){
+  const cerca=grupo.filter(p=>distancia(p,m)<54).sort((a,b)=>distancia(a,m)-distancia(b,m));
+  cerca[0].tantosMini++;
+  let mejor=-1,sitio;
+  for(let i=0;i<24;i++){
+   const q={x:185+Math.random()*1190,y:230+Math.random()*540};
+   const margen=distanciaMinima(q);
+   if(margen>mejor){mejor=margen;sitio=q}
+   if(margen>400)break;
+  }
+  Object.assign(m,sitio,{vx:0,vy:0,decidir:0,salto:t});sonidoComida();return;
+ }
+ if(!m.decidir||t>=m.decidir){
+  m.decidir=t+(solo ? .29 : .15);
+  let mejor=-Infinity;
+  const velocidad=solo?151:197;
+  const carrera=d<220&&Math.sin(t*4.5)>.36?1.19:1;
+  const fase=Math.random()*.26;
+  for(let i=0;i<24;i++){
+   const a=i*Math.PI/12+fase,u=Math.cos(a),v=Math.sin(a);
+   let valor=((m.vx||0)*u+(m.vy||0)*v)*.16+Math.random()*(solo?55:14);
+   for(const radio of [74,175]){
+    const q={x:m.x+u*radio,y:m.y+v*radio};
+    const borde=Math.min(q.x-76,1484-q.x,q.y-165,840-q.y);
+    valor+=Math.min(85,borde)*(borde<0?3:.53);
+    valor+=Math.min(430,distanciaMinima(q));
+    for(const p of grupo)valor-=7200/(distancia(q,p)+25);
+   }
+   if(valor>mejor){mejor=valor;m.ux=u*velocidad*carrera;m.uy=v*velocidad*carrera}
+  }
+ }
+ const giro=1-Math.exp(-dt*10);
+ m.vx=(m.vx||0)*(1-giro)+m.ux*giro;m.vy=(m.vy||0)*(1-giro)+m.uy*giro;
+ m.x=Math.max(75,Math.min(1485,m.x+m.vx*dt));m.y=Math.max(162,Math.min(841,m.y+m.vy*dt));
+}
+function rondaLava(m){
+ for(const p of equipo()){
+  if(!p.vidas)continue;
+  if(distancia(p,m)<=175){p.tantosMini++;continue}
+  p.vidas--;p.quemado=t+1.28;p.d=p.duracion=.78;p.mov=null;
+  if(!p.vidas)p.d=30;
+  if(p===heroe)sonido(false);
+ }
+ if(equipo().every(p=>!p.vidas)){
+  modo=codigo?'derrota':'reintento';teclas.clear();return;
+ }
+ m.cambio+=3.75;
+ // El próximo círculo debe quedar al alcance incluso tras la caída.
+ m.ultimoCentro={x:m.x,y:m.y,hasta:t+.59};
+ const jugando=equipo().filter(p=>p.vidas>0);
+ let sitio={x:780,y:510},mejor=Infinity;
+ for(let i=0;i<36;i++){
+  const q={x:240+Math.random()*1080,y:305+Math.random()*395};
+  const coste=Math.max(...jugando.map(p=>distancia(q,p)))+Math.max(0,360-distancia(m,q))*2;
+  if(coste<mejor){mejor=coste;sitio=q}
+  if(coste<675&&distancia(m,q)>350)break;
+ }
+ Object.assign(m,sitio);tono([330,440,660],'triangle',.15,.26);
 }
 function pasoMini(dt){
  const m=aventura.mini;
  if(t>=m.fin){
   if(!m.ganadores){
-   const max=Math.max(...equipo().map(p=>p.tantosMini));
-   m.ganadores=equipo().filter(p=>max>0&&p.tantosMini===max).map(p=>p.numero);
+   const max=Math.max(...equipo().filter(p=>p.vidas).map(p=>p.tantosMini));
+   m.ganadores=equipo().filter(p=>p.vidas&&max>0&&p.tantosMini===max).map(p=>p.numero);
    aplausos();
   }
   if(t>=m.fin+2.5){
@@ -308,18 +366,14 @@ function pasoMini(dt){
   }
   return;
  }
+ if(m.tipo===1)for(const p of equipo())if(p.d&&p.vidas)p.d=Math.max(0,p.d-dt);
  const paso=Math.min(orientar(),Paso*dt);
  if(paso)mover(heroe,dx*paso,dy*paso);
  moverInvitados(dt);
  if(m.tipo===0){
-  m.x=Math.max(75,Math.min(1485,m.x+Math.cos(t*1.6)*dt*167));m.y=Math.max(162,Math.min(841,m.y+Math.sin(t*2)*dt*123));
-  const p=equipo().find(q=>distancia(q,m)<54);
-  if(p){p.tantosMini++;m.x=245+Math.random()*1050;m.y=330+Math.random()*420;sonidoComida()}
+  correrPollo(m,dt);
  }else if(m.tipo===1){
-  if(t>=m.cambio){
-   for(const p of equipo())if(distancia(p,m)<175)p.tantosMini++;
-   m.cambio+=3;m.x=320+Math.random()*920;m.y=330+Math.random()*340;tono([330,440,660],'triangle',.15,.26);
-  }
+  if(t>=m.cambio)rondaLava(m);
  }else{
   const a=equipo().find(q=>q.numero===m.portador)||heroe;
   const b=equipo().find(q=>q!==a&&distancia(q,a)<54);
@@ -337,17 +391,32 @@ function pintarMini(){
  texto(Math.max(0,Math.ceil(m.fin-t))+' s',780,51,42);
  texto(codigo,1180,54,24);
  if(m.tipo===1){
-  circulo(m.x,m.y,175,'#86efaf',6);texto(Math.ceil(m.cambio-t),m.x,m.y,62,tinta);
+  const queda=Math.min(m.cambio,m.fin)-t;
+  if(m.ultimoCentro?.hasta>t){
+   const {x,y,hasta}=m.ultimoCentro;
+   g.save();g.globalAlpha=(hasta-t)*1.2;circulo(x,y,175,'#873848',5);
+   texto('0',x,y,62,'#ffd96c');g.restore();
+  }
+  circulo(m.x,m.y,175,'#86efaf',6);
+  g.beginPath();g.arc(m.x,m.y,160,-Math.PI/2,-Math.PI/2+Math.max(0,queda)*2*Math.PI/3.75);
+  g.strokeStyle=queda<1?'#f54a3b':'#2e995e';g.lineWidth=10;g.stroke();
+  texto(m.cambio<m.fin?Math.max(0,Math.ceil(queda)):'✓',m.x,m.y,62,tinta);
  }
  if(!m.tipo){
-  circulo(m.x,m.y-21,12,'#ff6473',3);circulo(m.x,m.y,23,'#fffbdc',3);
-  circulo(m.x+9,m.y-7,4,tinta);barra(m.x+15,m.y,18,9,'#ff9a29');
+  g.save();g.translate(m.x,m.y);g.scale(m.vx<0?-1:1,1);
+  oval(0,19,28,7,'#14264066');
+  const brinco=reducido?.matches?0:Math.sin(t*24)*4;
+  for(const i of [-1,1])barra(i*10-5,14+i*brinco,14,7,'#ff9c31');
+  g.translate(0,-Math.abs(brinco));circulo(-21,-7,11,'#ffbd56',3);
+  circulo(8,-25,12,'#ff6473',3);circulo(0,0,23,'#fffbdc',3);
+  oval(-12,0,13,8,'#ffdb7b',2);circulo(10,-7,4,tinta);barra(17,-2,17,9,'#ff9a29');g.restore();
  }
  for(const p of equipo()){
   const pos=visual(p);g.save();g.translate(pos.x,pos.y);avatar(p);g.restore();
   if(m.tipo===2&&p.numero===m.portador)etiqueta('¡Patata!',pos.x,pos.y-78,132,'#ffbd6b');
-  texto(p.nombre+'  ★ '+p.tantosMini,pos.x,pos.y+44,21,'white',4);
+  if(m.tipo===1&&(p.quemado>t||!p.vidas))etiqueta(p.vidas?'¡Ay!  −1 ♥':'Fuera de la prueba',pos.x,pos.y-72,200,'#ffcf55');
+  texto(p.nombre+(m.tipo===1?'  ♥ '+p.vidas:'')+'  ★ '+p.tantosMini,pos.x,pos.y+44,21,'white',4);
  }
- texto(['Toca al pollo tantas veces como puedas','Entra al círculo verde antes de cada cuenta atrás','Toca a otro para pasarle la patata. Cada 3 s puntúan quienes estén libres.'][m.tipo],780,950,26);
+ texto(['Toca al pollo tantas veces como puedas','¡Entra al círculo verde antes del cero o pierdes una vida!','Toca a otro para pasarle la patata. Cada 3 s puntúan quienes estén libres.'][m.tipo],780,950,26);
  if(m.ganadores)etiqueta(m.ganadores.length?'♥ +1    '+equipo().filter(p=>m.ganadores.includes(p.numero)).map(p=>p.nombre).join('  •  '):'¡Buen intento!',780,458,1210,'#ffde59');
 }

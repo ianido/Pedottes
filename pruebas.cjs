@@ -774,7 +774,15 @@ for(const nivel of [0,2,4]){
  aventura.fiestero=true;cerrarSala('resumen');paso(690);siguiente();
  assert.equal(modo,'mini');assert.equal(foto().aventura.mini.tipo,nivel/2);
  const vidasPrevias=heroe.vidas;heroe.tantosMini=99;
- paso(1999);assert.equal(modo,'mini');paso(255);assert.equal(sala,nivel+1);assert.equal(heroe.vidas,vidasPrevias+1);
+ if(nivel===2){
+  const m=aventura.mini;
+  for(let i=0;i<1999;i++){
+   Object.assign(heroe,{x:m.x,y:m.y});
+   Object.assign(azul,{x:65,y:141});paso(1);
+  }
+  assert(!azul.vidas&&heroe.vidas===vidasPrevias&&heroe.tantosMini===104);
+ }else paso(1999);
+ assert.equal(modo,'mini');paso(255);assert.equal(sala,nivel+1);assert.equal(heroe.vidas,vidasPrevias+1);
 }
 Object.assign(heroe,{x:780,y:500});Object.assign(azul,{x:825,y:500,d:15,vidas:0,recuperando:true});
 recogerYReanimar();assert(!enLago(azul)&&azul.vidas===1);
@@ -824,6 +832,18 @@ assert(clima.rayo.cayo&&heroe.vidas===2);
 iniciar(8);provocar('ovni');actividadMundo(2.21);assert(heroe.abducido>t&&heroe.vidas===3);
 const origenOvni={x:heroe.x,y:heroe.y};paso(170);assert(!heroe.d&&distancia(origenOvni,heroe)>300);
 console.log('OK 60 mapas, rutas, disfraces, red, viento, lluvia parcial, crecida, 80 reapariciones, sismo, ciclón, objetos, rayos y OVNI');
+codigo='42424';extras.splice(0,extras.length,azul);competitivo=false;iniciar(0);
+Object.assign(heroe,{x:600,y:500});Object.assign(azul,{x:960,y:500});
+const gallina={x:780,y:500};for(let i=0;i<30;i++)correrPollo(gallina,.01);
+assert(Math.abs(gallina.y-500)>24);
+Object.assign(heroe,{x:gallina.x,y:gallina.y,tantosMini:0});correrPollo(gallina,.01);
+assert(heroe.tantosMini===1&&equipo().every(q=>distancia(q,gallina)>120));
+iniciar(2);aventura.fiestero=true;cerrarSala('resumen');paso(690);siguiente();
+paso(376);assert(heroe.vidas===2&&azul.vidas===2&&heroe.d&&azul.d);
+paso(80);assert(!heroe.d&&!azul.d);
+for(const p of equipo())Object.assign(p,{x:66,y:133,vidas:1});
+paso(300);assert.equal(modo,'derrota');
+console.log('OK pollo huye entre perseguidores, captura, lava, zona segura, caída y derrota');
 console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');
@@ -835,3 +855,29 @@ console.log('OK policía, cárcel, operaciones, clic izquierdo, cadencia, menús
 global.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
 const controles={canvas,'#salir':{blur(){}},'#salida':{open:false,showModal(){this.open=true},close(){this.open=false}},'#detalleSalida':{},'#volver':{},'#confirmarSalida':{},'#inicio':{},'#aviso':{},'#nombre':{focus(){},blur(){}},form:{}};
 probar(assert,{matchMedia:()=>({matches:false}),speechSynthesis:{getVoices:()=>[{localService:true,lang:'es-ES'}],cancel(){}}},class {},{querySelector:s=>controles[s],querySelectorAll:()=>[]});
+
+// Contrato de la API sin escribir datos en la tabla pública.
+async function probarRecords(){
+ const api=require('./api/records.js');
+ const req={method:'GET',query:{modo:'0'},headers:{'content-type':'application/json',host:'prueba.local',origin:'https://prueba.local'}};
+ const res={setHeader(){},status(s){this.s=s;return this},end(){return this.s},json(a){this.a=a;return this.s}};
+ const env={...process.env},original=global.fetch;
+ try{
+  for(const k of ['UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','KV_REST_API_URL','KV_REST_API_TOKEN'])delete process.env[k];
+  assert.equal(await api(req,res),503);
+  process.env.UPSTASH_REDIS_REST_URL='https://prueba.local';process.env.UPSTASH_REDIS_REST_TOKEN='prueba';
+  let registro;
+  global.fetch=async(url,o)=>{
+   const comando=JSON.parse(o.body);
+   if(comando[0]==='EVAL')registro=[comando.at(-1),comando.at(-2)];
+   return {ok:true,json:async()=>({result:comando[0]==='EVAL'?1:registro})};
+  };
+  const post={...req,method:'POST',body:{modo:0,apodo:'Sol',perfil:2,sala:11,pts:380}};
+  assert.equal(await api({...post,body:{...post.body,apodo:'<hola>'}},res),400);
+  assert.equal(await api(post,res),204);
+  assert.equal(await api(req,res),200);
+  assert.deepEqual(res.a,[{apodo:'Sol',perfil:2,sala:11,pts:380}]);
+  console.log('OK API de récords con almacenamiento simulado y sin credenciales');
+ }finally{process.env=env;global.fetch=original}
+}
+probarRecords().catch(e=>{console.error(e);process.exitCode=1});

@@ -4,19 +4,16 @@ const enlaces=new Map();
 const elemento=id=>document.querySelector('#'+id);
 function opciones(){
  const multi=elemento('tipo').value==='multi';
- elemento('fiestero').hidden=multi&&elemento('accion').value==='unir';
- elemento('accion').hidden=!multi;
- elemento('reglas').hidden=!multi||elemento('accion').value!=='crear';
- elemento('codigo').hidden=!multi||elemento('accion').value!=='unir';
- elemento('ayuda').textContent=multi?'Hasta 4 jugadores. Verán tu nombre en la partida. Usa un apodo y comparte el código solo con amigos.':perfil===4?'Toca a los vecinos y jefes para atraparlos.':'Elige tu personaje y completa las once salas.';
+ elemento('ayuda').textContent=perfil===4?'Toca para capturar. Solo disparas con comida.':multi?'Comparte el código solo con amigos. Verán tu apodo.':'Elige un personaje y prueba sus disfraces con las flechas.';
 }
 function validarModo(){
- if(elemento('codigo')&&!elemento('codigo').hidden&&!/^\d{5}$/.test(elemento('codigo').value)){
+ if(elemento('tipo')?.value==='multi'&&elemento('accion').value==='unir'&&!/^\d{5}$/.test(elemento('codigo').value)){
   avisoNombre.textContent='Escribe los cinco dígitos de la partida.';return false;
  }
  return true;
 }
 function salir(mensaje=''){
+ if(modo!=='inicio')registrarMarca(true);
  const previo=peer;peer=null;previo?.destroy();canal=null;enlaces.clear();
  entradas.length=0;competitivo=false;codigo='';invitado=false;extras.length=0;pedirNombre();avisoNombre.textContent=mensaje;
 }
@@ -31,7 +28,7 @@ function conJugador(p,fn){
 }
 function moverInvitados(dt){
  for(const p of extras){
-  if(p.wc||p.reto||p.recuperando)continue;
+  if(p.wc||p.reto||p.recuperando||modo==='mini'&&p.d)continue;
   if(p.d){p.d=Math.max(0,p.d-dt);if(!p.d)reaparecer(p);continue}
   p.escudo=Math.max(0,p.escudo-dt);p.espera-=dt;
   if(p.patin&&t>=p.patin.fin)p.patin=null;
@@ -148,6 +145,7 @@ function recibir(o){
  if(!s||!Array.isArray(s.jugadores)||!Array.isArray(s.vecinos)||!Array.isArray(s.nubes)||!Array.isArray(s.ventiladores)||!['juego','puerta','reintento','victoria','mini','resumen','derrota'].includes(s.modo)||!Number.isInteger(s.sala)||s.sala<0||s.sala>ultimaSala||s.sala>=5&&!Object.hasOwn(destinos,s.plano?.tema))return;
  const yo=s.jugadores.find(p=>p.numero===o.numero);
  if(!yo)return;
+ if(s.modo==='mini'&&yo.quemado>s.t&&heroe.quemado!==yo.quemado)sonido(false);
  if(s.modo==='mini'&&s.aventura.mini.ganadores&&!aventura.mini?.ganadores)aplausos();
  if(ultimoEstado&&s.modo==='puerta'&&modo!=='puerta'||s.modo==='victoria'&&modo!=='victoria')aplausos();
  for(let i=0;i<s.vecinos.length;i++){
@@ -251,7 +249,7 @@ function conectar(intentos=0){
 }
 function comenzar(){
  if(elemento('tipo')?.value!=='multi'){iniciar(0);return}
- portada.hidden=false;avisoNombre.textContent='Conectando…';
+ portada.hidden=false;elemento('fondoMenu').hidden=true;elemento('casa').inert=true;avisoNombre.textContent='Conectando…';
  if(peer)return;
  if(window.Peer)return conectar();
  const s=document.createElement('script');

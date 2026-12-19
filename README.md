@@ -2,20 +2,30 @@
 
 Juego de navegador en español para computadora. [Jugar en línea](https://pedottes.vercel.app/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
 
-Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
+Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
 
-## Versión 2.1.0
+## Versión 2.2.0
 
-Pulsa **Reglas del juego** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
+Pulsa **Cómo jugar** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
 
 - **Q** activa una onda legendaria tras cinco impactos y dos segundos de aviso. **E** permite protegerte y cargarla en el baño, salir o llamar a la puerta. A los cinco segundos sales resbalando. También sirve para abrir el cofre y ganar comida resolviendo una pregunta. Cada jugador elige entre cuentas, preguntas variadas fáciles o difíciles.
-- Las misiones valen 30 puntos. El resumen entrega distinciones y bonos. El navegador conserva solo el saldo de vestuario para desbloquear cinco disfraces adicionales. Cada 25 a 40 segundos puede ocurrir uno de seis eventos de siete segundos.
+- Las misiones valen 30 puntos. El resumen entrega distinciones y bonos. El navegador conserva el saldo de vestuario para desbloquear cinco disfraces adicionales. Cada 25 a 40 segundos puede ocurrir uno de seis eventos de siete segundos.
 - En **Fiesta**, el anfitrión añade pruebas de 20 segundos tras las salas 1, 3 y 5. El mejor resultado positivo gana una vida, incluidos los empates. En **Clásico** se pasa directamente a la sala siguiente.
 - Edita `aventura.js` para las misiones, los minijuegos y los eventos, y `lago.js` para el escenario, el agua y los cocodrilos.
 
 Usa las flechas del selector de disfraz para ver la ropa sobre los cinco personajes. Dinosaurio, Astronauta y Ninja están disponibles desde el principio. Pirata, Robot, Unicornio, Abuelo y Pollo gigante se desbloquean a los 50, 120, 220, 350 y 500 puntos en el mismo navegador. Los puntos no se gastan.
+
+En **Atrapa al pollo**, el pollo compara 24 rutas y huye de los jugadores, con menos velocidad y más dudas en solitario. En **El suelo es lava**, cada 3,75 segundos hay que estar dentro del círculo o se pierde una vida. Si te quedas sin vidas, quedas fuera de la prueba. En grupo puedes regresar con una vida en la próxima sala si alguien sobrevive. Si todos caen, se acaba la partida. En solitario se reintenta la sala.
+
+## Récords
+
+Cada modalidad muestra los cinco mejores apodos del navegador. El cliente conserva hasta diez marcas por modo, con apodo, personaje, sala y puntuación. Usa apodos ficticios. El saldo de disfraces es independiente.
+
+La clasificación mundial es opcional. Para habilitarla conecta una base Upstash Redis al proyecto de Vercel con las variables de servidor `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` y vuelve a desplegar. También se admite el par `KV_REST_API_URL` y `KV_REST_API_TOKEN`. No incluyas credenciales en el HTML ni en Git. Sin configuración, `/api/records` devuelve 503 y solo se muestra la tabla local.
+
+Cada participante elige si publica su marca en la última pantalla de configuración. La API guarda las 100 mejores marcas por modalidad y devuelve las cinco primeras. No hay cuentas ni verificación de identidad. El servidor valida el formato y limita la frecuencia, pero los puntajes proceden del navegador y no se verifican contra una simulación independiente.
 
 ## Mundos y peligros
 
@@ -72,7 +82,7 @@ Al cruzar la puerta, el resumen destaca la puntuación más alta de la sala, inc
 
 Cuando llega alguien, los participantes ven su personaje y el nombre elegido. Al anunciarse un jefe suena una pista de persecución. Al aparecer, un destello rojo y un borde pulsante avisan del peligro, salvo con movimiento reducido. La policía de la computadora elige al azar a quién seguir y avisa con sirena y luces. Solo el jugador encerrado ve el acertijo.
 
-El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. No hay almacenamiento permanente ni migración de anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
+El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. La sesión en curso no se guarda ni se transfiere a otro anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
 
 Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente en multijugador. [PeerJS Cloud](https://peerjs.com/client/faq) coordina la conexión WebRTC. Una conexión directa puede exponer la dirección IP a los participantes. Algunas redes restringen WebRTC. El modo individual funciona sin estos servicios.
 
@@ -91,7 +101,7 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 | M | Silenciar o activar todo el audio |
 | Enter | Empezar, reintentar o volver a jugar |
 
-El apodo se conserva en memoria durante la partida. Solo se pronuncia con una voz española local. El navegador puede usar voces en línea para frases genéricas. El juego funciona también sin conexión.
+Los récords locales conservan el apodo en el navegador. Solo se pronuncia con una voz española local. El navegador puede usar voces en línea para frases genéricas. El juego funciona también sin conexión.
 
 ## Editar
 
@@ -102,7 +112,8 @@ Abre **Pedottes.csproj** en Visual Studio en Windows. El proyecto C# genera la p
 | Juego.cs | Velocidades, metas, posiciones y muebles |
 | Dibujo.cs | Fondos y personajes dibujados con System.Drawing |
 | Generar.cs | Generador que integra gráficos, configuración y scripts en el HTML |
-| plantilla.html | Pantalla de inicio, controles y dibujo en canvas |
+| plantilla.html | Estructura, controles y dibujo en canvas |
+| inicio.js e inicio.css | Portada, selección por tarjetas y récords |
 | reglas.js | Movimiento, colisiones, enemigos y mecánicas de cada sala |
 | fiesta.js | Audio, avisos, puntuación y progresión |
 | musica.js | Cinco piezas originales de 64 compases, instrumentos y ritmo |

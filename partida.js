@@ -12,7 +12,7 @@ function elegirPerfil(){
  if(!grupo?.append)return;
  perfiles.forEach((nombre,i)=>{
   const b=document.createElement('button'),im=document.createElement('canvas');
-  b.type='button';im.width=200;im.height=220;im.setAttribute('aria-hidden','true');
+  b.type='button';b.className='pick';im.width=200;im.height=220;im.setAttribute('aria-hidden','true');
   b.append(im,nombre);grupo.append(b);
   b.onclick=()=>{
    perfil=i;Array.from(grupo.children).forEach((c,k)=>c.setAttribute('aria-pressed',k===i));

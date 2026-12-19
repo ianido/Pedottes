@@ -5,34 +5,13 @@
 <style>
 body{margin:0;display:grid;place-items:center;height:100vh;background:#241d34}
 canvas{width:min(100vw,156vh);display:block}
-#inicio{position:fixed;inset:0;display:grid;place-items:center;background:#231536a8;backdrop-filter:blur(3px);font:700 2.5vmin 'Segoe UI',sans-serif;color:#fff9e6}
-[hidden],#inicio[hidden]{display:none!important}
-form{background:#392749;border:.7vmin solid #ffcd43;border-radius:5vmin;box-shadow:0 1.3vmin #180e29;text-align:center;width:58vmin;padding:3vmin 4vmin}
-h1{font:900 7.6vmin 'Arial Black',sans-serif;color:#ffda43;text-shadow:0 .65vmin #c85444;margin:0;transform:rotate(-3deg)}
-#equipo{display:flex;align-items:end;justify-content:center;height:20vmin;gap:1vmin;margin:1vmin 0 2vmin}
-#equipo img{height:17vmin}
-#equipo img:nth-child(2){height:21vmin}
-input,button{display:block;box-sizing:border-box;width:90%;margin:1.4vmin auto;padding:1.4vmin;border-radius:1.8vmin;border:0;color:#322442;font:900 3vmin 'Segoe UI',sans-serif;text-align:center}
-input{background:#fff9e6;outline:.42vmin solid #80dbf5}
-button{background:#b5f464;box-shadow:0 .65vmin #5d9a4d;cursor:pointer;margin-top:2.5vmin}
-button:hover{background:#ccff93}
-small{display:block;color:#e2d9f6;font-size:1.9vmin;margin:2.4vmin 0 0}
-#aviso{color:#ffdc82;font-size:2vmin}
-form{width:80vmin;padding:2vmin 4vmin}h1{font-size:6vmin}
-#equipo{height:auto;gap:1.2vmin}
-#equipo button{margin:0;width:15vmin;padding:.7vmin;background:#624680;color:white;font-size:1.8vmin;box-shadow:none;border:.4vmin solid transparent}
-#equipo button[aria-pressed=true]{border-color:#ffda43;background:#815398}
-#equipo button img{height:11vmin;display:block;margin:auto}
-select{font:inherit;background:#fff9e6;color:#322442;padding:1vmin;border-radius:1vmin;margin:.6vmin}
-#codigo{width:40%;letter-spacing:.3em}small{margin-top:1.7vmin}
-a{color:#ffdc82}#inicio{overflow:auto}
-#equipo canvas{width:10vmin;height:11vmin;margin:auto}
-#vestuario{display:flex;align-items:center;justify-content:center;gap:.6vmin;font-size:1.8vmin;color:#ffe272;margin:.4vmin 0}
-#vestuario button{margin:0;padding:0;width:4.6vmin;height:4.6vmin;background:#94ebfb;box-shadow:none}
-#vestuario select{margin:0;font-size:1.9vmin;width:32vmin}
-#pistaTraje{width:22vmin;font-size:1.6vmin}
+[hidden]{display:none!important}
+#salida button,#manual button{border:0;border-radius:1.5vmin;padding:1vmin;cursor:pointer;background:#b5f464;color:#322442;font-weight:900}
+#salida button{width:50%}
+#manual a{color:#ffdc82}
+/*INICIO_CSS*/
 #juego{position:relative}
-#salir{position:absolute;right:1.4%;top:1.65%;width:9%;height:5.3%;margin:0;padding:0;background:#ff8491;box-shadow:0 .4vmin #a83756;color:#371831;font-size:min(1.6vw,2.5vh)}
+#salir{font:900 16px "Segoe UI",sans-serif;border:0;border-radius:16px;cursor:pointer;position:absolute;right:1.4%;top:1.65%;width:9%;height:5.3%;margin:0;padding:0;background:#ff8491;box-shadow:0 .4vmin #a83756;color:#371831;font-size:min(1.6vw,2.5vh)}
 #salir:hover,#confirmarSalida:hover{background:#ffabb1}
 #salida{background:#392749;color:#fff9e6;border:.55vmin solid #ffcd43;border-radius:3vmin;padding:3vmin;width:min(62vmin,540px);text-align:center;font:700 2.3vmin 'Segoe UI',sans-serif}
 #salida::backdrop{background:#160d29aa}
@@ -40,17 +19,14 @@ a{color:#ffdc82}#inicio{overflow:auto}
 #salida div{display:flex;gap:2vmin}
 #salida button{margin:1vmin 0;font-size:2.3vmin}
 #confirmarSalida{background:#ff8491;box-shadow:0 .65vmin #a83756}
-#opciones{display:flex;justify-content:center;flex-wrap:wrap}
-#opciones select{font-size:2vmin;padding:.65vmin;max-width:32vmin}
-#inicio small{font-size:1.65vmin;margin:1vmin 0}
 #manual{width:min(860px,85vw);max-height:81vh;background:#392749;border:4px solid #ffcd43;color:#fffaee;border-radius:24px;font:600 clamp(15px,2vmin,20px)/1.45 'Segoe UI',sans-serif;padding:0 3vmin 3vmin}
 #manual::backdrop{background:#1f1238d9}
 #manual header,.edicion{display:flex;align-items:center;justify-content:space-between;gap:1vmin}
 #manual header{position:sticky;top:0;background:#392749;padding:12px 0;border-bottom:2px solid #715080}
 #manual h2,#manual h3,#manual b,.edicion{color:#ffda43;margin:0}
-#manual button,#abrirManual{width:auto;font-size:inherit;margin:0;padding:.55em 1em;box-shadow:none}
+#manual button{width:auto;font-size:inherit;margin:0;padding:.55em 1em;box-shadow:none}
 .edicion{margin:1.4vmin 0;font-size:1.9vmin}
-#abrirManual{background:#92edff}
+
 #manual p{margin:6px 0 18px}
 #poderes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0 20px}
 #poderes div{background:#543b68;border-radius:16px;padding:12px}
@@ -89,6 +65,8 @@ a{color:#ffdc82}#inicio{overflow:auto}
 <h3>Trucos y sorpresas</h3>
 <p>Con 5 impactos pulsa <kbd>Q</kbd> para preparar el pedo legendario. Explota a tu alrededor tras 2 s. Con <kbd>E</kbd> entra al baño para protegerte y cargarlo. Vuelve a pulsar para salir antes de que te expulse a los 5 s. Si está ocupado, toca la puerta.</p>
 <p>Cada 25 a 40 s llega una sorpresa de 7 s. Puede apagarse la luz, activarse todos los ventiladores de interior, resbalar el suelo, invadirte gatos, rebotar los disparos o llover corazones.</p>
+<h3>Récords</h3>
+<p>Usa un apodo inventado. Este navegador recuerda tus mejores puntajes, personaje y sala. Hay una clasificación para cada modalidad. Si está disponible la tabla mundial, tú decides si compartes tu marca al empezar.</p>
 <h3>Jugar con amigos</h3>
 <p>Crea una partida y comparte las cinco cifras con hasta tres amigos. Ellos eligen «Unirse» y escriben el código. El anfitrión debe mantener abierta la pestaña.</p>
 <p><b>Colaborativo</b> · Sumen impactos para llegar al triple de la meta individual. Al abrirse la puerta verde basta con que cruce uno cuando nadie esté recuperándose.<br>
@@ -97,36 +75,42 @@ a{color:#ffdc82}#inicio{overflow:auto}
 <h3>Vidas, premios y modo fiesta</h3>
 <p>Empiezas con 3 vidas. Cada 50 puntos aparece un corazón durante 15 s. Tócalo para sumar una vida, incluso si ya tienes tres. En solitario puedes reintentar la sala. En grupo vuelves tras 15 s con 3 vidas y 2 s de protección. Para rescatar a alguien, tócalo con al menos 2 vidas. Quien causó la caída no puede donar. Si todos se quedan sin vidas, termina la partida.</p>
 <p>Tu misión vale 30 puntos. La precisión da 10 puntos por superar el 50 %, 20 al llegar al 70 %, 30 al 80 %, 40 al 90 % y 80 con el 100 %. Dinosaurio, Astronauta y Ninja son gratis. Usa ‹ y › en el menú para probarlos. Los puntos de este navegador desbloquean los demás sin gastarse.</p>
-<p>En <b>Fiesta</b> hay pruebas de 20 s tras las salas 1, 3 y 5. Atrapa el pollo, corre a la zona verde o pasa la patata tocando a un amigo. El mejor resultado positivo gana una vida. En solitario el pollo vuelve en la última prueba.</p>
+<p>En <b>Fiesta</b> hay pruebas de 20 s tras las salas 1, 3 y 5. Atrapa al pollo antes de que escape o pasa la patata tocando a un amigo. En la lava pierdes una vida cada vez que estás fuera del círculo verde al llegar a cero. Si agotas tus vidas sales de la prueba. Si todo el grupo cae, termina la partida. El mejor resultado positivo gana una vida. En solitario el pollo vuelve en la última prueba.</p>
 <p><kbd>M</kbd> Sonido · <kbd>B</kbd> Música · <kbd>R</kbd> Reiniciar audio · <kbd>F3</kbd> Diagnóstico · <kbd>Esc</kbd> Salir</p>
+<small>Audio de <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Fart.ogg">El Charpi</a> (<a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) y <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Burp.ogg">ezwa</a> (dominio público).</small>
 </dialog>
-<div id="inicio">
- <form autocomplete="off" novalidate>
-  <h1>PEDOTTES!</h1>
-  <div id="equipo" aria-label="Personaje"></div>
-  <div class="edicion"><span>Versión 2.1.0</span><button id="abrirManual" type="button">📖 Reglas del juego</button><span id="saldo"></span></div>
-  <div id="opciones">
-  <select id="tipo"  aria-label="Modo"><option value="solo">Un jugador</option><option value="multi">Multijugador</option></select>
-  <select id="accion" hidden aria-label="Partida"><option value="crear">Crear una partida</option><option value="unir">Unirse a una partida</option></select>
-  <select id="reglas" hidden aria-label="Reglas de la partida"><option value="equipo">Colaborativo</option><option value="duelo">Competitivo</option></select>
-  <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
-  <select id="fiestero" aria-label="Minijuegos"><option value="no">Clásico</option><option value="si">Fiesta · Minijuegos</option></select>
-  <select id="curso" aria-label="Preguntas"><option value="cuentas">Sumas y restas</option><option value="mixto">Variadas · Fácil</option><option value="reto">Variadas · Difícil</option></select>
-  </div>
-  <div id="vestuario"><label for="disfraz">Disfraz</label>
-  <button id="anteriorTraje" type="button" aria-label="Disfraz anterior">‹</button>
-  <select id="disfraz"></select>
-  <button id="otroTraje" type="button" aria-label="Disfraz siguiente">›</button>
-  <span id="pistaTraje"></span></div>
-  <small id="ayuda"></small>
-  <label for="nombre">¿Cómo te llamas?</label>
-  <input id="nombre" maxlength="16" required placeholder="Tu apodo" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="aviso">
-  <div id="aviso" role="alert"></div>
-  <button type="submit">¡A jugar! &nbsp; ↵</button>
-  <small>Usa tu nombre o un apodo. Solo para esta partida.</small>
- <small>Audio de <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Fart.ogg">El Charpi</a> (<a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) y <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Burp.ogg">ezwa</a> (dominio público).</small>
- </form>
-</div>
+<div id="inicio"><main id="pantalla" class="b">
+ <div id="casa"></div>
+ <div id="fondoMenu" class="overlay" hidden>
+  <form class="dialog" autocomplete="off" novalidate aria-label="Configurar partida">
+   <button class="close" type="button" aria-label="Cerrar">×</button>
+   <input id="tipo" type="hidden" value="solo"><input id="accion" type="hidden" value="crear">
+   <input id="reglas" type="hidden" value="equipo"><input id="fiestero" type="hidden" value="no">
+   <input id="curso" type="hidden" value="cuentas"><input id="disfraz" type="hidden" value="0">
+   <div id="pasos" class="steps"></div>
+   <h2 id="tituloPaso"></h2><small id="explica"></small>
+   <div id="tarjetas" class="picks"></div>
+   <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
+   <div id="personajes" hidden>
+    <input id="nombre" maxlength="16" required placeholder="Tu apodo" aria-label="Apodo" spellcheck="false" aria-describedby="aviso">
+    <div id="equipo" class="picks avatars" aria-label="Personaje"></div>
+    <div class="costume">
+     <button type="button" id="anteriorTraje" aria-label="Disfraz anterior">‹</button>
+     <span><b id="trajeActual"></b><small id="saldo"></small></span>
+     <button type="button" id="otroTraje" aria-label="Disfraz siguiente">›</button>
+    </div>
+    <div id="pistaTraje"></div><small id="ayuda"></small>
+   </div>
+   <div id="consentir" hidden><label><input type="checkbox" id="publicar"> Publicar mi récord con mi apodo en la tabla mundial</label></div>
+   <div class="actions"><button type="button" class="back" id="retroceso">‹ Volver</button><button type="submit" class="cta" id="siguientePaso"></button></div>
+  </form>
+  <section id="tabla" class="dialog" hidden><button class="close" aria-label="Cerrar">×</button>
+   <h2>Récords</h2><div class="tabs" id="modosTabla"></div><div class="tabs" id="origenTabla"></div>
+   <div class="score" id="filasTabla"></div><small id="notaTabla"></small>
+  </section>
+ </div>
+ <div id="aviso" role="alert"></div>
+</main></div>
 <script>
 const datos=/*DATOS*/;
 const {Paso,Caida,Recarga,Duracion,Premio,inicio,Viento}=datos; let muebles=datos.muebles;
@@ -162,7 +146,7 @@ onkeydown=e=>{
  if(dialogoSalida?.open||manual?.open)return;
  if(e.code==='Escape'&&!e.repeat){
   if(modo!=='inicio'){e.preventDefault();solicitarSalida()}
-  else if(peer)salir();
+  else if(peer||elemento('casa')?.inert&&elemento('fondoMenu').hidden)salir();else if(elemento('pantalla'))inicioMenu();
   return;
  }
  if(botonSalir&&e.target===botonSalir&&['Enter','Space'].includes(e.code))return;
@@ -428,6 +412,8 @@ let jugador='';
 const portada=document.querySelector('#inicio'),campo=document.querySelector('#nombre');
 const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
 const manual=elemento('manual');
+/*INICIO_JS*/
+if(elemento('pantalla'))montarInicio();
 if(manual){
  elemento('abrirManual').onclick=()=>{manual.showModal();manual.scrollTop=0};
  elemento('cerrarManual').onclick=()=>manual.close();
@@ -439,17 +425,18 @@ function pedirNombre(){
  if(botonSalir)botonSalir.hidden=true;
  modo='inicio';teclas.clear();desconectarAudio();
  jugador='';campo.value='';avisoNombre.textContent='';
- portada.hidden=false;campo.focus();
+ portada.hidden=false;if(elemento('pantalla'))inicioMenu();else campo.focus();
 }
 formulario.onsubmit=e=>{
  e.preventDefault();
+ if(elemento('pantalla')&&!continuarMenu())return;
  const nombre=campo.value.normalize('NFC').trim().replace(/\s+/gu,' ');
  if(!nombreValido(nombre)){
   avisoNombre.textContent='Escribe un nombre o apodo de hasta 16 letras.';
   campo.focus();return;
  }
  if(peer||!validarModo())return;
- jugador=nombre;campo.value='';campo.blur();portada.hidden=true;
+ iniciarMarca();jugador=nombre;campo.value='';campo.blur();portada.hidden=true;
  activar();comenzar();
 };
 campo.oninput=()=>avisoNombre.textContent='';
@@ -457,13 +444,13 @@ pedirNombre();
 let anterior=performance.now();
 function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
- if(modo==='inicio'){probarVestuario();paisaje(0);requestAnimationFrame(cuadro);return}
+ if(modo==='inicio'){probarVestuario();requestAnimationFrame(cuadro);return}
  botonSalir.hidden=false;
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
  sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
- contabilizar();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();efectosMundo();panel();final();bienvenida();diagnostico();
+ contabilizar();registrarMarca();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();efectosMundo();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);
 }
