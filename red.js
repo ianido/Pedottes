@@ -151,7 +151,9 @@ function recibir(o){
   if(!prev)continue;
   if(p.pelea>s.t&&prev.pelea!==p.pelea&&p.sonidoPelea)sonarPelea(p.sonidoPelea);
   if(p.mira&&!prev.mira)grunido(p);
-  if(p.brillo!=null&&prev.brillo!==p.brillo)avisar(p);
+  // Conservar el instante enviado por el anfitrión para reconocer el mismo
+  // aviso en las siguientes fotos, incluso cuando llegue la foto completa.
+  if(p.brillo!=null&&prev.brillo!==p.brillo&&s.t-p.brillo<.85)reproducirAviso(p);
   if(p.tipo<3&&p.d&&!prev.d)reaccion(p,s.puntos%20?1:0);
   else if(p.objetivo&&!prev.objetivo)reaccion(p,2);
   else if(prev.hasta>s.t){p.frase=prev.frase;p.hasta=prev.hasta}

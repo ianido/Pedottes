@@ -399,7 +399,10 @@ function velo(){
  g.restore();
 }
 function avisar(p){
- p.brillo=t;destellar();
+ p.brillo=t;reproducirAviso(p);
+}
+function reproducirAviso(p){
+ destellar();
  if(p.tipo===3){
   tono([470,672,780,730,635,490,390,325],'triangle',.21,.69);
   tono([940,1344,1560,1460,1270,980,780,650],'sine',.057,.66);
@@ -1290,7 +1293,9 @@ function recibir(o){
   if(!prev)continue;
   if(p.pelea>s.t&&prev.pelea!==p.pelea&&p.sonidoPelea)sonarPelea(p.sonidoPelea);
   if(p.mira&&!prev.mira)grunido(p);
-  if(p.brillo!=null&&prev.brillo!==p.brillo)avisar(p);
+  // Conservar el instante enviado por el anfitrión para reconocer el mismo
+  // aviso en las siguientes fotos, incluso cuando llegue la foto completa.
+  if(p.brillo!=null&&prev.brillo!==p.brillo&&s.t-p.brillo<.85)reproducirAviso(p);
   if(p.tipo<3&&p.d&&!prev.d)reaccion(p,s.puntos%20?1:0);
   else if(p.objetivo&&!prev.objetivo)reaccion(p,2);
   else if(prev.hasta>s.t){p.frase=prev.frase;p.hasta=prev.hasta}

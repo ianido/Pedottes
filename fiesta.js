@@ -187,7 +187,10 @@ function velo(){
  g.restore();
 }
 function avisar(p){
- p.brillo=t;destellar();
+ p.brillo=t;reproducirAviso(p);
+}
+function reproducirAviso(p){
+ destellar();
  if(p.tipo===3){
   tono([470,672,780,730,635,490,390,325],'triangle',.21,.69);
   tono([940,1344,1560,1460,1270,980,780,650],'sine',.057,.66);

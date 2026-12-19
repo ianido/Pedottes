@@ -650,6 +650,21 @@ for(const rol of ['solo','host','guest']){
  elemento('confirmarSalida').onclick();
  assert(!dialogoSalida.open&&botonSalir.hidden&&modo==='inicio'&&!codigo&&!invitado);
 }
+iniciar(0);activar();invitado=true;codigo='23456';
+const escena=foto();escena.vecinos[0].brillo=escena.t+.02;
+const inicioRed=escena.t,sonidosIniciales=sonidos;
+let fotoAnterior=null;
+for(let cuadro=1;cuadro<=40;cuadro++){
+ const actual=structuredClone(escena);
+ actual.t=inicioRed+cuadro*.05;
+ recibir({...paquete(fotoAnterior,actual),numero:1});fotoAnterior=actual;
+}
+console.log('Tonos de una alerta en 40 actualizaciones:',sonidos-sonidosIniciales);
+assert.equal(sonidos-sonidosIniciales,1);
+assert.equal(vecinos[0].brillo,escena.vecinos[0].brillo);
+escena.t=inicioRed+2.1;escena.vecinos[0].brillo=escena.t;
+recibir({estado:escena,numero:1});assert.equal(sonidos-sonidosIniciales,2);
+invitado=false;
 iniciar(0);codigo='23456';
 const previoAudio=audio;let cierres=0,pausas=0;
 window.AudioContext=globalThis.AudioContext=class {
