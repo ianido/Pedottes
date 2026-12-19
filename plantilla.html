@@ -34,6 +34,7 @@ a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relativ
   <div id="equipo" aria-label="Personaje"></div>
   <select id="tipo" aria-label="Modo"><option value="solo">Un jugador</option><option value="multi">Multijugador</option></select>
   <select id="accion" hidden aria-label="Partida"><option value="crear">Crear una partida</option><option value="unir">Unirse a una partida</option></select>
+  <select id="reglas" hidden aria-label="Reglas de la partida"><option value="equipo">Colaborativo</option><option value="duelo">Competitivo</option></select>
   <input id="codigo" hidden maxlength="5" inputmode="numeric" placeholder="00000" aria-label="Código de partida">
   <small id="ayuda"></small>
   <label for="nombre">¿Cómo te llamas?</label>
@@ -56,12 +57,12 @@ let t=0,puntos=0,espera=0,mudo=false,audio;
 function disparar(u=dx,v=dy){
  if(modo!=='juego'||heroe.d||heroe.reto||heroe.perfil===4||espera>0)return;
  if(invitado){enviar({tiro:[u,v]});espera=Recarga;sonido(false);return}
- nubes.push({x:heroe.x,y:heroe.y,u,v,viento:0,vida:2.5});espera=Recarga;sonido(false);
+ nubes.push({autor:heroe.numero,x:heroe.x,y:heroe.y,u,v,viento:0,vida:2.5});espera=Recarga;sonido(false);
 }
 onkeydown=e=>{
  if(e.code==='Escape'&&peer){salir();return}
  if(modo==='inicio'||e.isComposing)return;
- if(heroe.reto&&modo==='juego'&&e.code!=='KeyM'){contestar(e);return}
+ if(heroe.reto&&(modo==='juego'||modo==='puerta')&&e.code!=='KeyM'){contestar(e);return}
  if(!['Escape','ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
  e.preventDefault();
  if(e.repeat)return;
@@ -121,13 +122,13 @@ function texto(s,x,y,tam,c='white',b=0){
  if(b){g.strokeStyle=tinta;g.lineWidth=b;g.strokeText(s,x,y)}
  g.fillStyle=c;g.fillText(s,x,y);
 }
-function personaje(tipo,X,Y,dir,d=0){
+function personaje(tipo,X,Y,dir,d=0,avatarDuracion=0){
  const animal=tipo>=3, paso=Math.sin(t*13+tipo),h=animal?39:58;
  g.save();g.translate(X,Y);
  g.scale(1,.19);circulo(0,0,d?53:38,'#40203c44');g.scale(1,1/.19);
  g.scale(dir,1);
  if(d){
-  const k=Math.min(1,d*4,((tipo===-1?heroe.duracion:Duracion)-d)*6);
+  const k=Math.min(1,d*4,((avatarDuracion||Duracion)-d)*6);
   g.translate(0,-h+(h-32)*k);g.rotate(-k*Math.PI/2);g.translate(0,h);
  }else g.translate(0,-Math.abs(paso)*4);
  g.drawImage(figuras[tipo+1][d?2:paso>0?1:0],-55,-138,110,140);
@@ -137,7 +138,7 @@ function personaje(tipo,X,Y,dir,d=0){
    let a=t*4+i*2.094;
    texto('★',X+42*Math.cos(a),Y-84+10*Math.sin(a),25,'#ffdf27',4);
   }
-  if(tipo!==-1&&Duracion-d<.85)texto('+'+Premio,X,Y-110-(Duracion-d)*46,29,'#dcff55',6);
+  if(!avatarDuracion&&tipo!==-1&&Duracion-d<.85)texto('+'+Premio,X,Y-110-(Duracion-d)*46,29,'#dcff55',6);
  }
 }
 function ventilador(fan){ if(fan.activo){
@@ -277,6 +278,7 @@ function pintar(){
  g.beginPath();g.moveTo(51,0);g.lineTo(31,-13);g.lineTo(35,0);g.lineTo(31,13);g.closePath();
  g.fillStyle='#fff039';g.fill();g.lineWidth=3;g.strokeStyle=tinta;g.stroke();g.restore();
 }
+const nombreValido=nombre=>typeof nombre==='string'&&/^[\p{L}][\p{L}\p{M} '’\-]{0,15}$/u.test(nombre);
 let jugador='';
 const portada=document.querySelector('#inicio'),campo=document.querySelector('#nombre');
 const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
@@ -289,7 +291,7 @@ function pedirNombre(){
 formulario.onsubmit=e=>{
  e.preventDefault();
  const nombre=campo.value.normalize('NFC').trim().replace(/\s+/gu,' ');
- if(!/^[\p{L}][\p{L}\p{M} '’\-]{0,15}$/u.test(nombre)){
+ if(!nombreValido(nombre)){
   avisoNombre.textContent='Escribe un nombre o apodo de hasta 16 letras.';
   campo.focus();return;
  }

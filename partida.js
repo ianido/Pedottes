@@ -29,7 +29,11 @@ function posicion(p){
 }
 function prepararEquipo(){
  turno=0;ola=0;respuesta=errorReto='';
- Object.assign(heroe,{perfil,numero:1,reto:null});
+ Object.assign(heroe,{perfil,nombre:jugador,numero:1,reto:null});
+ for(const p of equipo()){
+  if(!sala){p.tantos=0;p.aciertos=0}
+  p.aparicion=null;p.mov=null;p.patin=null;
+ }
  if(sala===3)Object.assign(heroe,{x:758,y:790});
  for(const p of extras){posicion(p);Object.assign(p,{d:0,reto:null,escudo:2,espera:0})}
 }
@@ -51,7 +55,7 @@ function encerrar(p){
 function resolver(p,n){
  const q=p.reto;
  if(!q||n!==(q.suma?q.a+q.b:q.a-q.b))return false;
- p.reto=null;posicion(p);p.escudo=3;sonido(true);if(impactos>=meta()&&!equipo().some(q=>q.reto))completar();return true;
+ p.reto=null;posicion(p);p.escudo=3;sonido(true);if(!competitivo&&impactos>=meta()&&!equipo().some(q=>q.reto))completar();return true;
 }
 function contestar(e){
  e.preventDefault();
@@ -66,17 +70,19 @@ function contestar(e){
  }
 }
 function agenteHumano(p){
- if(!policia(p)||modo!=='juego')return;
- for(const q of equipo())if(q!==p&&distancia(p,q)<=separacion+3)encerrar(q);
- // En solitario la misión del policía es atrapar a los vecinos.
- if(equipo().length===1){
+ if(!policia(p)||p.d||modo!=='juego')return;
+ if(competitivo)for(const q of equipo())if(q!==p&&!q.reto&&!q.d&&!q.escudo&&distancia(p,q)<=separacion+3){
+  encerrar(q);if(competitivo)anotar(p,true);
+ }
+ // En solitario o en equipo la misión del policía es atrapar a los vecinos.
+ if(!competitivo){
   const q=vecinos.find(v=>v.tipo<3&&!v.d&&distancia(p,v)<=separacion+3);
   if(q){q.d=Duracion;q.objetivo=null;q.enojo=false;premiar(q)}
   for(const v of jefes())if(!v.entrada&&distancia(p,v)<=separacion+3)huir(v);
  }
 }
 function doble(dt){
- if(sala!==3||modo!=='juego'||jefes().length||ola>=2)return;
+ if(sala!==3||modo!=='juego'||jefes().length||(!competitivo&&ola>=meta()/2))return;
  if(!anuncio){anuncio=1.8;tono([160,320,180],'triangle',.25,.6)}
  anuncio-=dt;if(anuncio>0)return;
  anuncio=0;ola++;destellar();
@@ -136,13 +142,42 @@ function avatar(p){
  if(p.escudo)circulo(0,-9,35,'#58eaffaa',3);
  circulo(0,0,22,p===heroe?'#ffe156':'#74edfa',3);
  g.save();g.scale(.585,.585);
- personaje([-1,1,0,2,0][p.perfil],0,31,p.dir,p.d);g.restore();
+ personaje([-1,1,0,2,0][p.perfil],0,31,p.dir,p.d,p.duracion||Duracion);g.restore();
  if(policia(p))gorra();else texto('★',0,8,13,'#ffde30',2);
- if(codigo)texto('J'+p.numero,0,31,15,'white',4);
+
+}
+function mostrarJugadores(){
+ for(const p of equipo()){
+  const color=p===heroe?'#ffe35b':'#94faff';
+  if(p.aparicion){
+   const {x,y,inicio}=p.aparicion,edad=t-inicio;
+   if(edad>=0&&edad<.8){
+    g.save();
+    if(edad<.46&&!reducido?.matches){
+     for(const [a,b] of [[0,y],[1560,y],[x,90],[x,915]]){
+      for(let i=5;i>=0;i--){
+       const k=Math.min(1,1-edad/.46+i*.018);
+       g.globalAlpha=1-i*.16;
+       circulo(x+(a-x)*k,y+(b-y)*k,10-i,color,2);
+      }
+     }
+    }else{
+     g.globalAlpha=Math.min(1,(.8-edad)*3);
+     const radio=reducido?.matches?45:35+(edad-.46)*125;
+     g.lineWidth=6;g.strokeStyle=color;g.beginPath();g.arc(x,y,radio,0,Math.PI*2);g.stroke();
+     if(!reducido?.matches)texto('✦',x,y,105,'#fff8b0',3);
+    }
+    g.restore();
+   }
+  }
+  if(p.nombre)texto(p.nombre,Math.max(90,Math.min(1470,p.x)),Math.min(903,p.y+39),18,color,5);
+ }
 }
 function panel(){
- if(impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando la respuesta de la cárcel',780,180,390,'#ffdb68');
- if(heroe.reto&&modo==='juego'){
+ if(modo==='juego'||modo==='puerta')mostrarJugadores();
+ if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
+ if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando la respuesta de la cárcel',780,180,390,'#ffdb68');
+ if(heroe.reto&&(modo==='juego'||modo==='puerta')){
   const q=heroe.reto;
   g.fillStyle='#22183299';g.fillRect(0,90,1560,826);
   barra(392,254,776,480,'#ffd34f',36);barra(400,262,760,464,tinta,30);
@@ -153,7 +188,7 @@ function panel(){
   texto('Escribe el resultado y pulsa Enter',780,674,24);
  }
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1230,33,30,'#ffda43');
- texto(codigo?'J'+heroe.numero+'  •  '+equipo().length+' jugadores':perfiles[perfil],1230,69,19);
- texto(codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':'Resuelve la cuenta para salir de la cárcel',1250,954,19);
+ texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+' jugadores':perfiles[perfil],1230,69,19);
+ texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10   •   Esc salir'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':'Resuelve la cuenta para salir de la cárcel',1250,954,19);
  if(sala===3&&anuncio)etiqueta('¡Llegan dos jefes!',780,200,230,'#ffdc62');
 }

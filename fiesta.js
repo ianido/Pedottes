@@ -204,11 +204,24 @@ function calabu(p){
 }
 // La sala se reinicia desde su puntuación de entrada.
 let sala=0,impactos=0,caidas=0,modo='juego',fiesta=-10;
-const meta=()=>datos.Metas[sala];
+let competitivo=false,restante=0,baseSala=0;
+const meta=()=>datos.Metas[sala]*(codigo&&!competitivo?3:1);
+const enSalida=p=>!p.d&&!p.reto&&p.x>=1360&&Math.abs(p.y-722)<=82;
+const tiempo=()=>Math.floor(Math.ceil(restante)/60)+':'+String(Math.ceil(restante)%60).padStart(2,'0');
+function anotar(p,duelo){
+ if(!p)return;
+ const valor=Premio*(duelo?3:1);
+ p.tantos+=valor;puntos+=valor;
+ if(duelo){p.aciertos++;impactos++}
+ sonido(true);
+}
 function iniciar(n){
+ if(!n&&modo!=='reintento')baseSala=0;
+ else if(n!==sala)baseSala=puntos;
+ restante=datos.SegundosCompetitivo;
  pararMusica();ultimoDestello=-10;reiniciarJefe();hipo=null;proximoHipo=n===2?t+5+Math.random()*3:Infinity;charco=null;proximoCharco=n===1?t+6+Math.random()*3:Infinity;
  sala=n;limpiarRastro();impactos=0;caidas=0;fiesta=-10;modo='juego';
- puntos=datos.Metas.slice(0,n).reduce((s,m)=>s+m*Premio,0);
+ puntos=codigo?baseSala:datos.Metas.slice(0,n).reduce((s,m)=>s+m*Premio,0);
  puntero.usar=false;teclas.clear();nubes.length=0;espera=0;dx=0;dy=-1;
  Object.assign(heroe,{x:n?525:245,y:n?808:499,d:0,escudo:0,dir:1});
 
@@ -217,7 +230,11 @@ function iniciar(n){
  prepararEquipo();
  voz?.cancel();ultimaVoz=-5;
 }
-function premiar(p){
+function premiar(p,autor){
+ if(competitivo){
+  if(sala===2&&p.tipo<3&&++personas%2===0)pendientes++;
+  anotar(equipo().find(q=>q.numero===autor),false);return;
+ }
  if(impactos>=meta())return;
  if(sala>=2&&!p?.jefe){
   puntos+=Premio;
@@ -229,7 +246,7 @@ function premiar(p){
  if(!equipo().some(q=>q.reto))completar();
 }
 function completar(){
- limpiarRastro();hipo=null;charco=null;modo=sala===3?'victoria':'puerta';fiesta=t;aplausos();
+ limpiarRastro();hipo=null;charco=null;modo=sala===3&&!competitivo?'victoria':'puerta';fiesta=t;aplausos();
  nubes.length=0;
  for(const p of vecinos){p.objetivo=null;p.enojo=false;calmar(p);p.mordida=0}
 }
@@ -240,8 +257,15 @@ function tablero(){
  texto('PEDOTTES!',120,31,33,'#ffda43');
  texto(['1 • LA CASA','2 • SALÓN ARCADE','3 • EL TALLER','4 • LA FERIA'][sala],120,68,19);
  const abierta=modo==='puerta';
+ if(competitivo){
+  const lista=equipo().sort((a,b)=>a.numero-b.numero);
+  lista.forEach((p,i)=>{
+   const x=411+344*(i%2),y=27+37*Math.floor(i/2);
+   texto(p.nombre+'   '+p.tantos+' pts  ·  '+p.aciertos+' ★',x,y,17,p===heroe?'#ffe372':'#bcfaff');
+  });
+ }else{
  if(sala>=2){
-  texto((sala===2?'Supera 3 encuentros   ':'Espanta a los jefes   ')+impactos+' / '+meta(),430,23,21,'#ffe372');
+  texto((sala===2?'Encuentros   ':'Espanta a los jefes   ')+impactos+' / '+meta(),430,23,21,'#ffe372');
   texto(sala===3?'¡Cuidado con las nubes rosas!':'Personas  '+(personas%2)+' / 2   •   En espera  '+pendientes,430,49,16);
  }else texto(abierta?'¡Cruza la puerta verde!':('Travesuras  '+impactos+' / '+meta()+' impactos'),430,28,21,abierta?'#99ffae':'white');
  for(let i=0;i<meta();i++){
@@ -251,18 +275,24 @@ function tablero(){
  texto('VIDAS',681,24,17,'#ffd868');
  for(let i=0;i<3;i++)texto('♥',650+31*i,58,30,i<3-caidas?'#ff6886':'#665475');
  texto(puntos,822,33,32);texto('PUNTOS',822,68,15,'#ffdf78');
+ }
  for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Ventilador'],[909,'M','Sonido']]){
   texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,18);
  }
  if(sala===2)puertaJefe();
- if(sala<3){
+ if(sala<3||competitivo){
+  if(competitivo&&abierta){
+   barra(1360,640,170,164,'#64ff9977',14);
+   etiqueta(equipo().filter(enSalida).length+' / '+equipo().length,1446,818,105,'#abffab');
+  }
   g.save();g.translate(560,0);
   barra(912,656,76,132,tinta);
   barra(919,663,69,118,abierta?'#6df994':'#b88164');
   if(abierta){
    texto('➜',950+5*Math.sin(t*6),721,45,tinta);
-   etiqueta('SALA '+(sala+2),909,636,102,'#baffae');
+   etiqueta(sala===3?'META':'SALA '+(sala+2),909,636,102,'#baffae');
   }else{
+   if(competitivo)etiqueta(tiempo(),909,636,105,'#ffdc56');
    barra(936,699,29,34,tinta,14);barra(941,705,19,22,'#b88164');
    barra(931,716,39,28,'#ffdc4c',5);circulo(950,728,4,tinta);
   }
@@ -274,8 +304,14 @@ function final(){
   const victoria=modo==='victoria';
   g.fillStyle='#1a102a99';g.fillRect(0,0,1560,1000);
   g.save();g.translate(280,0);barra(150,319,700,360,'#ffcd47',42);barra(158,327,684,344,tinta,36);
+  if(competitivo){
+   const lista=equipo().sort((a,b)=>b.tantos-a.tantos);
+   texto(lista[0].tantos===lista[1]?.tantos?'¡Empate!':'¡Gana '+lista[0].nombre+'!',500,382,38,'#ffdc59');
+   lista.forEach((p,i)=>texto(p.nombre+'   '+p.tantos+' pts   •   '+p.aciertos+' impactos',500,432+i*30,22));
+  }else{
   texto(victoria?'¡Lo lograste!':'¡Buen intento!',500,405,55,'#ffdc59');
   texto(victoria?'Cuatro salas completas • '+puntos+' puntos':'¡Otra oportunidad en la sala '+(sala+1)+'!',500,490,29);
+  }
   barra(255,552,490,68,'#b7fa79',24);
   texto(invitado&&!victoria?'Espera al anfitrión':victoria?'ENTER   Volver a jugar':'ENTER   Reintentar sala',500,587,27,tinta);g.restore();
  }

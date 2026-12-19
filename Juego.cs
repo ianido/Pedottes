@@ -41,5 +41,6 @@ static class Juego
         [[393,414,1],[640,333,-1],[624,810,-1],[135,340,1],[1100,400,1]],
         [[320,390,1],[820,700,1],[1150,430,-1]]
     ];
+    public const int SegundosCompetitivo=60;
     public static readonly int[] Metas=[6,8,3,4];
 }

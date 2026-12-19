@@ -1,16 +1,21 @@
 # Pedottes
 
-Juego de navegador en español para computadora. [Jugar en línea](https://pedottes.cocoapear1024.chatgpt.site/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
+Juego de navegador en español para computadora. [Jugar en línea](https://pedottes.vercel.app/) o descargar el repositorio, extraerlo y abrir **index.html** con doble clic. No hace falta instalar nada ni iniciar un servidor.
 
 Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas.
 
-El policía no dispara. En solitario atrapa vecinos y jefes por contacto. En grupo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
+El policía no dispara. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
 
 ## Multijugador
 
-Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. El grupo comparte vidas, puntos y objetivos. El anfitrión decide los reintentos. Esc sale de la partida.
+Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
-El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. No hay almacenamiento permanente ni migración de anfitrión. Los apodos no se incluyen en el estado enviado. El código sirve para encontrar la partida, no es una contraseña.
+- **Colaborativo**. Se comparten puntos, impactos y tres vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El policía ayuda atrapando vecinos y jefes. El anfitrión decide los reintentos.
+- **Competitivo**. Con dos o más jugadores el reloj corre durante 60 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Las caídas son ilimitadas. A cero se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. Gana quien suma más puntos en cuatro salas.
+
+Tras una caída, el jugador reaparece lejos del grupo con dos segundos de protección. Cuatro luces marcan la posición, o un círculo si está activada la reducción de movimiento.
+
+El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. No hay almacenamiento permanente ni migración de anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
 
 Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente en multijugador. [PeerJS Cloud](https://peerjs.com/client/faq) coordina la conexión WebRTC. Una conexión directa puede exponer la dirección IP a los participantes. Algunas redes restringen WebRTC. El modo individual funciona sin estos servicios.
 
@@ -59,7 +64,13 @@ Para ejecutar las pruebas sobre el HTML generado usa Node.js 24. No se necesitan
 node pruebas.cjs
 ```
 
-La publicación del sitio es independiente de este repositorio.
+Vercel sigue la rama `main`. Incluye el HTML regenerado en cada cambio del juego.
+
+## Cómo se sincroniza la partida
+
+El invitado envía dirección, distancia máxima y número de orden al cambiar de movimiento y aproximadamente cada 32 ms mientras avanza. Envía la parada al soltar el control. Simula su propio movimiento al instante. Al recibir la posición confirmada, vuelve a aplicar el movimiento pendiente. El anfitrión decide las colisiones, los premios y la cárcel. Los demás personajes se dibujan según la última actualización recibida.
+
+En el canal fiable y ordenado de PeerJS, cada invitado tiene su propia copia de referencia. El anfitrión envía los campos modificados, renueva la foto completa aproximadamente cada segundo y al cambiar de sala o fase, y omite envíos cuando la cola supera 8 KiB. Las coordenadas de red se redondean a tres decimales. Las pruebas comparan 200 mensajes JSON con una aproximación al formato anterior sobre el mismo recorrido. Se excluyen cabeceras y tráfico de transporte. La reducción de bytes no mide el tiempo de ida y vuelta.
 
 
 ## Créditos de grabaciones

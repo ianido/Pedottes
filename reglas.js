@@ -190,7 +190,7 @@ function peste(dt){
 function tumbar(duracion=datos.CaidaNino){
  if(heroe.reto||heroe.d||heroe.escudo||modo!=='juego')return;
  patin=null;heroe.d=heroe.duracion=duracion;sonido(false);
- if(++caidas>=3)modo='reintento';
+ if(!competitivo&&++caidas>=3)modo='reintento';
 }
 let jefe=null,personas=0,pendientes=0,anuncio=0;
 function reiniciarJefe(){
@@ -211,9 +211,9 @@ function entrada(dt){
  jefe={jefe:true,agente:++turno%2===0&&!policia(heroe),x:717,y,tipo:6,dir:-1,d:0,pasos:[],recalcular:0,entrada:.4,alerta:.55,brillo:t};
  vecinos.push(jefe);
 }
-function huir(p=jefe){
+function huir(p=jefe,autor){
  vecinos.splice(vecinos.indexOf(p),1);
- premiar(p);jefe=jefes()[0]||null;if(!jefe)pararMusica();
+ premiar(p,autor);jefe=jefes()[0]||null;if(!jefe)pararMusica();
  if(modo==='victoria')pendientes=0;
  tono([600,900,1300],'sine',.15,.27);
 }
@@ -319,18 +319,38 @@ function eructosTaller(){
  hipo={p:opciones[0],fin:t+1.8,sono:false};
  tono([190,340,290],'sine',.14,.23);
 }
+function reaparecer(p){
+ p.escudo=2;
+ const lugares=[];
+ for(let y=165;y<860;y+=65)for(let x=90;x<1490;x+=65){
+  if(!transitable(p,x,y))continue;
+  const sitio={x,y};
+  if(vecinos.some(v=>distancia(v,sitio)<95))continue;
+  const margen=Math.min(distancia(p,sitio),...equipo().filter(q=>q!==p).map(q=>distancia(q,sitio)));
+  lugares.push({x,y,margen});
+ }
+ lugares.sort((a,b)=>b.margen-a.margen);
+ if(!lugares.length)return;
+ const {x,y}=lugares[Math.floor(Math.random()*Math.ceil(lugares.length*.12))];
+ Object.assign(p,{x,y,mov:null,aparicion:{x,y,inicio:t}});
+}
 function avanzar(dt){
  t+=dt;
  if(modo==='victoria'||modo==='reintento')return;
  for(const fan of ventiladores)if(fan.activo)fan.angulo+=dt*6;
- if(modo==='juego'&&impactos>=meta()){
+ if(competitivo&&equipo().length<2)return;
+ if(competitivo&&modo==='juego'){
+  restante=Math.max(0,restante-dt);
+  if(restante<1e-8){restante=0;completar()}
+ }
+ if(!competitivo&&modo==='juego'&&impactos>=meta()){
   if(!equipo().some(p=>p.reto))completar();
   return;
  }
  if(heroe.reto&&equipo().length===1)return;
  if(heroe.d){
   heroe.d=Math.max(0,heroe.d-dt);
-  if(!heroe.d)heroe.escudo=2;
+  if(!heroe.d)reaparecer(heroe);
  }else if(!heroe.reto){
   heroe.escudo=Math.max(0,heroe.escudo-dt);
   const x=heroe.x,y=heroe.y;
@@ -348,6 +368,13 @@ function avanzar(dt){
  }
  moverInvitados(dt);
  for(const p of equipo())agenteHumano(p);
+ if(competitivo&&modo==='puerta'){
+  if(equipo().every(enSalida)){
+   if(sala===3){modo='victoria';fiesta=t;aplausos()}
+   else iniciar(sala+1);
+  }
+  return;
+ }
  if(modo==='puerta'&&equipo().some(p=>!p.reto&&p.x>=1498&&Math.abs(p.y-722)<58)){iniciar(sala+1);return}
  doble(dt);
  entrada(dt);
@@ -386,10 +413,18 @@ function avanzar(dt){
    }
    continue;
   }
+  if(competitivo){
+   const blanco=equipo().find(q=>q.numero!==n.autor&&!q.d&&!q.reto&&!q.escudo&&distancia(q,n)<28);
+   if(blanco){
+    conJugador(blanco,()=>tumbar());
+    anotar(equipo().find(q=>q.numero===n.autor),true);
+    nubes.splice(i,1);continue;
+   }
+  }
   const p=vecinos.find(p=>!p.d&&!p.entrada&&distancia(p,n)<33);
   if(p){
    if(p.jefe){
-    nubes.splice(i,1);huir(p);
+    nubes.splice(i,1);huir(p,n.autor);
     if(modo==='victoria')return;
     continue;
    }
@@ -401,7 +436,7 @@ function avanzar(dt){
     else if(++p.toques>=2){p.caza=true;p.alerta=1.2}
    }
    if(p.tipo<3)reaccion(p,impactos%2);
-   nubes.splice(i,1);premiar(p);if(modo!=='juego')return;
+   nubes.splice(i,1);premiar(p,n.autor);if(modo!=='juego')return;
   }
  }
  huellas();peste(dt);eructosTaller();
