@@ -109,7 +109,10 @@ input{padding:12px 18px;background:#fff;color:#241839;width:100%;border-radius:1
 .tabs button{padding:9px 11px;font-size:17px;border-radius:12px;background:#eedfb9}
 .tabs button[aria-pressed=true]{color:white;background:#283856}
 #publicar{width:19px;height:19px;vertical-align:middle}
-#version{position:absolute;bottom:12px;right:44px;color:#243653;font-size:16px}
+#version{position:absolute;bottom:17px;left:127px;width:505px;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:22px;background:#263a59;color:white;font-size:17px}
+#version a{padding:10px 2px;color:#ffe270;text-underline-offset:3px}
+#version a:hover,#version a:focus-visible{color:white}
+#version span{border-left:2px solid #ffffff55;padding-left:16px;color:#ccf3ff;font-size:16px}
 #retroceso{min-width:150px}
 #esperaRed{padding:60px}
 }
