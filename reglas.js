@@ -4,15 +4,24 @@ let heroe={x:245,y:499,dir:1,d:0,escudo:0};
 const rumbos=[[1,0],[0,1],[-1,0],[0,-1]];
 let dx=0,dy=-1;
 function libre(x,y,r){
- return x>=30+r&&x<=1530-r&&y>=110+r&&y<=900-r&&
- !muebles.some(([a,b,w,h])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+h+r);
+ if(!(x>=30+r&&x<=1530-r&&y>=110+r&&y<=900-r))return false;
+ for(let i=0;i<muebles.length;i++){
+  const m=muebles[i];
+  if(x>m[0]-r&&x<m[0]+m[2]+r&&y>m[1]-r&&y<m[1]+m[3]+r)return false;
+ }
+ return true;
 }
 // Todos conservan su espacio al caer. Solo la planificación de una persecución
 // puede apuntar al centro del niño, el desplazamiento real nunca lo invade.
 const separacion=43.2;
+function invade(q,p,x,y,objetivo){
+ return q!==p&&q!==objetivo&&!q.reto&&(x-q.x)**2+(y-q.y)**2<separacion**2;
+}
 function bloqueador(p,x,y,objetivo){
- const invade=q=>!q.reto&&q!==p&&q!==objetivo&&(x-q.x)**2+(y-q.y)**2<separacion**2;
- return equipo().find(invade)||vecinos.find(invade);
+ const primero=anfitrion||heroe;
+ if(invade(primero,p,x,y,objetivo))return primero;
+ for(let i=0;i<extras.length;i++)if(invade(extras[i],p,x,y,objetivo))return extras[i];
+ for(let i=0;i<vecinos.length;i++)if(invade(vecinos[i],p,x,y,objetivo))return vecinos[i];
 }
 function transitable(p,x,y,objetivo){
  return !(mundo?.agua&&p?.tipo!=null&&dentroAgua(x,y))&&libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
@@ -72,21 +81,35 @@ function tocar(p,fan=cercano(p)){
  fan.visitante=null;
  eructo();
 }
-// Busca un recorrido hasta el interruptor por casillas libres, sin atravesar muebles.
+// Cuadrícula reutilizable de 16 px con margen exterior (tablero de 1560 × 1000).
+// Cada búsqueda vuelve a comprobar los obstáculos y los jugadores en movimiento.
+const columnasRuta=100,colaRuta=new Uint16Array(columnasRuta*64);
+const padresRuta=new Int16Array(colaRuta.length);
+const saltosRuta=[1,columnasRuta,-1,-columnasRuta];
 function ruta(p,destino=cercano(p),radio=62){
- const cola=[{x:p.x,y:p.y}], vistos=new Set();
- for(let i=0;i<cola.length;i++){
-  const a=cola[i];
-  if(distancia(a,destino)<=radio){
+ if(!destino)return [];
+ const cx=Math.floor(p.x/16),cy=Math.floor(p.y/16),inicio=cy*columnasRuta+cx;
+ const baseX=p.x-cx*16,baseY=p.y-cy*16;
+ padresRuta.fill(-1);
+ padresRuta[inicio]=inicio;colaRuta[0]=inicio;
+ let fin=1;
+ for(let i=0;i<fin;i++){
+  const a=colaRuta[i],x=baseX+(a%columnasRuta)*16,y=baseY+Math.floor(a/columnasRuta)*16;
+  if((x-destino.x)**2+(y-destino.y)**2<=radio*radio){
    const camino=[];
-   for(let b=a;b.padre;b=b.padre)camino.push(b);
+   for(let b=a;b!==inicio;b=padresRuta[b]){
+    camino.push({x:baseX+(b%columnasRuta)*16,y:baseY+Math.floor(b/columnasRuta)*16});
+   }
    return camino;
   }
-  for(const [u,v] of rumbos){
-   const x=a.x+u*16,y=a.y+v*16,k=Math.round(x)+1600*Math.round(y);
-   if(!vistos.has(k)&&transitable(p,x,y,destino)&&transitable(p,x-u*8,y-v*8,destino)){
-    vistos.add(k);cola.push({x,y,padre:a});
-   }
+  for(let j=0;j<4;j++){
+   const k=a+saltosRuta[j];
+   if(padresRuta[k]!==-1)continue;
+   const u=rumbos[j][0]*8,v=rumbos[j][1]*8;
+   if(!transitable(p,x+2*u,y+2*v,destino)){padresRuta[k]=-2;continue}
+   // Un segmento bloqueado aún permite llegar a la casilla desde otro lado.
+   if(!transitable(p,x+u,y+v,destino))continue;
+   padresRuta[k]=a;colaRuta[fin++]=k;
   }
  }
  return [];

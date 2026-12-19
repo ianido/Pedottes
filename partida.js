@@ -137,7 +137,12 @@ function rival(p,dt){
  }
  perseguir(p,dt);
 }
+let fondoFeria=null;
 function paisaje(n=sala){
+ if(n===3&&fondoFeria){
+  g.drawImage(fondoFeria,0,0,1560,1000);
+  return;
+ }
  g.fillStyle='#382947';g.fillRect(0,0,1560,1000);
  if(n>=6)sueloNuevo();
  else if(n===5)dibujarParque();
@@ -166,6 +171,11 @@ function paisaje(n=sala){
  barra(1380,110,150,120,tinta);barra(1390,119,130,100,'#6c7493');
  for(let i=0;i<5;i++)barra(1400+i*26,128,7,89,tinta);
  etiqueta('CÁRCEL',1454,133,116,'#fff2a4');
+ if(n===3){
+  fondoFeria=document.createElement('canvas');
+  fondoFeria.width=canvas.width;fondoFeria.height=canvas.height;
+  fondoFeria.getContext('2d',{alpha:false}).drawImage(canvas,0,0);
+ }
 }
 function gorra(){
  barra(-19,-38,38,13,'#204a98');barra(-22,-28,44,6,tinta);

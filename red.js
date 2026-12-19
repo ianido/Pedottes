@@ -325,13 +325,14 @@ function diagnostico(){
  red.cuadros++;
  if(lapso>=1000){
   red.fps=Math.round(red.cuadros*1000/lapso);
+  rendimientoFeria(red.fps,lapso);
   red.sube=red.salida/lapso;red.baja=red.entrada/lapso;
   red.entrada=red.salida=red.cuadros=0;red.inicio=ahora;
  }
  if(!mostrarRed)return;
  const lista=canales.filter(c=>c?.open);
  const lineas=[
-  'F3   •   '+(invitado?'Invitado':codigo?'Anfitrión':'Individual')+'   •   '+red.fps+' FPS',
+  'F3   •   '+(invitado?'Invitado':codigo?'Anfitrión':'Individual')+'   •   '+red.fps+' FPS'+(sala===3?'   •   '+canvas.width+'×'+canvas.height:''),
   'Audio   '+estadoAudio()+'   •   R para reiniciar',
   'JSON  ↑ '+red.sube.toFixed(1)+'   ↓ '+red.baja.toFixed(1)+' kB/s',
   invitado?'Última foto hace '+Math.round(ahora-ultimoEstado)+' ms   •   Suavizado '+intervaloVisual+' ms':'Historial de posiciones   '+historial.length+' muestras',

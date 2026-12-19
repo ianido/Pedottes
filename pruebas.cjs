@@ -888,6 +888,41 @@ for(const encendido of [false,true]){
  Object.assign(heroe,{x:350,y:334});tocar(heroe,f);assert.equal(f.activo,!encendido);
 }
 console.log('OK tres jugadores, llegada a un ventilador bloqueado, ruta agotada y restauración del interruptor');
+{
+ iniciar(3);doble(2);assert.equal(equipo().length,3);
+ const [uno,dos]=jefes();
+ const a=ruta(uno,heroe,24),copia=JSON.stringify(a);
+ assert(a.length&&ruta(dos,azul,24).length);
+ assert.equal(JSON.stringify(a),copia);
+ for(const jefe of [uno,dos]){
+  let previo=jefe;
+  for(const paso of ruta(jefe,heroe,24).reverse()){
+   assert.equal(distancia(previo,paso),16);
+   assert(transitable(jefe,paso.x,paso.y,heroe));
+   assert(transitable(jefe,(previo.x+paso.x)/2,(previo.y+paso.y)/2,heroe));
+   previo=paso;
+  }
+  assert(distancia(previo,heroe)<=24);
+ }
+ let fondos=0,copias=0,escala;
+ document.createElement=()=>({getContext:()=>({drawImage(){fondos++}})});
+ Object.assign(g,{strokeText(){},setTransform(v){escala=v},drawImage(im){assert.equal(im,fondoFeria);copias++}});
+ Object.assign(window,{innerWidth:975,innerHeight:625,devicePixelRatio:1});
+ ajustarLienzo();paisaje();ajustarLienzo();paisaje();
+ assert.equal(fondos,1);assert.equal(copias,1);assert.equal(escala,.7);
+ assert.equal(canvas.width,1092);assert.equal(canvas.height,700);
+ apuntarRaton(660,400);assert.equal(puntero.x,660);assert.equal(puntero.y,400);
+ window.devicePixelRatio=2;ajustarLienzo();paisaje();assert.equal(fondos,2);assert.equal(escala,1);
+ rendimientoFeria(22,1000);rendimientoFeria(1,8000);
+ rendimientoFeria(33,1000);ajustarLienzo();assert.equal(escala,1);
+ rendimientoFeria(29,1000);ajustarLienzo();assert.equal(escala,.8);
+ for(let i=0;i<8;i++)rendimientoFeria(58,1000);
+ ajustarLienzo();assert.equal(escala,.9);
+ window.devicePixelRatio=1;ajustarLienzo();paisaje();assert.equal(fondos,3);
+ iniciar(4);ajustarLienzo();assert.equal(canvas.width,1560);assert.equal(canvas.height,1000);
+ assert.equal(fondoFeria,null);assert.equal(escala,1);
+ console.log('OK feria con tres jugadores, dos rutas independientes, fondo reutilizado, puntero y resolución al cambiar de sala');
+}
 console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');

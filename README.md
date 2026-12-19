@@ -6,7 +6,7 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.2.2
+## Versión 2.2.3
 
 Pulsa **Cómo jugar** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
 
@@ -146,7 +146,9 @@ Vercel sigue la rama `main`. Incluye el HTML regenerado en cada cambio del juego
 
 El invitado envía dirección, distancia máxima y número de orden al cambiar de movimiento y aproximadamente cada 32 ms mientras avanza. Envía la parada al soltar el control. Simula su propio movimiento al instante. Al recibir la posición confirmada, vuelve a aplicar el movimiento pendiente. El anfitrión decide las colisiones, los premios y la cárcel. El invitado interpola los movimientos remotos durante 55 ms, sin interpolar reapariciones. El anfitrión compensa los disparos de invitados simulando hasta 150 ms de vuelo según la mitad del tiempo de ida y vuelta. Usa posiciones históricas de los objetivos y el estado actual del viento y de los obstáculos.
 
-F3 muestra FPS, tráfico JSON aproximado en kB/s y ping por conexión. El anfitrión ve la compensación y las muestras de posición. El invitado ve cuánto tiempo pasó desde la última actualización recibida y los bytes pendientes de envío.
+En la feria, cada equipo reutiliza el fondo y adapta el detalle al tamaño de la ventana. Tras dos mediciones consecutivas por debajo de 40 FPS baja la resolución interna hasta un mínimo de 936 × 600. Se recupera por pasos tras ocho segundos a 55 FPS o más. Los controles, las colisiones y la velocidad del juego conservan sus coordenadas originales.
+
+F3 muestra FPS, resolución interna en la feria, tráfico JSON aproximado en kB/s y ping por conexión. El anfitrión ve la compensación y las muestras de posición. El invitado ve cuánto tiempo pasó desde la última actualización recibida y los bytes pendientes de envío.
 
 En el canal fiable y ordenado de PeerJS, cada invitado tiene su propia copia de referencia. El anfitrión envía los campos modificados, renueva la foto completa aproximadamente cada segundo y al cambiar de sala o fase, y omite envíos cuando la cola supera 8 KiB. Las coordenadas de red se redondean a tres decimales. Las pruebas comparan 200 mensajes JSON con una aproximación al formato anterior sobre el mismo recorrido. Se excluyen cabeceras y tráfico de transporte. La reducción de bytes no mide el tiempo de ida y vuelta.
 

@@ -443,15 +443,45 @@ formulario.onsubmit=e=>{
 };
 campo.oninput=()=>avisoNombre.textContent='';
 pedirNombre();
+// Solo cambia el detalle local. Dos segundos lentos para bajar la resolución,
+// ocho fluidos por escalón para recuperarla sin saltos continuos.
+let limiteFeria=10,lentos=0,fluidos=0;
+function rendimientoFeria(fps,lapso){
+ if(sala!==3||modo!=='juego'||document.hidden||lapso>1500){
+  lentos=fluidos=0;return;
+ }
+ lentos=fps<40?lentos+1:0;
+ fluidos=fps>=55?fluidos+1:0;
+ if(lentos>=2){
+  limiteFeria=Math.max(6,canvas.width/156-2);lentos=0;
+ }else if(fluidos>=8){
+  limiteFeria=Math.min(10,limiteFeria+1);fluidos=0;
+ }
+}
+function ajustarLienzo(){
+ // Mantener las coordenadas del mundo y del puntero en 1560 × 1000.
+ const feriaActiva=sala===3&&modo!=='inicio';
+ let escala=1;
+ if(feriaActiva){
+  const tam=Math.min(window.innerWidth/1560,window.innerHeight/1000)*(window.devicePixelRatio||1);
+  escala=Math.min(limiteFeria,Math.max(6,Math.ceil(tam*10)))/10;
+ }else{
+  limiteFeria=10;lentos=fluidos=0;fondoFeria=null;
+ }
+ if(canvas.width===1560*escala)return;
+ fondoFeria=null;
+ canvas.width=1560*escala;canvas.height=1000*escala;
+ g.setTransform(escala,0,0,escala,0,0);
+}
 let anterior=performance.now();
 function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
- if(modo==='inicio'){probarVestuario();requestAnimationFrame(cuadro);return}
+ if(modo==='inicio'){ajustarLienzo();probarVestuario();requestAnimationFrame(cuadro);return}
  botonSalir.hidden=false;
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
+ ajustarLienzo();sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
  contabilizar();registrarMarca();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();efectosMundo();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);

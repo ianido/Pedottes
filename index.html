@@ -1096,7 +1096,12 @@ function rival(p,dt){
  }
  perseguir(p,dt);
 }
+let fondoFeria=null;
 function paisaje(n=sala){
+ if(n===3&&fondoFeria){
+  g.drawImage(fondoFeria,0,0,1560,1000);
+  return;
+ }
  g.fillStyle='#382947';g.fillRect(0,0,1560,1000);
  if(n>=6)sueloNuevo();
  else if(n===5)dibujarParque();
@@ -1125,6 +1130,11 @@ function paisaje(n=sala){
  barra(1380,110,150,120,tinta);barra(1390,119,130,100,'#6c7493');
  for(let i=0;i<5;i++)barra(1400+i*26,128,7,89,tinta);
  etiqueta('CÁRCEL',1454,133,116,'#fff2a4');
+ if(n===3){
+  fondoFeria=document.createElement('canvas');
+  fondoFeria.width=canvas.width;fondoFeria.height=canvas.height;
+  fondoFeria.getContext('2d',{alpha:false}).drawImage(canvas,0,0);
+ }
 }
 function gorra(){
  barra(-19,-38,38,13,'#204a98');barra(-22,-28,44,6,tinta);
@@ -2827,13 +2837,14 @@ function diagnostico(){
  red.cuadros++;
  if(lapso>=1000){
   red.fps=Math.round(red.cuadros*1000/lapso);
+  rendimientoFeria(red.fps,lapso);
   red.sube=red.salida/lapso;red.baja=red.entrada/lapso;
   red.entrada=red.salida=red.cuadros=0;red.inicio=ahora;
  }
  if(!mostrarRed)return;
  const lista=canales.filter(c=>c?.open);
  const lineas=[
-  'F3   •   '+(invitado?'Invitado':codigo?'Anfitrión':'Individual')+'   •   '+red.fps+' FPS',
+  'F3   •   '+(invitado?'Invitado':codigo?'Anfitrión':'Individual')+'   •   '+red.fps+' FPS'+(sala===3?'   •   '+canvas.width+'×'+canvas.height:''),
   'Audio   '+estadoAudio()+'   •   R para reiniciar',
   'JSON  ↑ '+red.sube.toFixed(1)+'   ↓ '+red.baja.toFixed(1)+' kB/s',
   invitado?'Última foto hace '+Math.round(ahora-ultimoEstado)+' ms   •   Suavizado '+intervaloVisual+' ms':'Historial de posiciones   '+historial.length+' muestras',
@@ -2853,15 +2864,24 @@ let heroe={x:245,y:499,dir:1,d:0,escudo:0};
 const rumbos=[[1,0],[0,1],[-1,0],[0,-1]];
 let dx=0,dy=-1;
 function libre(x,y,r){
- return x>=30+r&&x<=1530-r&&y>=110+r&&y<=900-r&&
- !muebles.some(([a,b,w,h])=>x>a-r&&x<a+w+r&&y>b-r&&y<b+h+r);
+ if(!(x>=30+r&&x<=1530-r&&y>=110+r&&y<=900-r))return false;
+ for(let i=0;i<muebles.length;i++){
+  const m=muebles[i];
+  if(x>m[0]-r&&x<m[0]+m[2]+r&&y>m[1]-r&&y<m[1]+m[3]+r)return false;
+ }
+ return true;
 }
 // Todos conservan su espacio al caer. Solo la planificación de una persecución
 // puede apuntar al centro del niño, el desplazamiento real nunca lo invade.
 const separacion=43.2;
+function invade(q,p,x,y,objetivo){
+ return q!==p&&q!==objetivo&&!q.reto&&(x-q.x)**2+(y-q.y)**2<separacion**2;
+}
 function bloqueador(p,x,y,objetivo){
- const invade=q=>!q.reto&&q!==p&&q!==objetivo&&(x-q.x)**2+(y-q.y)**2<separacion**2;
- return equipo().find(invade)||vecinos.find(invade);
+ const primero=anfitrion||heroe;
+ if(invade(primero,p,x,y,objetivo))return primero;
+ for(let i=0;i<extras.length;i++)if(invade(extras[i],p,x,y,objetivo))return extras[i];
+ for(let i=0;i<vecinos.length;i++)if(invade(vecinos[i],p,x,y,objetivo))return vecinos[i];
 }
 function transitable(p,x,y,objetivo){
  return !(mundo?.agua&&p?.tipo!=null&&dentroAgua(x,y))&&libre(x,y,18)&&!bloqueador(p,x,y,objetivo);
@@ -2921,21 +2941,35 @@ function tocar(p,fan=cercano(p)){
  fan.visitante=null;
  eructo();
 }
-// Busca un recorrido hasta el interruptor por casillas libres, sin atravesar muebles.
+// Cuadrícula reutilizable de 16 px con margen exterior (tablero de 1560 × 1000).
+// Cada búsqueda vuelve a comprobar los obstáculos y los jugadores en movimiento.
+const columnasRuta=100,colaRuta=new Uint16Array(columnasRuta*64);
+const padresRuta=new Int16Array(colaRuta.length);
+const saltosRuta=[1,columnasRuta,-1,-columnasRuta];
 function ruta(p,destino=cercano(p),radio=62){
- const cola=[{x:p.x,y:p.y}], vistos=new Set();
- for(let i=0;i<cola.length;i++){
-  const a=cola[i];
-  if(distancia(a,destino)<=radio){
+ if(!destino)return [];
+ const cx=Math.floor(p.x/16),cy=Math.floor(p.y/16),inicio=cy*columnasRuta+cx;
+ const baseX=p.x-cx*16,baseY=p.y-cy*16;
+ padresRuta.fill(-1);
+ padresRuta[inicio]=inicio;colaRuta[0]=inicio;
+ let fin=1;
+ for(let i=0;i<fin;i++){
+  const a=colaRuta[i],x=baseX+(a%columnasRuta)*16,y=baseY+Math.floor(a/columnasRuta)*16;
+  if((x-destino.x)**2+(y-destino.y)**2<=radio*radio){
    const camino=[];
-   for(let b=a;b.padre;b=b.padre)camino.push(b);
+   for(let b=a;b!==inicio;b=padresRuta[b]){
+    camino.push({x:baseX+(b%columnasRuta)*16,y:baseY+Math.floor(b/columnasRuta)*16});
+   }
    return camino;
   }
-  for(const [u,v] of rumbos){
-   const x=a.x+u*16,y=a.y+v*16,k=Math.round(x)+1600*Math.round(y);
-   if(!vistos.has(k)&&transitable(p,x,y,destino)&&transitable(p,x-u*8,y-v*8,destino)){
-    vistos.add(k);cola.push({x,y,padre:a});
-   }
+  for(let j=0;j<4;j++){
+   const k=a+saltosRuta[j];
+   if(padresRuta[k]!==-1)continue;
+   const u=rumbos[j][0]*8,v=rumbos[j][1]*8;
+   if(!transitable(p,x+2*u,y+2*v,destino)){padresRuta[k]=-2;continue}
+   // Un segmento bloqueado aún permite llegar a la casilla desde otro lado.
+   if(!transitable(p,x+u,y+v,destino))continue;
+   padresRuta[k]=a;colaRuta[fin++]=k;
   }
  }
  return [];
@@ -3643,7 +3677,7 @@ function montarInicio(){
  const ajustar=()=>elemento('pantalla').style.transform='scale('+Math.min(innerWidth/1280,innerHeight/768)+')';
  ajustar();window.addEventListener('resize',ajustar);
  elemento('casa').innerHTML=park()+'<div class="bHome"><h1>PEDOTTES!</h1><div class="group">'+img(5,119)+img(2,220)+img(0,254)+img(1,213)+img(4,126)+'</div><button class="ribbon" id="marcaPortada">'+icon('cup',38)+'<span></span></button><div class="sign"><h2>¿Cómo quieres jugar?</h2>'+
- keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.2</div></div>';
+ keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.3</div></div>';
  for(const id of ['solo','multi'])elemento(id).onclick=()=>{
   elemento('tipo').value=id;etapaMenu=0;opciones();abrirMenu(false);mostrarPaso();
  };
@@ -3771,15 +3805,45 @@ formulario.onsubmit=e=>{
 };
 campo.oninput=()=>avisoNombre.textContent='';
 pedirNombre();
+// Solo cambia el detalle local. Dos segundos lentos para bajar la resolución,
+// ocho fluidos por escalón para recuperarla sin saltos continuos.
+let limiteFeria=10,lentos=0,fluidos=0;
+function rendimientoFeria(fps,lapso){
+ if(sala!==3||modo!=='juego'||document.hidden||lapso>1500){
+  lentos=fluidos=0;return;
+ }
+ lentos=fps<40?lentos+1:0;
+ fluidos=fps>=55?fluidos+1:0;
+ if(lentos>=2){
+  limiteFeria=Math.max(6,canvas.width/156-2);lentos=0;
+ }else if(fluidos>=8){
+  limiteFeria=Math.min(10,limiteFeria+1);fluidos=0;
+ }
+}
+function ajustarLienzo(){
+ // Mantener las coordenadas del mundo y del puntero en 1560 × 1000.
+ const feriaActiva=sala===3&&modo!=='inicio';
+ let escala=1;
+ if(feriaActiva){
+  const tam=Math.min(window.innerWidth/1560,window.innerHeight/1000)*(window.devicePixelRatio||1);
+  escala=Math.min(limiteFeria,Math.max(6,Math.ceil(tam*10)))/10;
+ }else{
+  limiteFeria=10;lentos=fluidos=0;fondoFeria=null;
+ }
+ if(canvas.width===1560*escala)return;
+ fondoFeria=null;
+ canvas.width=1560*escala;canvas.height=1000*escala;
+ g.setTransform(escala,0,0,escala,0,0);
+}
 let anterior=performance.now();
 function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
- if(modo==='inicio'){probarVestuario();requestAnimationFrame(cuadro);return}
+ if(modo==='inicio'){ajustarLienzo();probarVestuario();requestAnimationFrame(cuadro);return}
  botonSalir.hidden=false;
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
+ ajustarLienzo();sincronizar();vigilarAudio();actualizarSirena();aguaSonora();musica();if(modo==='mini'){pintarMini();requestAnimationFrame(cuadro);return}
  contabilizar();registrarMarca();pintar();velo();dibujarComidas();dibujarExplosiones();avisosExtra();efectosMundo();panel();final();bienvenida();diagnostico();
  if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
  requestAnimationFrame(cuadro);
