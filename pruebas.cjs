@@ -650,6 +650,24 @@ for(const rol of ['solo','host','guest']){
  elemento('confirmarSalida').onclick();
  assert(!dialogoSalida.open&&botonSalir.hidden&&modo==='inicio'&&!codigo&&!invitado);
 }
+iniciar(0);codigo='23456';
+const previoAudio=audio;let cierres=0,pausas=0;
+window.AudioContext=globalThis.AudioContext=class {
+ constructor(){this.state='running';this.currentTime=0}
+ createGain(){return nodo()}
+ close(){cierres++;this.state='closed';return Promise.resolve()}
+ resume(){pausas++;this.state='running';return Promise.resolve()}
+};
+onkeydown({code:'KeyR',preventDefault(){}});assert(audio!==previoAudio&&bus);
+assert.equal(codigo,'23456');assert.equal(modo,'juego');
+audio.state='suspended';vigilarAudio();assert.equal(pausas,1);
+audio.close();vigilarAudio();assert.equal(audio.state,'running');
+const congelado=audio;ultimoReinicio=-Infinity;vigilarAudio(marcaAudio+2000);
+assert(audio!==congelado&&cierres===2);
+fraseActiva={};limiteVoz=performance.now()-1;cancelada=false;vigilarAudio();
+assert(cancelada&&!fraseActiva);
+silencio();vigilarAudio();assert(!bus&&mudo);
+console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');
 console.log('OK Game Over, bonos, música, animales, patrulla, cárcel, bienvenida y 15 s de recuperación');

@@ -102,6 +102,7 @@ onkeydown=e=>{
  }
  if(botonSalir&&e.target===botonSalir&&['Enter','Space'].includes(e.code))return;
  if(modo==='inicio'||e.isComposing)return;
+ if(e.code==='KeyR'){e.preventDefault();if(!e.repeat)reiniciarAudio(true);return}
  if(e.code==='KeyB'){e.preventDefault();if(!e.repeat){conMusica=!conMusica;pararMusica();activar()}return}
  if(e.code==='F3'){e.preventDefault();if(!e.repeat)mostrarRed=!mostrarRed;return}
  if(heroe.reto&&(modo==='juego'||modo==='puerta')&&e.code!=='KeyM'){contestar(e);return}
@@ -343,7 +344,7 @@ elegirPerfil();
 function pedirNombre(){
  if(dialogoSalida?.open)dialogoSalida.close();
  if(botonSalir)botonSalir.hidden=true;
- modo='inicio';teclas.clear();pararSirena();pararMusica();voz?.cancel();
+ modo='inicio';teclas.clear();desconectarAudio();
  jugador='';campo.value='';avisoNombre.textContent='';
  portada.hidden=false;campo.focus();
 }
@@ -368,7 +369,9 @@ function cuadro(ahora){
  if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
- sincronizar();actualizarSirena();musica();pintar();velo();panel();final();bienvenida();diagnostico();requestAnimationFrame(cuadro);
+ sincronizar();vigilarAudio();actualizarSirena();musica();pintar();velo();panel();final();bienvenida();diagnostico();
+ if(performance.now()<avisoAudio)etiqueta(mudo?'Audio silenciado • M para activar':estadoAudio()==='Activo'?'Audio reiniciado':'Pulsa R para reactivar audio',780,873,360,'#fff2a0');
+ requestAnimationFrame(cuadro);
 }
 Promise.all([...fondos,...figuras.flat()].map(i=>i.decode())).then(()=>requestAnimationFrame(cuadro));
 </script>

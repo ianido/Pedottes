@@ -3,16 +3,62 @@
 let bus,ultimoPedo=-1,ultimaVoz=-5;
 const voz=window.speechSynthesis;
 voz?.getVoices();
+// El audio es local. Nunca reiniciar la sesión WebRTC para cambiar el dispositivo.
+let fraseActiva=null,limiteVoz=0,relojAudio=0,marcaAudio=0,ultimoReinicio=-Infinity;
+let avisoAudio=0,proximoIntento=0;
+function cancelarVoz(){
+ fraseActiva=null;limiteVoz=0;voz?.cancel();
+}
+function desconectarAudio(){
+ pararSirena();pararMusica();bus?.disconnect();bus=null;
+ cancelarVoz();ultimaVoz=-5;
+}
 function activar(){
  if(mudo||!window.AudioContext)return;
- audio??=new AudioContext();
- if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
- if(audio.state==='suspended')audio.resume();
+ if(audio?.state==='closed'){desconectarAudio();audio=null}
+ if(!audio){
+  try{audio=new AudioContext()}catch{return}
+  proximoIntento=0;
+ }
+ if(!bus){
+  bus=audio.createGain();bus.connect(audio.destination);
+  marcaAudio=performance.now();relojAudio=audio.currentTime;
+ }
+ if(audio.state==='suspended'||audio.state==='interrupted'){
+  proximoIntento=performance.now()+1500;
+  audio.resume().catch(()=>{});
+ }
+}
+function reiniciarAudio(manual=false){
+ const ahora=performance.now();
+ if(ahora-ultimoReinicio<(manual?500:10000))return;
+ ultimoReinicio=ahora;
+ desconectarAudio();
+ const anterior=audio;audio=null;clips.length=0;
+ if(anterior&&anterior.state!=='closed')anterior.close?.().catch(()=>{});
+ activar();
+ if(manual)avisoAudio=ahora+2200;
+}
+function vigilarAudio(ahora=performance.now()){
+ if(fraseActiva&&ahora>=limiteVoz)cancelarVoz();
+ if(mudo||modo==='inicio'||document.hidden||!audio)return;
+ if(relojAudio!==audio.currentTime){relojAudio=audio.currentTime;marcaAudio=ahora}
+ if(audio.state==='closed'){activar();return}
+ if(audio.state==='running'&&ahora-marcaAudio>1800){
+  reiniciarAudio();return;
+ }
+ if((audio.state==='suspended'||audio.state==='interrupted')&&ahora>=proximoIntento){
+  desconectarAudio();activar();
+ }
+}
+function estadoAudio(){
+ if(mudo)return 'Silenciado';
+ if(!audio||audio.state!=='running')return 'En pausa';
+ return performance.now()-marcaAudio>1800?'Sin avance':'Activo';
 }
 function silencio(){
  mudo=!mudo;
- if(mudo){pararSirena();pararMusica();bus?.disconnect();bus=null;voz?.cancel()}
- else activar();
+ if(mudo)desconectarAudio();else activar();
 }
 function tono(frecuencias,tipo,vol,duracion,retraso=0,destino=bus){
  if(mudo||!bus)return;
@@ -104,8 +150,14 @@ function reaccion(p,i){
  frase.voice=elegida;frase.lang=elegida.lang;
  frase.volume=.9;frase.rate=1;frase.pitch=1;
  const inicio=t;
- frase.onerror=()=>{if(!mudo&&inicio===ultimaVoz&&t-inicio<2)balbuceo(i)};
- voz.speak(frase);
+ fraseActiva=frase;limiteVoz=performance.now()+4200;
+ frase.onend=()=>{if(fraseActiva===frase)fraseActiva=null};
+ frase.onerror=()=>{
+  if(fraseActiva!==frase)return;
+  fraseActiva=null;
+  if(!mudo&&t-inicio<2)balbuceo(i);
+ };
+ try{voz.speak(frase)}catch{frase.onerror()}
 }
 function balbuceo(i){
  tono([[410,690,330],[640,420,270],[280,180,320]][i],'triangle',.17,.27);
@@ -269,7 +321,7 @@ function iniciar(n){
  if(n===4){vecinos[5].tipo=3;vecinos[6].tipo=4}
  prepararEquipo();
  for(const resto of pendientesVida)crearCorazon(resto);
- voz?.cancel();ultimaVoz=-5;
+ cancelarVoz();ultimaVoz=-5;
 }
 function premiar(p,autor){
  if(competitivo){
@@ -320,8 +372,8 @@ function tablero(){
  texto('♥ × '+heroe.vidas,681,58,28,'#ff7997');
  texto(puntos,822,33,32);texto('PUNTOS',822,68,15,'#ffdf78');
  }
- for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Ventilador'],[909,'M','Sonido']]){
-  texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,18);
+ for(const [x,tecla,accion] of [[114,'WASD / ↑↓←→','Mover'],[335,'RATÓN + F','Apuntar / avanzar'],[558,'CLIC / ESPACIO','Lanzar'],[747,'E','Ventilador'],[869,'M','Sonido'],[993,'R','Reiniciar audio']]){
+  texto(tecla,x,943,21,'#ffda43');texto(accion,x,975,x===993?15:18);
  }
  if(sala===2)puertaJefe();
  if(sala<4||competitivo){

@@ -322,6 +322,7 @@ function diagnostico(){
  const lista=canales.filter(c=>c?.open);
  const lineas=[
   'F3   •   '+(invitado?'Invitado':codigo?'Anfitrión':'Individual')+'   •   '+red.fps+' FPS',
+  'Audio   '+estadoAudio()+'   •   R para reiniciar',
   'JSON  ↑ '+red.sube.toFixed(1)+'   ↓ '+red.baja.toFixed(1)+' kB/s',
   invitado?'Última foto hace '+Math.round(ahora-ultimoEstado)+' ms   •   Suavizado '+intervaloVisual+' ms':'Historial de posiciones   '+historial.length+' muestras',
   ...lista.map(c=>{

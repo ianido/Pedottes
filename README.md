@@ -46,6 +46,7 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 | F3 | Mostrar u ocultar diagnóstico de red y FPS |
 | Esc o Salir (arriba a la derecha) | Confirmar la salida al menú. Si sale el anfitrión, se cierra la partida para todos. |
 | B | Activar o apagar solo la música de fondo |
+| R | Reiniciar el audio de este navegador sin salir de la partida |
 | M | Silenciar o activar todo el audio |
 | Enter | Empezar, reintentar o volver a jugar |
 
