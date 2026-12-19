@@ -48,7 +48,7 @@ flowchart TD
     V --> N
 ```
 
-Cada prueba que importa el motor, JSON o recursos se empaqueta con esbuild. Las salidas temporales `.mjs` de `obj/` no se versionan. Para una prueba del motor sin pantalla, añade el caso en [tests/partida.ts](../tests/partida.ts) o importa el nuevo módulo desde allí. Para una prueba con DOM usa [los dobles](../tests/dobles.ts) y [regresion.ts](../tests/regresion.ts). Prueba la API con [records.ts](../tests/records.ts), que reemplaza temporalmente `fetch` y restaura el entorno al terminar.
+Las pruebas que importan el motor o los recursos del juego se empaquetan con esbuild. La prueba HTTP importa la función de récords directamente en Node para detectar errores de carga antes del despliegue. Las salidas temporales `.mjs` de `obj/` no se versionan. Para una prueba del motor sin pantalla, añade el caso en [tests/partida.ts](../tests/partida.ts) o importa el nuevo módulo desde allí. Para una prueba con DOM usa [los dobles](../tests/dobles.ts) y [regresion.ts](../tests/regresion.ts). Prueba la API con [records.ts](../tests/records.ts), que reemplaza temporalmente `fetch` y restaura el entorno al terminar.
 
 ## Qué se publica
 

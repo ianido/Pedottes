@@ -1,3 +1,6 @@
+// Cargar la función sin empaquetar para comprobar las importaciones nativas de Node.
+import './tests/records.ts';
+
 // Mismo grafo de módulos que la web, con DOM y audio simulados.
 import { build } from 'esbuild';
 import { pathToFileURL } from 'node:url';
@@ -44,7 +47,7 @@ Object.assign(globalThis, {
 });
 
 // Cada prueba obtiene su propia copia de los módulos con los recursos incrustados.
-for (const prueba of ['regresion', 'records', 'voces']) {
+for (const prueba of ['regresion', 'voces']) {
   const salida = 'obj/' + prueba + '.mjs';
   await build({
     entryPoints: ['tests/' + prueba + '.ts'],

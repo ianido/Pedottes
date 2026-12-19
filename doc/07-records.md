@@ -51,7 +51,7 @@ sequenceDiagram
 
 ## Contrato implementado en [api/records.ts](../api/records.ts)
 
-La función usa la [interfaz web de Vercel](https://vercel.com/docs/functions/runtimes/node-js). Su método `fetch` recibe un `Request` y devuelve un `Response`. Los datos del cuerpo y la respuesta de Redis se validan en ejecución. El máximo de salas sale de [niveles.json](../config/niveles.json).
+La función usa la [interfaz web de Vercel](https://vercel.com/docs/functions/runtimes/node-js). Su método `fetch` recibe un `Request` y devuelve un `Response`. Los datos del cuerpo y la respuesta de Redis se validan en ejecución. El máximo de salas sale de [niveles.json](../config/niveles.json). La importación usa `with { type: 'json' }` para que Node 24 pueda cargarla sin empaquetador.
 
 `GET /api/records?modo=1` devuelve una lista de objetos con `apodo`, `pts`, `sala` y `perfil`. Una escritura `POST /api/records` requiere origen HTTPS coincidente, tipo `application/json` y un objeto como este ejemplo ficticio.
 

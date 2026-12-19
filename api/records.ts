@@ -1,4 +1,4 @@
-import niveles from '../config/niveles.json';
+import niveles from '../config/niveles.json' with { type: 'json' };
 
 interface Marca {
   apodo: string;
