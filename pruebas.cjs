@@ -544,7 +544,21 @@ for(let nivel=0;nivel<5;nivel++){
  onkeydown({code:'KeyB',preventDefault(){}});assert(!conMusica&&!pista&&!mudo);
  onkeydown({code:'KeyB',preventDefault(){}});assert(conMusica);
 }
-assert.equal(new Set(canciones.map(c=>String(c[2]))).size,5);
+assert.equal(new Set(canciones.map(c=>c.bpm)).size,5);
+for(const [nivel,c] of canciones.entries()){
+ iniciar(nivel);musica();
+ assert(c.frases.every(f=>f.length===8&&/^[0-9.-]+$/.test(f)));
+ const frases=new Set();let duracion=0;
+ for(let i=0;i<512;i++){
+  const [armonia,orden]=arreglo[Math.floor(i/64)],j=Math.floor(i/8)%8;
+  frases.add(c.acordes[armonia][j]+orden[j]);
+  duracion+=compasMusical(c,i,false,0);
+ }
+ assert(frases.size>=26&&duracion>100&&Math.abs(duracion-15360/c.bpm)<.001);
+ const indice=nota;pararMusica();assert.equal(nota,indice);
+ audio.currentTime+=.35;musica();assert(nota>indice);
+}
+console.log('OK música de 64 compases por sala, sin reinicio al retirarse el jefe');
 iniciar(4);Object.assign(heroe,{x:480,y:370});
 Object.assign(vecinos[0],{x:350,y:370});proximoTiro=t;actividadParque(.01);
 assert(vecinos[0].objetivo&&vecinos[0].objetivo.rival);

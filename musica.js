@@ -1,0 +1,101 @@
+// Cada dígito es un grado sobre el acorde, cada columna una corchea.
+// El punto deja silencio y el guion alarga la nota anterior.
+const mayor=[0,2,4,5,7,9,11],menor=[0,2,3,5,7,8,10];
+const canciones=[
+ // La casa: rebote de marimba con swing.
+ {bpm:116,raiz:60,escala:mayor,swing:.15,
+  acordes:['00553340','33140014','51243040','05321440'],
+  frases:['0.24-2.1','0-2.4.5.','4.2.1012','4--.2.1.','7.654.2.','4-5.7-4.','2.321.20','0---.4.2',
+          '2-1.0.24','5.4.2--.','4.57-654','2--.101.','7-4.5.4.','2.4.210.','0.1.2345','4--.0-..']},
+ // Arcade: arpegios y respuestas cortas.
+ {bpm:138,raiz:57,escala:menor,swing:0,
+  acordes:['00553240','53046040','23054140','06532340'],
+  frases:['047.427.','2.4.75.4','0.247.97','4--.201.','4.47.574','2-4.2.10','024.4.21','0--.7.4.',
+          '72.474.2','4.56-7.4','0-0.24.7','5.421-..','7.997.54','2.254.20','4.2.1012','0-.4.7..']},
+ // Taller: pizzicato y una respuesta de flauta.
+ {bpm:121,raiz:62,escala:menor,swing:.08,
+  acordes:['00335440','53400144','23056440','05364140'],
+  frases:['0.0.24.2','1-2.0...','4.5.4-21','2--.10..','7-6.54.2','4.2.1-0.','2.0.234.','0---..4.',
+          '4-2.4.57','6.5.42..','2-3.21.0','4--.4...','7.54-2.1','2.1.02.4','4-5.421.','0--.0...']},
+ // Feria: bajo alternado y acordes a contratiempo.
+ {bpm:130,raiz:59,escala:mayor,swing:.12,
+  acordes:['00440040','33001440','52143540','03402540'],
+  frases:['4.4.5.4.','2-0.2.4.','7.6.54.2','4--.21..','0.24-5.7','4.2.4-..','2.1.0.12','0---4.2.',
+          '7-5.4.24','5.4.21.0','4.5.7-9.','7--.54..','2.4.2.10','4.2.45.7','4-321.2.','0-.0-...']},
+ // Patinódromo: bajo sincopado y melodía de ida y vuelta.
+ {bpm:146,raiz:60,escala:menor,swing:0,
+  acordes:['05603240','35046140','21506340','06351440'],
+  frases:['0-24.72.','4.45-42.','2.4.57.4','0--.2.10','7.54.245','4-2.1.20','0.27.654','2--.0.4.',
+          '4.7.9-75','4.2.421.','0-24.245','7--.4.5.','2.4.54.2','7.654.20','2-4.2.10','0---.7..']}
+];
+// Ocho secciones de ocho compases. El puente reduce la percusión.
+const arreglo=[
+ [0,'01234567'],[1,'89abcdef'],[2,'4589cd23'],[0,'ab67ef01'],
+ [1,'cdef2389'],[3,'054ba967'],[2,'89cd45ab'],[3,'0123edef']
+];
+let pista=null,nota=0,proxima=0;
+function pararMusica(){
+ pista?.disconnect();pista=null;proxima=0;
+}
+function reiniciarMusica(){pararMusica();nota=0}
+function compasMusical(c,paso,peligro,demora){
+ const i=paso%8,barra=Math.floor(paso/8),parte=Math.floor(barra/8),j=barra%8;
+ const [armonia,orden]=arreglo[parte];
+ const acorde=Number(c.acordes[armonia][j]);
+ const frase=c.frases[parseInt(orden[j],16)];
+ const escala=peligro?menor:c.escala;
+ const hz=grado=>{
+  const n=c.raiz+12*Math.floor(grado/7)+escala[(grado+70)%7];
+  return 440*2**((n-69)/12);
+ };
+ const pulso=30/c.bpm;
+ const suave=parte===4,remate=j===7;
+ const base=acorde>3?acorde-7:acorde;
+ const tocar=(f,tipo,vol,largo,ataque=1,extra=0)=>
+  tono([f*ataque,f,f*.999],tipo,vol,largo,demora+extra,pista);
+ // El solista alterna láminas, silbidos, octavas y notas de adorno.
+ if(/\d/.test(frase[i])){
+  let largo=1;
+  while(frase[i+largo]==='-')largo++;
+  const grado=base+Number(frase[i]);
+  const f=hz(grado)*(peligro?.5:1),duracion=pulso*(largo-(suave?.05:.16));
+  const flauta=suave||parte===2||parte===5;
+  tocar(f,flauta?'sine':'triangle',peligro?.085:.069,duracion,i===0?.99:1);
+  if(!suave) tocar(f*(sala===0?3:2),'sine',.019,Math.min(.18,duracion));
+  if((parte===3||parte===6)&&i%4===0)tocar(hz(grado-2),'triangle',.029,duracion);
+  if(parte===7&&i===0&&j%2)tocar(f*2,'sine',.021,.12,1.03,pulso*.52);
+ }
+ // Cambiar el patrón de bajo y el registro del acompañamiento en cada sección.
+ const ritmo=['04','036','025','046','0','035','0246','0346'][parte];
+ if(ritmo.includes(i)){
+  const b=hz(acorde-14+(i===4||i===5?4:0));
+  tocar(b,peligro?'triangle':'sine',.105,pulso*(suave?4:2.1),1.05);
+ }
+ if(!suave&&(i===1||i===5||parte===6&&i===7)){
+  for(const grado of [2,4])tocar(hz(base+grado-7),'triangle',.027,pulso*1.3);
+ }
+ if((suave||parte===2||parte===5)&&frase[i]==='.'){
+  tocar(hz(base+[0,2,4,2][i%4]),'sine',.034,pulso*1.6);
+ }
+ if(!suave){
+  if(i===0||i===4||peligro&&i===3)tono([145,68,46],'sine',.084,.116,demora,pista);
+  if(i===2||i===6)tono([340,172,102],'triangle',.032,.085,demora,pista);
+  if(i%2&&parte!==0)tono([3350,2010,1650],'sine',.011,.045,demora,pista);
+  if(remate&&i>=5)tono([300,253,211,159].map(v=>v*(1-(i-5)*.17)),'triangle',.052,.106,demora,pista);
+ }
+ return pulso*(i%2?1-c.swing:1+c.swing);
+}
+function musica(){
+ if(mudo||!conMusica||!bus||modo!=='juego'){
+  if(pista)pararMusica();
+  return;
+ }
+ if(!pista){pista=audio.createGain();pista.connect(bus)}
+ // Programar en el reloj de audio para mantener el ritmo entre fotogramas.
+ const ahora=audio.currentTime;
+ if(proxima<ahora)proxima=ahora;
+ while(proxima<ahora+.1){
+  proxima+=compasMusical(canciones[sala],nota,!!(anuncio||jefe),proxima-ahora);
+  nota=(nota+1)%512;
+ }
+}

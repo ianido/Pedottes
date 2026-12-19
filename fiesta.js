@@ -113,42 +113,7 @@ function balbuceo(i){
 }
 const reducido=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let conMusica=true;
-let pista=null,nota=0,proxima=0;
-function pararMusica(){
- pista?.disconnect();pista=null;nota=0;proxima=0;
-}
-function musica(){
- if(mudo||!conMusica||!bus||modo!=='juego'){
-  if(pista)pararMusica();
-  return;
- }
- if(!pista){pista=audio.createGain();pista.connect(bus)}
- if(t<proxima)return;
- if(!anuncio&&!jefe){
-  const [ritmo,raiz,notas]=canciones[sala];
-  const i=nota%notas.length,f=raiz*2**(notas[i]/12);
-  if(notas[i]!=null)tono([f*.94,f,f*1.01],'triangle',.079,ritmo*1.25,0,pista);
-  if(i%2===0){
-   const b=raiz*(i%4===0?.25:.375);
-   tono([b*1.12,b,b*.98],'sine',.113,ritmo*1.6,0,pista);
-   tono([152,54,47],'triangle',.048,.095,0,pista);
-  }else tono([920,460,300],'triangle',.025,.054,0,pista);
-  nota=(i+1)%notas.length;proxima=t+ritmo;return;
- }
- nota%=16;
- const melodia=[294,349,330,0,277,294,440,0,392,349,330,294,277,233,277,0];
- const bajo=[147,110,117,139];
- const f=melodia[nota];
- if(nota%2===0){
-  const b=bajo[Math.floor(nota/4)];
-  tono([b,b*.99],'triangle',.115,.62,0,pista);
- }
- if(f){
-  tono([f,f*.995],'sine',.093,.37,0,pista);
-  tono([f*2,f*2],'triangle',.035,.18,0,pista);
- }
- nota=(nota+1)%melodia.length;proxima=t+.36;
-}
+/*MUSICA*/
 let ultimoDestello=-10;
 function destellar(){
  if(!reducido?.matches&&t-ultimoDestello>=2)ultimoDestello=t;
@@ -252,7 +217,7 @@ function iniciar(n){
  else if(avanzarSala)baseSala=puntos;
  else if(n!==sala)baseSala=datos.Metas.slice(0,n).reduce((s,m)=>s+m*Premio,0);
  restante=datos.SegundosCompetitivo;
- pararMusica();ultimoDestello=-10;reiniciarJefe();hipo=null;proximoHipo=n===2?t+5+Math.random()*3:Infinity;charco=null;proximoCharco=n===1?t+6+Math.random()*3:Infinity;
+ reiniciarMusica();ultimoDestello=-10;reiniciarJefe();hipo=null;proximoHipo=n===2?t+5+Math.random()*3:Infinity;charco=null;proximoCharco=n===1?t+6+Math.random()*3:Infinity;
  sala=n;limpiarRastro();impactos=0;caidas=0;fiesta=-10;modo='juego';
  puntos=baseSala;
  puntero.usar=false;teclas.clear();nubes.length=0;espera=0;dx=0;dy=-1;

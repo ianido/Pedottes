@@ -93,14 +93,6 @@ function bienvenida(){
  g.save();g.translate(570,177);avatar({...p,dir:1,d:0});g.restore();
  texto('Se unió '+p.nombre,820,167,28,'#fff4a7');
 }
-// Pulso, frecuencia base y secuencia de semitonos. Los silencios son null.
-const canciones=[
- [.19,330,[0,4,7,12,null,7,4,2,5,9,12,14,12,7,2,null]],
- [.16,392,[0,12,7,null,3,10,5,7,0,12,7,15,10,5,2,null]],
- [.21,294,[0,3,0,7,6,7,10,null,5,8,5,12,10,8,3,2]],
- [.17,349,[0,7,12,7,9,4,5,9,2,9,14,9,12,11,7,4]],
- [.145,370,[0,3,7,10,12,null,7,3,5,8,12,15,14,10,7,null]]
-];
 const parque=[[190,240,225,72],[575,416,380,86],[1000,222,218,76],[280,636,162,76],[1030,590,190,81]];
 const patinadores=[[260,390],[630,242],[1280,510],[425,535],[953,766],[550,563],[1070,810]];
 let proximaPatrulla,proximoTiro,proximaPelea,sirena=0;

@@ -62,7 +62,8 @@ Abre **Pedottes.csproj** en Visual Studio en Windows. El proyecto C# genera la p
 | plantilla.html | Pantalla de inicio, controles y dibujo en canvas |
 | reglas.js | Movimiento, colisiones, enemigos y mecánicas de cada sala |
 | fiesta.js | Audio, avisos, puntuación y progresión |
-| parque.js | Quinta sala, música por nivel, estadísticas, bonos y avisos de entrada |
+| musica.js | Cinco piezas originales de 64 compases, instrumentos y ritmo |
+| parque.js | Quinta sala, estadísticas, bonos y avisos de entrada |
 | partida.js | Perfiles, cárcel, retos, feria y ampliación del tablero |
 | red.js | Salas, mensajes, sincronización y controles de invitados |
 | audio/ | Grabaciones que el generador incluye en index.html |

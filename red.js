@@ -164,6 +164,7 @@ function recibir(o){
  const reinicio=!ultimoEstado||s.sala!==sala||modo!==s.modo||yo.d||yo.reto||yo.patin||yo.aparicion?.inicio!==heroe.aparicion?.inicio;
  if(reinicio){movimientos=[];andando=false;espera=0}
  if(!ultimoEstado||s.sala!==sala||modo!==s.modo) {
+  if(!ultimoEstado||s.sala!==sala)reiniciarMusica();
   sala=s.sala;colocar(s.ventiladores.map(f=>[f.x,f.y,f.dir]));
  }
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
