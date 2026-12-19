@@ -53,8 +53,8 @@ function orden(p,o,ms=0){
  if(!Array.isArray(a)||a.length<2||!Number.isFinite(a[0])||!Number.isFinite(a[1]))return;
  const l=Math.hypot(a[0],a[1])||1,u=a[0]/l,v=a[1]/l;
  if(o.tiro){
-  if(!policia(p)&&p.espera<=0&&modo==='juego'){
-   p.ficha.tiros++;p.espera=Recarga;nubes.push({adelanto:ms/1000,autor:p.numero,x:p.x,y:p.y,u,v,viento:0,vida:2.5});sonido(false);
+  if((!policia(p)||poderDe(p))&&p.espera<=0&&modo==='juego'){
+   p.espera=recargaDe(p);lanzar(p,u,v,ms/1000);
   }
  }else{p.mov={u,v,resto:Math.max(0,Math.min(1500,Number(a[2])||0))};p.orden=t;if(Number.isSafeInteger(o.seq))p.seq=o.seq}
 }
@@ -83,7 +83,7 @@ function aceptar(c){
 const omitir=new Set(['padre','pasos','visitante','historia','frase','hasta','mov','rumbo','cambio','recalcular','toques','orden','ultimoToque','espera','pisadas']);
 function foto(){
  const filtrar=(k,v)=>omitir.has(k)?undefined:typeof v==='number'?Math.round(v*1000)/1000:v;
- return JSON.parse(JSON.stringify({inicioResumen,corazones,explosiones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
+ return JSON.parse(JSON.stringify({inicioResumen,corazones,botines,explosiones,estallidos,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,
   vecinos,nubes,ventiladores,charco,hipo,rastro,jugadores:equipo()},filtrar));
 }
 const bases=new WeakMap(),listas=['jugadores','vecinos','nubes','ventiladores'];
@@ -173,12 +173,14 @@ function recibir(o){
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
+ if(ultimoEstado&&s.jugadores.some(p=>p.poder&&p.poder.fin>s.t&&
+  equipo().find(q=>q.numero===p.numero)?.poder?.id!==p.poder.id))sonidoComida();
  const nuevos=(s.explosiones||[]).filter(e=>s.t-e.inicio<.5&&!explosiones.some(prev=>prev.id===e.id));
  if(ultimoEstado)for(const e of nuevos)victoriaJefe(e);
  if(ultimoEstado&&!nuevos.length&&s.puntos>puntos)sonido(true);
  if(s.jugadores.some(p=>p.donacion?.deltaVida===1&&s.t-p.donacion.inicio<.4&&
   equipo().find(q=>q.numero===p.numero)?.donacion?.inicio!==p.donacion.inicio))avisoRescate();
- ({inicioResumen,corazones,explosiones=[],estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
+ ({inicioResumen,corazones,botines=[],explosiones=[],estallidos=[],competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));
  vecinos.splice(0,vecinos.length,...s.vecinos);nubes.splice(0,nubes.length,...s.nubes);
@@ -220,7 +222,7 @@ function conectar(intentos=0){
  const unir=elemento('accion').value==='unir';
  codigo=unir?elemento('codigo').value:String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);
  competitivo=!unir&&elemento('reglas').value==='duelo';
- const id='pedottes-v7-'+codigo;
+ const id='pedottes-v8-'+codigo;
  const actual=peer=new Peer(unir?undefined:id,{secure:true});
  ultimoEstado=0;baseRecibida=null;movimientos=[];andando=false;
  const fallo=()=>{if(peer===actual)salir('No se pudo conectar. Verifica la red y el código e inténtalo de nuevo.')};

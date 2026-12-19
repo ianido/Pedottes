@@ -4,7 +4,22 @@ Juego de navegador en español para computadora. [Jugar en línea](https://pedot
 
 Escribe un apodo y pulsa Enter. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
 
-El policía no dispara. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
+El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
+
+## Comidas con superpoderes
+
+Al derrotar a un jefe aparece una comida al azar. El primer jugador que la toca recibe el poder durante 10 segundos de juego. Recoger otra reemplaza el poder y reinicia el contador. Las comidas sin recoger quedan en la sala. El tiempo que te queda al cruzar la puerta se conserva durante el resumen.
+
+Dispara con clic izquierdo o espacio. Con un poder activo el policía dispara estrellas. Cada proyectil de la ráfaga triple cuenta como un tiro. Un proyectil que alcanza varios blancos suma puntos por cada uno y solo un acierto para la precisión.
+
+| Comida | Poder |
+| --- | --- |
+| Chile | Disparos de fuego un 70 % más rápidos |
+| Frijoles | Tres proyectiles en abanico |
+| Refresco | Eructo en todas direcciones, bloqueado por muebles |
+| Brócoli | Nube gigante que se frena y permanece hasta 4,5 segundos |
+| Helado | Congela a los vecinos y rivales durante 1,5 segundos adicionales |
+| Ajo | Hasta tres rebotes en paredes y muebles |
 
 ## Multijugador
 
@@ -65,6 +80,7 @@ Abre **Pedottes.csproj** en Visual Studio en Windows. El proyecto C# genera la p
 | reglas.js | Movimiento, colisiones, enemigos y mecánicas de cada sala |
 | fiesta.js | Audio, avisos, puntuación y progresión |
 | musica.js | Cinco piezas originales de 64 compases, instrumentos y ritmo |
+| comida.js | Comidas, recogida, proyectiles especiales y sus dibujos |
 | parque.js | Quinta sala, estadísticas, bonos y avisos de entrada |
 | partida.js | Perfiles, cárcel, retos, feria y ampliación del tablero |
 | red.js | Salas, mensajes, sincronización y controles de invitados |

@@ -360,6 +360,12 @@ function dibujarCorazones(){
 function iniciar(n){
  historial.length=0;
  const avanzarSala=n===sala+1&&modo==='resumen';
+ botines=[];
+ for(const p of equipo()){
+  p.hielo=0;
+  if(avanzarSala&&p.poder&&p.poder.fin>inicioResumen)p.poder.fin+=t-inicioResumen;
+  else p.poder=null;
+ }
  reiniciarParque();
  const pendientesVida=avanzarSala?corazones.map(c=>c.vence-inicioResumen):[];
  estallidos=[];ultimoPop=-1;

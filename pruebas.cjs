@@ -650,7 +650,39 @@ for(const rol of ['solo','host','guest']){
  elemento('confirmarSalida').onclick();
  assert(!dialogoSalida.open&&botonSalir.hidden&&modo==='inicio'&&!codigo&&!invitado);
 }
-iniciar(3);activar();doble(2);
+// Primer contacto en el mismo paso. El invitado entra en el radio antes que el anfitrión.
+codigo="12345";extras.push(azul);competitivo=true;iniciar(3);doble(2);const [botA,botB]=jefes();
+huir(botA,1);huir(botB,2);huir(botB,2);
+assert.equal(botines.length,2);assert(botines.every(c=>menu.includes(c.tipo)));
+botines.length=0;vecinos.length=0;
+soltarComida({x:800,y:460});
+const tipoComida=botines[0].tipo,conPremio=foto();
+Object.assign(heroe,{x:763,y:460});Object.assign(azul,{x:837,y:460});
+recogerComida([[heroe,{x:760,y:460}],[azul,{x:839,y:460}]]);
+assert(!poderDe(heroe)&&poderDe(azul)===tipoComida&&!botines.length);
+const ganadorRed=reconstruir(conPremio,paquete(conPremio,foto()));
+assert(!ganadorRed.botines.length&&ganadorRed.jugadores[1].poder.tipo===tipoComida);
+paso(999);assert(poderDe(azul));paso(1);assert(!poderDe(azul));
+function probarComida(tipo){
+ iniciar(0);vecinos.length=0;colocar([[411,362,1]]);Object.assign(azul,{x:760,y:445,escudo:0});
+ Object.assign(heroe,{x:240,y:405,poder:{tipo,fin:t+10,id:200}});disparar(1,0);
+}
+probarComida('chile');paso(10);assert(nubes[0].x>290);
+probarComida('frijoles');assert(nubes.length===3&&heroe.ficha.tiros===3&&nubes[1].v*nubes[2].v<0);
+probarComida('ajo');muebles.push([289,347,22,93]);paso(15);assert(nubes[0].u<0&&nubes[0].rebotes===2);
+probarComida('refresco');Object.assign(azul,{x:157,y:405});
+vecinos.push(...crearVecinos([[338,405],[242,310]]));paso(38);
+assert(azul.d&&vecinos.every(v=>v.d)&&heroe.ficha.aciertos===1&&heroe.ficha.gente===2);
+probarComida('refresco');Object.assign(azul,{x:335,y:405});muebles.push([289,347,22,93]);paso(58);
+assert(!azul.d&&!nubes.length);
+probarComida('helado');Object.assign(azul,{x:301,y:405});paso(12);assert(azul.hielo>t&&azul.d>2.8);
+probarComida('brocoli');Object.assign(azul,{x:303,y:446});paso(18);assert(azul.d&&nubes.length===1);
+paso(260);assert(nubes.length===1&&heroe.ficha.aciertos===1);
+iniciar(0);azul.perfil=4;azul.poder={tipo:'frijoles',fin:t+10};orden(azul,{tiro:[1,0]});
+assert(nubes.length===3&&nubes.every(n=>n.estrella));azul.perfil=1;
+iniciar(0);assert(!poderDe(azul)&&!botines.length);
+console.log('OK seis comidas, dos jefes, recogida exclusiva, red, 10 s, escudos, cobertura y precisión');
+extras.length=0;codigo='';competitivo=false;iniciar(3);activar();doble(2);
 const [calabaza,rosa]=jefes();
 const antesJefes=foto();
 huir(calabaza,1);huir(rosa,1);huir(rosa,1);
@@ -663,7 +695,7 @@ assert.equal(sonidos-tonosJefe,12);
 recibir({estado:doblePum,numero:1});assert.equal(sonidos-tonosJefe,12);
 assert.equal(explosiones.length,2);invitado=false;
 iniciar(2);turno=1;pendientes=1;paso(210);assert(jefe.agente);
-huir(jefe);assert(!explosiones.length);
+huir(jefe);assert(!explosiones.length&&!botines.length);
 console.log('OK explosiones simultáneas, sonido único por jefe, limpieza y retirada sin victoria');
 iniciar(0);activar();invitado=true;codigo='23456';
 const escena=foto();escena.vecinos[0].brillo=escena.t+.02;

@@ -42,6 +42,6 @@ static class Juego
         [[320,390,1],[820,700,1],[1150,430,-1]],
         [[175,475,1],[772,335,1],[1280,740,-1],[790,680,-1]]
     ];
-    public const int SegundosCompetitivo=90, PuntosCorazon=50, DuracionCorazon=15, Recuperacion=15;
+    public const int SegundosCompetitivo=90, PuntosCorazon=50, DuracionCorazon=15, DuracionPoder=10, Recuperacion=15;
     public static readonly int[] Metas=[6,8,3,4,12];
 }

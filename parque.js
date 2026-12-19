@@ -3,7 +3,7 @@ const nuevaFicha=()=>({tiros:0,aciertos:0,gente:0,gatos:0,perros:0,capturas:0,pu
 function registrarImpacto(n,blanco){
  const f=equipo().find(p=>p.numero===n.autor)?.ficha;
  if(!f)return;
- f.aciertos++;
+ if(!n.acerto){f.aciertos++;n.acerto=true}
  if(blanco.tipo<3)f.gente++;
  if(blanco.tipo===3)f.gatos++;
  if(blanco.tipo===4)f.perros++;
