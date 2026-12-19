@@ -44,6 +44,7 @@ Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente
 | Clic izquierdo o Espacio | Lanzar una nube |
 | E | Encender o apagar el ventilador más cercano |
 | F3 | Mostrar u ocultar diagnóstico de red y FPS |
+| Esc o Salir (arriba a la derecha) | Confirmar la salida al menú. Si sale el anfitrión, se cierra la partida para todos. |
 | B | Activar o apagar solo la música de fondo |
 | M | Silenciar o activar todo el audio |
 | Enter | Empezar, reintentar o volver a jugar |

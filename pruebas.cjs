@@ -582,6 +582,16 @@ avisarEntrada({nombre:'Nube',perfil:2});assert.equal(entradas.at(-1).nombre,'Nub
 iniciar(0);cerrarSala('resumen');
 clic(780,760);assert.equal(modo,'resumen');paso(684);clic(780,760);assert.equal(modo,'resumen');
 paso(1);clic(720,620);assert.equal(modo,'resumen');clic(780,760);assert.equal(sala,1);
+for(const rol of ['solo','host','guest']){
+ codigo=rol==='solo'?'':'12345';invitado=rol==='guest';iniciar(0);
+ botonSalir.onclick();assert(dialogoSalida.open);
+ if(rol==='host')assert(elemento('detalleSalida').textContent.includes('para todos'));
+ elemento('volver').onclick();assert(!dialogoSalida.open&&modo==='juego');
+ onkeydown({code:'Escape',preventDefault(){}});assert(dialogoSalida.open);
+ elemento('confirmarSalida').onclick();
+ assert(!dialogoSalida.open&&botonSalir.hidden&&modo==='inicio'&&!codigo&&!invitado);
+}
+console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');
 console.log('OK Game Over, bonos, música, animales, patrulla, cárcel, bienvenida y 15 s de recuperación');
 console.log('OK corazones, donación, espera, interpolación, compensación, cobertura, escudo y F3');
@@ -589,5 +599,5 @@ console.log('OK equipo, duelo, tiros en ambas direcciones, reaparición, cuenta 
 console.log('OK policía, cárcel, operaciones, clic izquierdo, cadencia, menús, nombres, privacidad, ratón escalado, F, teclado, Calabú, música, destellos, voces, controles, viento, rutas, cobertura, esquiva, puertas, cinco salas, tres caídas, reintento, victoria, reinicio, guías y tiempos por sala, persecución, calma, mordida, salida segura, colisiones mutuas, charco fijo, radio, escudo, limpieza y audio simulado');
 `);
 global.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
-const controles={canvas,'#inicio':{},'#aviso':{},'#nombre':{focus(){},blur(){}},form:{}};
+const controles={canvas,'#salir':{blur(){}},'#salida':{open:false,showModal(){this.open=true},close(){this.open=false}},'#detalleSalida':{},'#volver':{},'#confirmarSalida':{},'#inicio':{},'#aviso':{},'#nombre':{focus(){},blur(){}},form:{}};
 probar(assert,{matchMedia:()=>({matches:false}),speechSynthesis:{getVoices:()=>[{localService:true,lang:'es-ES'}],cancel(){}}},class {},{querySelector:s=>controles[s],querySelectorAll:()=>[]});

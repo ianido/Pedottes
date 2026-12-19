@@ -26,8 +26,25 @@ form{width:80vmin;padding:2vmin 4vmin}h1{font-size:6vmin}
 select{font:inherit;background:#fff9e6;color:#322442;padding:1vmin;border-radius:1vmin;margin:.6vmin}
 #codigo{width:40%;letter-spacing:.3em}small{margin-top:1.7vmin}
 a{color:#ffdc82}#inicio{overflow:auto}#equipo button:last-child{position:relative}#equipo button:last-child:after{content:"★";position:absolute;top:6%;left:29%;width:42%;background:#204a98;color:#ffdf4b;border-radius:40% 40% 12% 12%;border-bottom:.6vmin solid #231536}
+#juego{position:relative}
+#salir{position:absolute;right:1.4%;top:1.65%;width:9%;height:5.3%;margin:0;padding:0;background:#ff8491;box-shadow:0 .4vmin #a83756;color:#371831;font-size:min(1.6vw,2.5vh)}
+#salir:hover,#confirmarSalida:hover{background:#ffabb1}
+#salida{background:#392749;color:#fff9e6;border:.55vmin solid #ffcd43;border-radius:3vmin;padding:3vmin;width:min(62vmin,540px);text-align:center;font:700 2.3vmin 'Segoe UI',sans-serif}
+#salida::backdrop{background:#160d29aa}
+#salida h2{margin:0;color:#ffdc61}
+#salida div{display:flex;gap:2vmin}
+#salida button{margin:1vmin 0;font-size:2.3vmin}
+#confirmarSalida{background:#ff8491;box-shadow:0 .65vmin #a83756}
 </style>
+<div id="juego">
 <canvas width="1560" height="1000" aria-label="Pedottes. Flechas o WASD para moverse, ratón para apuntar, F para avanzar, clic izquierdo o espacio para lanzar, E junto al ventilador y M para silenciar."></canvas>
+<button id="salir" type="button" hidden title="Salir de la partida (Esc)">Salir ↗</button>
+</div>
+<dialog id="salida" aria-labelledby="preguntaSalida" aria-describedby="detalleSalida">
+ <h2 id="preguntaSalida">¿Salir de la partida?</h2>
+ <p id="detalleSalida"></p>
+ <div><button id="volver" type="button" autofocus>Seguir jugando</button><button id="confirmarSalida" type="button">Salir al menú</button></div>
+</dialog>
 <div id="inicio">
  <form autocomplete="off" novalidate>
   <h1>PEDOTTES!</h1>
@@ -60,8 +77,30 @@ function disparar(u=dx,v=dy){
  heroe.ficha.tiros++;
  nubes.push({autor:heroe.numero,x:heroe.x,y:heroe.y,u,v,viento:0,vida:2.5});espera=Recarga;sonido(false);
 }
+const botonSalir=document.querySelector('#salir'),dialogoSalida=document.querySelector('#salida');
+function solicitarSalida(){
+ if(modo==='inicio'||dialogoSalida.open)return;
+ teclas.clear();puntero.dentro=puntero.usar=false;
+ if(invitado)enviar({mov:[0,0,0]});
+ elemento('detalleSalida').textContent=!codigo?'Volverás al menú y perderás el progreso de esta partida.':
+  invitado?'La partida continúa mientras decides. Si sales, los demás podrán seguir jugando.':
+  'Eres el anfitrión. Si sales, la partida terminará para todos. El juego sigue mientras decides.';
+ dialogoSalida.showModal();
+}
+if(botonSalir){
+ botonSalir.onclick=solicitarSalida;
+ document.querySelector('#volver').onclick=()=>dialogoSalida.close();
+ document.querySelector('#confirmarSalida').onclick=()=>salir();
+ dialogoSalida.onclose=()=>botonSalir.blur();
+}
 onkeydown=e=>{
- if(e.code==='Escape'&&peer){salir();return}
+ if(dialogoSalida?.open)return;
+ if(e.code==='Escape'&&!e.repeat){
+  if(modo!=='inicio'){e.preventDefault();solicitarSalida()}
+  else if(peer)salir();
+  return;
+ }
+ if(botonSalir&&e.target===botonSalir&&['Enter','Space'].includes(e.code))return;
  if(modo==='inicio'||e.isComposing)return;
  if(e.code==='KeyB'){e.preventDefault();if(!e.repeat){conMusica=!conMusica;pararMusica();activar()}return}
  if(e.code==='F3'){e.preventDefault();if(!e.repeat)mostrarRed=!mostrarRed;return}
@@ -69,7 +108,6 @@ onkeydown=e=>{
  if(!['Escape','ArrowLeft','ArrowRight','Space','KeyM','ArrowUp','ArrowDown','KeyA','KeyW','KeyS','KeyD','KeyE','KeyF','Enter','NumpadEnter'].includes(e.code))return;
  e.preventDefault();
  if(e.repeat)return;
- if(e.code==='Escape'&&codigo){salir();return}
  if(e.code==='KeyM'){silencio();return}
  activar();
  if(modo==='resumen'||modo==='victoria'||modo==='derrota'||modo==='reintento'){
@@ -308,6 +346,8 @@ const portada=document.querySelector('#inicio'),campo=document.querySelector('#n
 const avisoNombre=document.querySelector('#aviso'),formulario=document.querySelector('form');
 elegirPerfil();
 function pedirNombre(){
+ if(dialogoSalida?.open)dialogoSalida.close();
+ if(botonSalir)botonSalir.hidden=true;
  modo='inicio';teclas.clear();pararMusica();voz?.cancel();
  jugador='';campo.value='';avisoNombre.textContent='';
  portada.hidden=false;campo.focus();
@@ -329,6 +369,8 @@ let anterior=performance.now();
 function cuadro(ahora){
  let dt=Math.min(.08,(ahora-anterior)/1000);anterior=ahora;
  if(modo==='inicio'){paisaje(0);requestAnimationFrame(cuadro);return}
+ botonSalir.hidden=false;
+ if(dialogoSalida.open&&!codigo)dt=0;
  if(invitado)controles(dt);else while(dt>0){let paso=Math.min(dt,.01);avanzar(paso);dt-=paso}
  if(modo==='resumen')canvas.style.cursor=puntero.dentro&&sobreAvance(puntero.x,puntero.y)&&puedeAvanzar()?'pointer':'default';
  sincronizar();musica();pintar();velo();panel();final();bienvenida();diagnostico();requestAnimationFrame(cuadro);

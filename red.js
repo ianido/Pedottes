@@ -231,7 +231,7 @@ function conectar(intentos=0){
   canal=actual.connect(id,{serialization:'json',reliable:true});
   canal.on('open',()=>enviar({perfil,nombre:jugador}));
   canal.on('data',o=>{if(peer===actual&&!medir(canal,o))recibir(o)});
-  canal.on('close',fallo);canal.on('error',fallo);
+  canal.on('close',()=>{if(peer===actual)salir(ultimoEstado?'El anfitrión salió o se perdió la conexión.':'No se pudo conectar a la partida.')});canal.on('error',fallo);
  });
 }
 function comenzar(){

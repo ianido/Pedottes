@@ -198,8 +198,8 @@ function panel(){
   texto(errorReto,780,608,25,'#ffb994');
   texto('Escribe el resultado y pulsa Enter',780,674,24);
  }
- texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1230,33,30,'#ffda43');
- texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+' jugadores':perfiles[perfil],1230,69,19);
+ texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1183,33,29,'#ffda43');
+ texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+(extras.length?' jugadores':' jugador'):perfiles[perfil],1183,69,18);
  texto('B  ♫  '+(conMusica&&!mudo?'ON':'OFF'),1480,955,17,'#ffda43');
  texto(competitivo?(modo==='puerta'?'¡Todos a la zona verde!':tiempo()+'   •   Rival +30   /   Vecino +10   •   Esc salir'):codigo?'Esc • Salir de la partida':policia(heroe)?'Atrapa por contacto':sala===3?'¡Dos jefes por ronda!':'Resuelve la cuenta para salir de la cárcel',1200,954,16);
  if(sala===3&&anuncio)etiqueta('¡Llegan dos jefes!',780,200,230,'#ffdc62');
