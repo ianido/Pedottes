@@ -2,13 +2,13 @@
 
 [← Datos y récords](07-records.md) · [Índice](README.md) · [Pruebas y despliegue →](09-despliegue.md)
 
-Estas son **recetas para cambios futuros**. Los ejemplos de sala, poder y campo de red no existen en 2.5.0. Empieza con [la preparación del entorno](09-despliegue.md) y termina con la matriz de pruebas de ese capítulo.
+Las pruebas incluyen una sala y una habilidad de ejemplo aisladas de la campaña. Consulta [los contratos de extensión](12-extensiones.md) y termina con la [matriz de pruebas](09-despliegue.md).
 
 ```mermaid
 flowchart TD
     A{"¿Qué cambia?"} -->|Aspecto| B["Vista, DOM o CSS"]
     A -->|Regla común| C["Anfitrión y simulación"]
-    A -->|Parámetro C#| D["Regenerar recursos"]
+    A -->|Plano C#| D["Regenerar recursos"]
     C --> E{"¿Lo ve el invitado?"}
     E -->|Sí| F["Foto, recepción y transición"]
     E -->|No| G["Prueba individual"]
@@ -21,10 +21,10 @@ flowchart TD
 
 Ejemplo: un jardín exterior sin lago. Hay dos decisiones independientes. Añadir un tema lo incorpora al sorteo. Añadir un objetivo extiende la duración de la campaña.
 
-1. En [escenarios.js](../src/mundo/escenarios.js) añade una entrada a `destinos` siguiendo `plaza`. Define nombre, colores, `aire: true`, piezas, carga y riesgos compatibles. Puedes reutilizar `banco`, `farol` y `caja` para empezar.
-2. En [Juego.cs](../Juego.cs) agrega una meta al final de `Metas` y regenera. `ultimaSala` se deriva de la longitud. Con seis temas aleatorios después del parque, el jardín puede aparecer **en cualquier puesto del 7 al 12**. Para que sea el último fijo, exclúyelo del sorteo y asígnalo explícitamente en `prepararMundo`.
+1. En [destinos.json](../config/destinos.json) añade una entrada siguiendo `plaza`. Define nombre, colores, `aire: true`, piezas, carga y riesgos compatibles. Puedes reutilizar `banco`, `farol` y `caja` para empezar.
+2. Añade una entrada a [niveles.json](../config/niveles.json) con un `id` único, `meta`, `objetivo`, `peligros` y `generador`. Usa `sorteo` para incluir el jardín en los destinos aleatorios o `destino` junto con `"tema": "jardin"` para reservarlo como última sala.
 3. Si añades piezas, implementa su dibujo en [entorno.js](../src/vista/entorno.js) y respeta el rectángulo usado por [ventiladores.js](../src/mundo/ventiladores.js). Mantén libre la ruta entre aparición, cofre y salida.
-4. Actualiza el límite de sala en [la API](../api/records.js), la victoria en [resumen.js](../src/juego/resumen.js), la [portada](../src/interfaz/menu.js), la [ayuda](../plantilla.html), pruebas y documentación. Comprueba la fórmula de desempate antes de ampliar más la campaña.
+4. La [API](../api/records.js) y la portada leen la cantidad de niveles. Revisa música, arte, textos de ayuda, pruebas y documentación. El desempate admite hasta 19 salas con cinco perfiles.
 5. Verifica con varias semillas que no haya ventiladores exteriores, que el mismo plano se recupere al reintentar y que un invitado recién llegado vea los mismos obstáculos.
 
 **Aceptación:** la sala 11 abre la puerta, la 12 termina la partida y el contrato de récords acepta 12 y rechaza 13. Prueba el contrato con almacenamiento simulado.
@@ -43,8 +43,8 @@ flowchart TD
     P --> V["Indicador y dibujo local"]
 ```
 
-- Registra nombre, efecto y color en `comidas` de [botines.js](../src/juego/botines.js). `menu` se deriva de las claves. Revisa el sorteo del cofre en [retos.js](../src/juego/retos.js).
-- En [proyectiles.js](../src/juego/proyectiles.js), ajusta `nube.vida` al lanzar. La duración del poder en el jugador y la vida de una nube ya lanzada son tiempos distintos.
+- Registra nombre, efecto, color y `segundosVuelo` en [habilidades.json](../config/habilidades.json). Los cofres y los jefes usan el menú del catálogo.
+- [Proyectiles](../src/juego/proyectiles.js) asigna `nube.vida` al lanzar. La duración del poder en el jugador y la vida de una nube ya lanzada son tiempos distintos.
 - Añade el símbolo a [objetos.js](../src/vista/objetos.js) y, si cambia la forma, a [escena.js](../src/vista/escena.js). Actualiza la ayuda. Añade una [notificación de sesión](11-motor.md) para efectos locales y revisa la réplica del invitado para emitir el sonido en ambos extremos.
 - Prueba dos jugadores que cruzan el botín en el mismo paso, expiración después de 10 s, tiro justo antes de expirar, choque con sofá y aparición tras cambiar de sala. Confirma que solo se adjudica una vez.
 

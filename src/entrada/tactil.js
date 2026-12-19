@@ -1,6 +1,7 @@
-import { marcha, miraMovil, soltar, soltarMandos } from './palancas.js';
 /** Captura independiente por dedo. La asistencia solo afecta al tiro, nunca a la marcha. */
 
+import { mandar } from './comandos.js';
+import { marcha, miraMovil, soltar, soltarMandos } from './palancas.js';
 import { elemento, dialogoSalida, tactil, mandos } from '../base/pantalla.js';
 import {
   sesion,
@@ -18,9 +19,8 @@ import { distancia, visible } from '../mundo/colisiones.js';
 import { disparar, puntero } from './escritorio.js';
 import { activar, estadoAudio, reiniciarAudio, silencio, tono } from '../audio/efectos.js';
 import { cerca, cercano } from '../mundo/ventiladores.js';
-import { activo, ocupar, legendario } from '../juego/eventos.js';
+import { activo } from '../juego/eventos.js';
 import { poderDe } from '../juego/botines.js';
-import { enviar } from '../red/canal.js';
 import { pararMusica } from '../audio/musica.js';
 import { contestar } from './respuestas.js';
 let ultimoModo = '';
@@ -287,18 +287,8 @@ if (tactil) {
   elemento('ampliar').onclick = () =>
     document.fullscreenElement ? document.exitFullscreen() : ampliarPantalla(true);
   elemento('cerrarPantalla').onclick = () => elemento('ayudaPantalla').close();
-  elemento('usar').onclick = () =>
-    enlace.invitado
-      ? enviar({
-          tocar: true,
-        })
-      : ocupar(sesion, partida.heroe);
-  elemento('superTiro').onclick = () =>
-    enlace.invitado
-      ? enviar({
-          especial: true,
-        })
-      : legendario(sesion, partida.heroe);
+  elemento('usar').onclick = () => mandar({ tipo: 'interactuar' });
+  elemento('superTiro').onclick = () => mandar({ tipo: 'especial' });
   elemento('musicaTactil').onclick = () => {
     sonidoLocal.conMusica = !sonidoLocal.conMusica;
     pararMusica();

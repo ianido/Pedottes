@@ -1,14 +1,17 @@
 /** Navegación por las tarjetas de configuración y validación del perfil. */
+
+import { ajustes, niveles } from '../base/parametros.js';
 import { elemento, formulario, avisoNombre, campo, nombreValido } from '../base/pantalla.js';
 import { park, img, icon, art } from './ilustraciones.js';
 import { verTabla, marcasLocales } from './records.js';
 import { interfazLocal, partida } from './sesion.js';
 import { tactil } from '../base/pantalla.js';
 import { perfiles } from '../juego/equipo.js';
+
 const keys = ['solo', 'multi', 'cup', 'book'];
 const labels = ['Un jugador', 'Multijugador', 'Récords', 'Cómo jugar'];
 const descs = [
-  'A tu ritmo, en 11 salas',
+  'A tu ritmo, en ' + niveles.length + ' salas',
   'Crea una partida o únete',
   'Los mejores puntajes',
   'Controles y poderes',
@@ -30,13 +33,18 @@ const pasosMenu = {
     'El anfitrión elige para todos.',
     [
       ['equipo', 'multi', 'Colaborativo', 'Sumen impactos y ayúdense a superar cada sala.'],
-      ['duelo', 'cup', 'Competitivo', '90 segundos por sala. Gana quien consiga más puntos.'],
+      [
+        'duelo',
+        'cup',
+        'Competitivo',
+        `${ajustes.balance.segundosCompetitivo} segundos por sala. Gana quien consiga más puntos.`,
+      ],
     ],
   ],
   fiestero: [
     'Partida',
     'Elige tu aventura',
-    'Recorre las 11 salas de Pedottes.',
+    'Recorre las ' + niveles.length + ' salas de Pedottes.',
     [
       ['no', 'flag', 'Clásico', 'Pasa de una sala a la siguiente sin minijuegos.'],
       ['si', 'party', 'Fiesta', 'Juega 3 minijuegos entre salas y gana vidas extra.'],
@@ -47,7 +55,7 @@ const pasosMenu = {
   curso: [
     'Preguntas',
     '¿Qué preguntas quieres?',
-    'Tienes 30 segundos para responder en el cofre o en la cárcel.',
+    `Tienes ${ajustes.balance.segundosReto} segundos para responder en el cofre o en la cárcel.`,
     [
       ['cuentas', 'math', 'Cuentas', 'Sumas y restas con dos y tres cifras.'],
       ['mixto', 'earth', 'Variadas', 'Cuentas, animales y cultura general.'],
@@ -114,7 +122,7 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.5.0</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 2.6.0</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       elemento('tipo').value = id;

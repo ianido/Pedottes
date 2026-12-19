@@ -1,19 +1,21 @@
 /** Distribución de muebles y gestión de los interruptores. */
 
+import { nivelActual } from '../motor/catalogo.ts';
 import { parque, feria, ala } from './planos.js';
 import { datos } from '../base/parametros.js';
 import { libre, distancia } from './colisiones.js';
 import { activo } from '../juego/actividad.js';
+
 export function colocar(sesion, sitios) {
   sesion.terreno.muebles = sesion.terreno.mundo
     ? sesion.terreno.mundo.objetos.map((a) => a.slice(0, 4))
-    : sesion.partida.sala === 4
+    : nivelActual(sesion).plano === 4
       ? parque.map((rectangulo) => rectangulo.slice())
-      : sesion.partida.sala === 3
+      : nivelActual(sesion).plano === 3
         ? feria.map((rectangulo) => rectangulo.slice())
-        : [datos.muebles, datos.Arcade, datos.Taller][sesion.partida.sala]
+        : [datos.muebles, datos.Arcade, datos.Taller][nivelActual(sesion).plano]
             .map(([x, y, w, h], i) =>
-              sesion.partida.sala === 2 && i === 0
+              nivelActual(sesion).plano === 2 && i === 0
                 ? [x, y, w, h]
                 : [x + w * 0.05, y + h * 0.05, w * 0.9, h * 0.9],
             )
@@ -52,7 +54,7 @@ export function distribuir(sesion) {
         [980, 620, -1],
         [1122, 389, -1],
       ]
-    : datos.Sitios[sesion.partida.sala];
+    : datos.Sitios[nivelActual(sesion).plano];
   const primero = opciones[Math.floor(sesion.azar() * opciones.length)];
   const otros = opciones.filter((a) => Math.hypot(a[0] - primero[0], a[1] - primero[1]) >= 290);
   const sitios = [primero];

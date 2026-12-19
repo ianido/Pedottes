@@ -1,4 +1,5 @@
 /** Una campaña sin DOM, transporte ni dispositivos. Los bots solo entregan intenciones. */
+import './extensiones.js';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
@@ -7,8 +8,8 @@ import { puedeAvanzar } from '../src/juego/resumen.js';
 import { siguiente } from '../src/juego/minijuegos.js';
 import { equipo } from '../src/juego/equipo.js';
 import { admitir } from '../src/juego/participantes.js';
-import { orden, prepararDisparo } from '../src/juego/ordenes.js';
-import { lanzar } from '../src/juego/proyectiles.js';
+import { orden, ejecutarComando } from '../src/juego/ordenes.js';
+
 import { ruta } from '../src/mundo/rutas.js';
 import { distancia, visible } from '../src/mundo/colisiones.js';
 import { datos } from '../src/base/parametros.js';
@@ -75,7 +76,7 @@ function jugar(sesion) {
   let inicioSala = 0;
   let cruces = 0;
   let anterior = '';
-  for (let tick = 0; tick < 30000; tick++) {
+  for (let tick = 0; tick < (datos.SegundosCompetitivo + 45) * 20 * datos.Metas.length; tick++) {
     const modo = partida.modo;
     if (anterior !== modo) {
       if (modo === 'juego') {
@@ -105,7 +106,7 @@ function jugar(sesion) {
       );
     for (const [i, p] of jugadores.entries()) {
       if (p.reto) {
-        orden(sesion, p, { resultado: resolverCuenta(p.reto) });
+        ejecutarComando(sesion, p, { tipo: 'responder', respuesta: resolverCuenta(p.reto) });
         continue;
       }
       if (p.d) continue;
@@ -116,7 +117,7 @@ function jugar(sesion) {
             ? haciaPuerta(sesion, p, tick)
             : [Math.cos(angulo), Math.sin(angulo), 55];
         if (i === 0) movimiento = mov;
-        else orden(sesion, p, { mov });
+        else ejecutarComando(sesion, p, { tipo: 'mover', x: mov[0], y: mov[1], distancia: mov[2] });
       }
       if (modo === 'juego' && tick % 20 === i * 4) {
         const blanco = [...sesion.vecinos, ...jugadores]
@@ -125,9 +126,7 @@ function jugar(sesion) {
         if (!blanco) continue;
         const [u, v] = direccion(p, blanco);
         const antes = p.ficha.tiros;
-        if (i === 0) {
-          if (prepararDisparo(sesion)) lanzar(sesion, p, u, v);
-        } else orden(sesion, p, { tiro: [u, v] });
+        ejecutarComando(sesion, p, { tipo: 'disparar', x: u, y: v });
         acciones[i].tiros += p.ficha.tiros - antes;
       }
     }
@@ -142,9 +141,9 @@ function jugar(sesion) {
   assert.equal(partida.modo, 'victoria');
   assert.deepEqual(
     recorrido,
-    Array.from({ length: 11 }, (_, i) => i + 1),
+    Array.from({ length: datos.Metas.length }, (_, i) => i + 1),
   );
-  assert.equal(cruces, 10);
+  assert.equal(cruces, datos.Metas.length - 1);
   assert(datos.SegundosCompetitivo > 0);
   assert(jugadores.every((p) => p.tantos > 0));
   assert.equal(equipo(sesion).length, 4);

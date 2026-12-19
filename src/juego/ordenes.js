@@ -1,6 +1,8 @@
-/** Aplicación de las órdenes de participantes remotos o simulados. */
-
-import { conJugador, policia } from '../juego/equipo.js';
+/** Punto de entrada común de mandos, bots y mensajes WebRTC. */
+import { decodificar } from '../motor/comandos.ts';
+import { admiteComando } from '../motor/estados.ts';
+import { ajustes } from '../base/parametros.js';
+import { policia } from '../juego/equipo.js';
 import { reaparecer } from '../juego/vidas.js';
 import { velocidad } from '../mundo/lago.js';
 import { mover } from '../mundo/colisiones.js';
@@ -9,6 +11,7 @@ import { resolver } from '../juego/retos.js';
 import { ocupar, legendario } from '../juego/eventos.js';
 import { poderDe, recargaDe } from '../juego/botines.js';
 import { lanzar } from '../juego/proyectiles.js';
+
 export function moverInvitados(sesion, dt) {
   for (const p of sesion.extras) {
     if (p.wc || p.reto || p.recuperando || (sesion.partida.modo === 'mini' && p.d)) {
@@ -27,85 +30,96 @@ export function moverInvitados(sesion, dt) {
       p.patin = null;
     }
     const m = p.patin || p.mov;
-    if (m && (p.patin || sesion.partida.tiempo - p.orden < 0.3)) {
-      const paso = Math.min(velocidad(sesion, p) * dt, m.resto ?? Infinity);
-      const x = p.x;
-      const y = p.y;
-      mover(sesion, p, m.u * paso, m.v * paso);
-      if (m.resto != null) {
-        m.resto -= paso;
-      }
-      if (sesion.riesgos.rastro) {
-        conJugador(sesion, p, () => resbalar(sesion, x, y));
-      }
+    if (
+      m &&
+      (p.patin || sesion.partida.tiempo - p.orden < ajustes.red.caducidadMovimientoMs / 1000)
+    ) {
+      avanzarMovimiento(sesion, p, m, velocidad(sesion, p) * dt);
     }
   }
+}
+
+function avanzarMovimiento(sesion, p, m, limite) {
+  const paso = Math.min(limite, m.resto ?? Infinity);
+  const { x, y } = p;
+  if (paso > 0) mover(sesion, p, m.u * paso, m.v * paso);
+  if (m.resto != null) m.resto -= paso;
+  if (sesion.riesgos.rastro) resbalar(sesion, x, y, p);
+}
+
+export function moverLocal(sesion, limite) {
+  const muestra = sesion.entrada.orientar();
+  const { direccionX: x, direccionY: y } = sesion.controlesLocales;
+  const p = sesion.partida.heroe;
+  if (muestra !== undefined)
+    ejecutarComando(sesion, p, { tipo: 'mover', x, y, distancia: Math.min(1500, muestra) });
+  if (
+    p.mov &&
+    sesion.partida.tiempo - p.orden < ajustes.red.caducidadMovimientoMs / 1000 &&
+    admiteComando(p, 'mover', sesion.partida.modo)
+  )
+    avanzarMovimiento(sesion, p, p.mov, limite);
 }
 
 export function orden(sesion, jugador, mensaje, latenciaMs = 0) {
-  if (!mensaje || typeof mensaje !== 'object') {
-    return;
-  }
-  if (jugador.reto) {
-    if (Number.isInteger(mensaje.resultado)) {
-      resolver(sesion, jugador, mensaje.resultado);
-    }
-    return;
-  }
-  if (jugador.d) {
-    return;
-  }
-  if (mensaje.tocar && sesion.partida.tiempo - (jugador.ultimoToque ?? -1) > 0.35) {
-    ocupar(sesion, jugador);
+  const comando = decodificar(mensaje);
+  // Limitar únicamente la repetición de paquetes de interacción, nunca el teclado local.
+  if (comando?.tipo === 'interactuar' && jugador !== sesion.partida.heroe) {
+    if (sesion.partida.tiempo - (jugador.ultimoToque ?? -1) <= 0.35) return false;
     jugador.ultimoToque = sesion.partida.tiempo;
   }
-  if (jugador.wc || jugador.reto) {
-    return;
-  }
-  if (mensaje.especial) {
-    legendario(sesion, jugador);
-  }
-  const a = mensaje.tiro || mensaje.mov;
-  if (!Array.isArray(a) || a.length < 2 || !Number.isFinite(a[0]) || !Number.isFinite(a[1])) {
-    return;
-  }
-  const l = Math.hypot(a[0], a[1]) || 1;
-  const u = a[0] / l;
-  const v = a[1] / l;
-  if (mensaje.tiro) {
-    if (
-      (!policia(jugador) || poderDe(sesion, jugador)) &&
-      jugador.espera <= 0 &&
-      sesion.partida.modo === 'juego'
-    ) {
-      jugador.espera = recargaDe(sesion, jugador);
-      lanzar(sesion, jugador, u, v, latenciaMs / 1000);
+  return comando !== null && ejecutarComando(sesion, jugador, comando, latenciaMs);
+}
+
+/** @param {import('../motor/comandos.ts').Comando} comando */
+export function ejecutarComando(sesion, jugador, comando, latenciaMs = 0) {
+  const { modo, tiempo } = sesion.partida;
+  if (!admiteComando(jugador, comando.tipo, modo)) return false;
+  switch (comando.tipo) {
+    case 'responder':
+      if (!Number.isSafeInteger(comando.respuesta)) return false;
+      resolver(sesion, jugador, comando.respuesta);
+      return true;
+    case 'interactuar':
+      ocupar(sesion, jugador);
+      return true;
+    case 'especial':
+      legendario(sesion, jugador);
+      return true;
+    case 'mover':
+    case 'disparar': {
+      const longitud = Math.hypot(comando.x, comando.y);
+      if (!Number.isFinite(comando.x) || !Number.isFinite(comando.y) || !Number.isFinite(longitud))
+        return false;
+      const u = comando.x / (longitud || 1);
+      const v = comando.y / (longitud || 1);
+      if (comando.tipo === 'disparar') {
+        if (!longitud || !prepararDisparo(sesion, jugador)) return false;
+        lanzar(sesion, jugador, u, v, latenciaMs / 1000);
+      } else {
+        if (!Number.isFinite(comando.distancia)) return false;
+        jugador.mov = { u, v, resto: Math.max(0, Math.min(1500, comando.distancia)) };
+        jugador.orden = tiempo;
+        if (Number.isSafeInteger(comando.secuencia)) jugador.seq = comando.secuencia;
+      }
+      return true;
     }
-  } else {
-    jugador.mov = {
-      u,
-      v,
-      resto: Math.max(0, Math.min(1500, Number(a[2]) || 0)),
-    };
-    jugador.orden = sesion.partida.tiempo;
-    if (Number.isSafeInteger(mensaje.seq)) {
-      jugador.seq = mensaje.seq;
-    }
+    default:
+      return false;
   }
 }
 
-/** Reserva la recarga una sola vez, también cuando el invitado predice el sonido. */
-export function prepararDisparo(sesion) {
+/** El invitado reserva la recarga al predecir el sonido. La autoridad vuelve a validarla. */
+export function prepararDisparo(sesion, jugador = sesion.partida.heroe) {
+  const local = jugador === sesion.partida.heroe;
   if (
-    sesion.partida.modo !== 'juego' ||
-    sesion.partida.heroe.d ||
-    sesion.partida.heroe.reto ||
-    sesion.partida.heroe.wc ||
-    (policia(sesion.partida.heroe) && !poderDe(sesion, sesion.partida.heroe)) ||
-    sesion.partida.recarga > 0
-  ) {
+    !admiteComando(jugador, 'disparar', sesion.partida.modo) ||
+    (policia(jugador) && !poderDe(sesion, jugador)) ||
+    (local ? sesion.partida.recarga : jugador.espera) > 0
+  )
     return false;
-  }
-  sesion.partida.recarga = recargaDe(sesion, sesion.partida.heroe);
+  const recarga = recargaDe(sesion, jugador);
+  if (local) sesion.partida.recarga = recarga;
+  else jugador.espera = recarga;
   return true;
 }

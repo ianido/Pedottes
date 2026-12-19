@@ -1,9 +1,11 @@
 /** Viento, lluvia y peligros de los escenarios generados. */
 
+import { ajustes } from '../base/parametros.js';
 import { elegir } from '../juego/retos.js';
-import { equipo, conJugador } from '../juego/equipo.js';
+import { equipo } from '../juego/equipo.js';
 import { distancia } from './colisiones.js';
-import { tumbar } from '../juego/vidas.js';
+import { tumbarJugador } from '../juego/vidas.js';
+
 export function girarViento(sesion) {
   const anterior = sesion.terreno.clima.direccion;
   sesion.terreno.clima.direccion =
@@ -117,7 +119,7 @@ function moverEscombros(sesion, dt) {
     o.y += c.v * 298 * dt;
     const p = equipo(sesion).find((q) => peligroso(q) && distancia(q, o) < 42);
     if (p) {
-      conJugador(sesion, p, () => tumbar(sesion, 1.45));
+      tumbarJugador(sesion, p, 1.45);
     }
     if (p || o.x < 0 || o.x > 1560 || o.y < 80 || o.y > 930) {
       c.volando.splice(i, 1);
@@ -139,7 +141,7 @@ function moverEscombros(sesion, dt) {
     r.cayo = true;
     for (const p of equipo(sesion)) {
       if (peligroso(p) && distancia(p, r) < 72) {
-        conJugador(sesion, p, () => tumbar(sesion, 1.5));
+        tumbarJugador(sesion, p, 1.5);
       }
     }
   }
@@ -171,7 +173,7 @@ function sacudir(sesion) {
         ) <= 22
       ) {
         c.sacudidas.push(p.numero);
-        conJugador(sesion, p, () => tumbar(sesion, 1.45));
+        tumbarJugador(sesion, p, 1.45);
         break;
       }
     }
@@ -196,7 +198,7 @@ export function actividadMundo(sesion, dt) {
   }
   c.reloj += dt;
   if (sesion.terreno.mundo.aire && c.reloj >= c.proximoGiro - 1e-8) {
-    c.proximoGiro += 10;
+    c.proximoGiro += ajustes.clima.segundosGiro;
     girarViento(sesion);
   }
   if (!c.tipo && c.reloj >= c.proximo) {

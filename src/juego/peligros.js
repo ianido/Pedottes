@@ -1,13 +1,16 @@
 /** Peste, resbalones y eructos de las primeras habitaciones. */
-import { equipo, conJugador } from './equipo.js';
+
+import { hayPeligro } from '../motor/catalogo.ts';
+import { equipo } from './equipo.js';
 import { libre, distancia } from '../mundo/colisiones.js';
-import { tumbar } from './vidas.js';
+import { tumbarJugador } from './vidas.js';
+
 const radioPeste = 84;
 const avisoPeste = 2;
 const expansion = 0.55;
 
 export function peste(sesion, dt) {
-  if (sesion.partida.sala !== 1 || sesion.partida.modo !== 'juego') {
+  if (!hayPeligro(sesion, 'charco') || sesion.partida.modo !== 'juego') {
     sesion.riesgos.charco = null;
     return;
   }
@@ -59,7 +62,7 @@ export function peste(sesion, dt) {
     const d = distancia(c, q);
     if (!c.afectados.includes(q.numero) && d >= anterior && d <= c.radio) {
       c.afectados.push(q.numero);
-      conJugador(sesion, q, () => tumbar(sesion, 2));
+      tumbarJugador(sesion, q, 2);
     }
   }
   if (c.radio >= radioPeste) {
@@ -72,11 +75,13 @@ export function peste(sesion, dt) {
 
 export function limpiarRastro(sesion) {
   sesion.riesgos.rastro = sesion.riesgos.patin = null;
-  sesion.riesgos.siguienteRastro = sesion.partida.sala === 1 ? sesion.partida.tiempo + 4 : Infinity;
+  sesion.riesgos.siguienteRastro = hayPeligro(sesion, 'rastros')
+    ? sesion.partida.tiempo + 4
+    : Infinity;
 }
 
 export function huellas(sesion) {
-  if (sesion.partida.sala !== 1 || sesion.partida.modo !== 'juego') {
+  if (!hayPeligro(sesion, 'rastros') || sesion.partida.modo !== 'juego') {
     return;
   }
   if (sesion.riesgos.rastro && sesion.partida.tiempo >= sesion.riesgos.rastro.fin) {
@@ -113,32 +118,27 @@ export function huellas(sesion) {
   sesion.riesgos.siguienteRastro = sesion.partida.tiempo + 11 + sesion.azar() * 5;
 }
 
-export function resbalar(sesion, x, y) {
+export function resbalar(sesion, x, y, jugador = sesion.partida.heroe) {
+  const soporte = jugador === sesion.partida.heroe ? sesion.riesgos : jugador;
   if (!sesion.riesgos.rastro) {
     return;
   }
   const pisa = sesion.riesgos.rastro.tiles.some(
-    (c) =>
-      Math.abs(c.x - sesion.partida.heroe.x) <= 15 && Math.abs(c.y - sesion.partida.heroe.y) <= 15,
+    (c) => Math.abs(c.x - jugador.x) <= 15 && Math.abs(c.y - jugador.y) <= 15,
   );
-  const u = sesion.partida.heroe.x - x;
-  const v = sesion.partida.heroe.y - y;
+  const u = jugador.x - x;
+  const v = jugador.y - y;
   const l = Math.hypot(u, v);
   sesion.riesgos.rastro.pisadas ??= {};
-  if (
-    pisa &&
-    !sesion.riesgos.rastro.pisadas[sesion.partida.heroe.numero] &&
-    !sesion.riesgos.patin &&
-    l > 0.0001
-  ) {
-    sesion.riesgos.patin = {
+  if (pisa && !sesion.riesgos.rastro.pisadas[jugador.numero] && !soporte.patin && l > 0.0001) {
+    soporte.patin = {
       u: u / l,
       v: v / l,
       fin: sesion.partida.tiempo + 1,
     };
     sesion.eventos.emitir('resbalon');
   }
-  sesion.riesgos.rastro.pisadas[sesion.partida.heroe.numero] = pisa;
+  sesion.riesgos.rastro.pisadas[jugador.numero] = pisa;
 }
 
 // Los vecinos del taller pueden eructar aunque el jugador nunca dispare.
@@ -147,7 +147,7 @@ const alcanceHipo = 106;
 
 export function eructosTaller(sesion) {
   if (
-    sesion.partida.sala !== 2 ||
+    !hayPeligro(sesion, 'hipo') ||
     sesion.partida.modo !== 'juego' ||
     sesion.riesgos.jefe ||
     sesion.riesgos.anuncio ||
@@ -171,7 +171,7 @@ export function eructosTaller(sesion) {
         sesion.eventos.emitir('eructo');
         for (const q of equipo(sesion)) {
           if (distancia(sesion.riesgos.hipo.p, q) <= alcanceHipo) {
-            conJugador(sesion, q, () => tumbar(sesion));
+            tumbarJugador(sesion, q);
           }
         }
       }

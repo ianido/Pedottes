@@ -29,10 +29,11 @@ Al elegir multijugador se carga PeerJS desde jsDelivr y se negocia un canal WebR
 
 ```mermaid
 flowchart TD
-    C["Juego.cs y Planos.cs"] --> G["GeneradorRecursos"]
+    C["Planos.cs"] --> G["GeneradorRecursos"]
     A["Arte · System.Drawing"] --> G
     G --> R["recursos · JSON y PNG"]
     R --> E["scripts/compilar.mjs · esbuild"]
+    CFG["config · balance y catálogos"] --> V["Validar parámetros y generar la ayuda"] --> E
     J["src y audio"] --> E
     H["plantilla.html"] --> E
     E --> L["index.html local"]
@@ -128,9 +129,9 @@ flowchart TD
 
 Las flechas representan importaciones ejecutables seleccionadas. La transición de derrota y el cierre normal comparten una función en [transiciones.js](../src/juego/transiciones.js). Esto permite que vidas y resumen cooperen sin importarse mutuamente. El mismo criterio separa la geometría de agua de la actividad de cocodrilos.
 
-El grafo de 2.5.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
+El grafo de 2.6.0 no tiene ciclos de importación. [La comprobación](../scripts/arquitectura.mjs) examina incluso los archivos que no cargue una partida concreta. Los adaptadores todavía pueden compartir referencias a la misma sesión de la pestaña.
 
-Otra frontera es `conJugador(sesion, jugador, accion)`. Sustituye temporalmente `partida.heroe` y el deslizamiento del jugador, ejecuta una acción y restaura ambos con `finally`. Solo admite acciones síncronas y sin anidar. Para lógica nueva conviene recibir el jugador como parámetro. La [propuesta de evolución](10-escalabilidad.md) explica cómo reducir estos acoplamientos.
+Las reglas reciben al participante de forma explícita. Por ejemplo, `tumbarJugador(sesion, jugador, duracion, causante)` aplica el daño a su destinatario y mantiene la identidad del anfitrión. [Ver comandos, transiciones y extensiones](12-extensiones.md).
 
 ---
 

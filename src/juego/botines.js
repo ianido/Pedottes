@@ -2,45 +2,16 @@
 
 import { Recarga, datos } from '../base/parametros.js';
 import { distancia, rumbos, libre, visible } from '../mundo/colisiones.js';
-// El anfitrión elige la comida y resuelve el primer contacto de cada paso.
-const comidas = {
-  chile: {
-    nombre: 'Chile',
-    efecto: 'Fuego rápido',
-    color: '#ff793f',
-  },
-  frijoles: {
-    nombre: 'Frijoles',
-    efecto: 'Disparo triple',
-    color: '#ffab91',
-  },
-  refresco: {
-    nombre: 'Refresco',
-    efecto: 'Eructo expansivo',
-    color: '#ffdc54',
-  },
-  brocoli: {
-    nombre: 'Brócoli',
-    efecto: 'Nube gigante',
-    color: '#75e863',
-  },
-  helado: {
-    nombre: 'Helado',
-    efecto: 'Congelación',
-    color: '#89eeff',
-  },
-  ajo: {
-    nombre: 'Ajo',
-    efecto: 'Tres rebotes',
-    color: '#dcacff',
-  },
-};
-const menu = Object.keys(comidas);
+import { catalogoBase, habilidad } from '../motor/catalogo.ts';
+
+const { menu, habilidades: comidas } = catalogoBase;
 const poderDe = (sesion, p) =>
   p.poder && p.poder.fin > sesion.partida.tiempo + 1e-8 ? p.poder.tipo : null;
-const recargaDe = (sesion, p) => (poderDe(sesion, p) === 'refresco' ? 1.25 : Recarga);
+const recargaDe = (sesion, p) => habilidad(sesion, poderDe(sesion, p))?.segundosRecarga ?? Recarga;
 
+// El anfitrión elige la comida y resuelve el primer contacto de cada paso.
 export function soltarComida(sesion, p) {
+  const { menu } = sesion.catalogo;
   const tipo = menu[Math.floor(sesion.azar() * menu.length)];
   const sitio = {
     x: p.x,

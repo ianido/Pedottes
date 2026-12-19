@@ -2,7 +2,7 @@
 
 [← Parámetros y configuración](04-parametros.md) · [Índice](README.md) · [Multijugador y sincronización →](06-red.md)
 
-Los enlaces abren los **82 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
+Los enlaces abren los **87 archivos de src** y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
 
 [Base](#entrada-y-estado) · [Interfaz](#interfaz-y-estilos) · [Juego](#reglas-de-la-partida) · [Mundo](#espacio-y-entorno) · [Red](#red) · [Vista y audio](#dibujo-y-sonido) · [C#](#generador-en-c) · [Herramientas](#herramientas-y-servicios)
 
@@ -10,6 +10,9 @@ Los enlaces abren los **82 archivos de src** y las piezas externas que los acomp
 
 | Archivo | Busca | Responsabilidad |
 |---|---|---|
+| [motor/comandos.ts](../src/motor/comandos.ts) | `Comando`, `codificar`, `decodificar` | Intenciones tipadas y conversión de mensajes. |
+| [motor/estados.ts](../src/motor/estados.ts) | `estadoJugador`, `admiteTransicion`, `admiteComando` | Estado principal y permisos. |
+| [motor/catalogo.ts](../src/motor/catalogo.ts) | `crearCatalogo`, `nivelActual`, `habilidad` | Composición de niveles, destinos y poderes por sesión. |
 | [motor/sesion.ts](../src/motor/sesion.ts) | `SesionJuego`, `Entrada` | Contenedor del estado aislado, fuentes de tiempo, azar e intenciones. |
 | [motor/reloj.ts](../src/motor/reloj.ts) | `simularIntervalo` | Subdivide los segundos suministrados en pasos de hasta 10 ms. |
 | [motor/eventos.ts](../src/motor/eventos.ts) | `Eventos`, `Notificaciones` | Contrato de efectos y suscripciones cancelables por sesión. |
@@ -18,6 +21,7 @@ Los enlaces abren los **82 archivos de src** y las piezas externas que los acomp
 | [base/estado.js](../src/base/estado.js) | `EstadoPartida`, `EstadoEnlace` | Clases de estado. Cada sesión crea sus propias instancias. |
 | [base/recursos.js](../src/base/recursos.js) | `datos`, `Paso` | Integra JSON, fondos, figuras y grabaciones para ambos destinos de compilación. |
 | [base/pantalla.js](../src/base/pantalla.js) | `canvas`, `g`, `nombreValido` | Referencias del DOM, imágenes y validación del nombre. |
+| [entrada/comandos.js](../src/entrada/comandos.js) | `mandar` | Ejecución local o envío y predicción del sonido. |
 | [entrada/zonas.js](../src/entrada/zonas.js) | `sobreAvance` | Zona interactiva del botón de avance. |
 | [entrada/respuestas.js](../src/entrada/respuestas.js) | `contestar` | Entrada de respuesta y envío o validación local. |
 | [entrada/palancas.js](../src/entrada/palancas.js) | `marcha`, `miraMovil`, `soltarMandos` | Estado por dedo y liberación de los mandos. |
@@ -49,14 +53,15 @@ Los enlaces abren los **82 archivos de src** y las piezas externas que los acomp
 |---|---|---|
 | [juego/transiciones.js](../src/juego/transiciones.js) | `iniciarCierre` | Cierre común de sala y derrota. |
 | [juego/participantes.js](../src/juego/participantes.js) | `admitir` | Cupo, perfil de policía y alta de invitados o bots. |
-| [juego/ordenes.js](../src/juego/ordenes.js) | `orden`, `moverInvitados`, `prepararDisparo` | Normalización de intenciones, marcha remota y validación de recarga. |
+| [juego/comportamientos.js](../src/juego/comportamientos.js) | `seguirRuta`, `avanzarAtaque`, `reaccionarAlImpacto` | Conductas compartidas entre enemigos. |
+| [juego/ordenes.js](../src/juego/ordenes.js) | `ejecutarComando`, `orden`, `moverLocal`, `moverInvitados` | Normalización de intenciones, marcha remota y validación de recarga. |
 | [juego/historial.js](../src/juego/historial.js) | `registrarPosiciones` | Ventana por sesión para compensar disparos. |
 | [juego/estadisticas.ts](../src/juego/estadisticas.ts) | `nuevaFicha`, `precision`, `bonificacion` | Reglas numéricas de puntuación en TypeScript. |
 | [juego/actividad.js](../src/juego/actividad.js) | `activo`, `eventos` | Consulta de eventos temporales sin importar a sus productores. |
 | [juego/simulacion.js](../src/juego/simulacion.js) | `avanzar`, `actualizarJugadores`, `avanzarNube` | Orquesta un paso, decide contactos y detiene la lógica cuando cambia la fase. |
-| [juego/equipo.js](../src/juego/equipo.js) | `equipo`, `prepararEquipo`, `conJugador` | Identidad, vecinos y contexto de jugador dentro de la sesión. |
+| [juego/equipo.js](../src/juego/equipo.js) | `equipo`, `prepararEquipo`, `masCercano` | Identidad, aparición y selección de objetivos. |
 | [juego/salas.js](../src/juego/salas.js) | `iniciar`, `premiar`, `completar` | Reinicio de sala, objetivo, puntos y apertura de la salida. |
-| [juego/vidas.js](../src/juego/vidas.js) | `tumbar`, `reaparecer`, `recogerYReanimar` | Daño, corazones, posiciones seguras, recuperación y donación. |
+| [juego/vidas.js](../src/juego/vidas.js) | `tumbarJugador`, `reaparecer`, `recogerYReanimar` | Daño, corazones, posiciones seguras, recuperación y donación. |
 | [juego/proyectiles.js](../src/juego/proyectiles.js) | `lanzar`, `desplazar`, `consumirNube` | Creación, viento, rebotes y registro de objetivos ya alcanzados. |
 | [juego/vecinos.js](../src/juego/vecinos.js) | `caminar`, `visitar`, `apuntar` | Paseo, visitas al ventilador y preparación de contraataques. |
 | [juego/jefes.js](../src/juego/jefes.js) | `entrada`, `doble`, `perseguir`, `huir` | Encuentros, patrulla, capturas del policía humano y retirada del jefe. |
@@ -151,7 +156,7 @@ classDiagram
 | Archivo | Responsabilidad |
 |---|---|
 | [Pedottes.csproj](../Pedottes.csproj) y [Generar.cs](../Generar.cs) | Ejecutable .NET de generación. Decide si invocar también la compilación web |
-| [Juego.cs](../Juego.cs) y [Planos.cs](../Planos.cs) | Parámetros, rectángulos y puntos iniciales |
+| [Planos.cs](../Planos.cs) | Rectángulos y puntos iniciales |
 | [GeneradorRecursos.cs](../GeneradorRecursos.cs) | Serializa JSON, tres fondos de 1000 × 1000, siete figuras en tres poses de 220 × 280 e icono de 512 × 512 |
 | [Arte/Lienzo.cs](../Arte/Lienzo.cs) | Clase abstracta de dibujo con System.Drawing |
 | [Arte/Personajes.cs](../Arte/Personajes.cs) | Dibuja figura por tipo, sentido y pose caída |
@@ -163,6 +168,8 @@ classDiagram
 |---|---|
 | [plantilla.html](../plantilla.html) y [manifest.webmanifest](../manifest.webmanifest) | DOM, ayuda, puntos de inserción para CSS y JS y metadatos de la aplicación web |
 | [recursos](../recursos/) y [audio](../audio/) | Productos de C# y grabaciones. El paquete importa los WAV |
+| [config/](../config/) y [scripts/configuracion.mjs](../scripts/configuracion.mjs) | Parámetros, catálogos, validación y sustitución de variables de ayuda |
+| [Pruebas de configuración](../tests/configuracion.mjs) y [extensiones](../tests/extensiones.js) | Duración alternativa, órdenes equivalentes, transiciones y ampliación aislada |
 | [scripts/compilar.mjs](../scripts/compilar.mjs) | Selecciona salida autónoma o minificada con recursos separados |
 | [package.json](../package.json), [bloqueo de versiones](../package-lock.json) y [Prettier](../.prettierrc.json) | Comandos, versiones y estilo |
 | [TypeScript](../tsconfig.json) y [arquitectura](../scripts/arquitectura.mjs) | Contratos estrictos y verificación de las importaciones |

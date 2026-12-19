@@ -1,14 +1,18 @@
 /** Lanzamiento, viento, rebotes y detección de impactos. Cada nube conserva su autor. */
+
+import { habilidad } from '../motor/catalogo.ts';
 import { guiar, activo } from './eventos.js';
 import { soplar } from '../mundo/clima.js';
 import { Viento, Caida } from '../base/parametros.js';
 import { libre, distancia, visible } from '../mundo/colisiones.js';
 import { poderDe } from './botines.js';
 import { policia } from './equipo.js';
+
 // El aire acelera la nube lateralmente. Fuera del chorro conserva inercia.
 
 export function desplazar(sesion, nube, dt) {
-  if (nube.poder === 'refresco') {
+  const efecto = habilidad(sesion, nube.poder);
+  if (efecto?.area === 'onda') {
     nube.vida -= dt;
     nube.radio = Math.min(nube.legendario ? 300 : 175, nube.radio + 385 * dt);
     return nube.vida > 0;
@@ -39,11 +43,9 @@ export function desplazar(sesion, nube, dt) {
   }
   const rapidez = nube.rival
     ? 185
-    : nube.poder === 'chile'
-      ? Caida * 1.7
-      : nube.poder === 'brocoli'
-        ? Math.max(0, nube.vida - 3) * 160
-        : Caida;
+    : efecto?.area === 'gigante'
+      ? Math.max(0, nube.vida - 3) * 160
+      : Caida * (efecto?.factorVelocidad ?? 1);
   nube.x += (nube.u * rapidez + nube.viento) * dt;
   nube.y += (nube.v * rapidez + (nube.vertical || 0)) * dt;
   nube.vida -= dt;
@@ -53,7 +55,7 @@ export function desplazar(sesion, nube, dt) {
 }
 
 export function sonidoDisparo(sesion, p) {
-  if (poderDe(sesion, p) === 'refresco') {
+  if (habilidad(sesion, poderDe(sesion, p))?.area === 'onda') {
     sesion.eventos.emitir('eructo');
   } else if (policia(p)) {
     sesion.eventos.emitir('estrella');
@@ -64,7 +66,8 @@ export function sonidoDisparo(sesion, p) {
 
 export function lanzar(sesion, jugador, direccionX, direccionY, adelanto = 0) {
   const poder = poderDe(sesion, jugador);
-  for (const angulo of poder === 'frijoles' ? [0, -0.3, 0.3] : [0]) {
+  const efecto = habilidad(sesion, poder);
+  for (const angulo of efecto?.angulos ?? [0]) {
     const co = Math.cos(angulo);
     const si = Math.sin(angulo);
     const nube = {
@@ -87,20 +90,10 @@ export function lanzar(sesion, jugador, direccionX, direccionY, adelanto = 0) {
     if (policia(jugador)) {
       nube.estrella = true;
     }
-    if (poder === 'refresco') {
-      nube.radio = 0;
-      nube.vida = 0.55;
-    }
-    if (poder === 'brocoli') {
-      nube.vida = 4.5;
-    }
-    if (activo(sesion, 4)) {
-      nube.rebotes = 5;
-    }
-    if (poder === 'ajo') {
-      nube.rebotes = 3;
-      nube.vida = 4;
-    }
+    if (efecto?.area === 'onda') nube.radio = 0;
+    if (efecto?.segundosVuelo) nube.vida = efecto.segundosVuelo;
+    if (activo(sesion, 4)) nube.rebotes = 5;
+    if (efecto?.rebotes) nube.rebotes = efecto.rebotes;
     sesion.nubes.push(nube);
     jugador.ficha.tiros++;
   }
@@ -135,9 +128,11 @@ export function puedeAlcanzar(sesion, n, q, lugar, radio) {
   if (!lugar) {
     return false;
   }
-  if (n.poder === 'refresco' || n.poder === 'brocoli') {
+  if (habilidad(sesion, n.poder)?.area) {
     const alcance =
-      n.poder === 'refresco' ? n.radio + 15 : radio - 10 + 32 * (n.estrella ? 1 : escalaNube);
+      habilidad(sesion, n.poder)?.area === 'onda'
+        ? n.radio + 15
+        : radio - 10 + 32 * (n.estrella ? 1 : escalaNube);
     return (
       distancia(lugar, n) < alcance &&
       !sesion.alcanzados.get(n)?.has(q) &&
@@ -148,7 +143,7 @@ export function puedeAlcanzar(sesion, n, q, lugar, radio) {
 }
 
 export function consumirNube(sesion, n, i, q) {
-  if (n.poder === 'refresco' || n.poder === 'brocoli') {
+  if (habilidad(sesion, n.poder)?.area) {
     if (!sesion.alcanzados.has(n)) {
       sesion.alcanzados.set(n, new WeakSet());
     }

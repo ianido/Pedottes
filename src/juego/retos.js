@@ -1,9 +1,11 @@
 /** Preguntas educativas, cárcel y cofre. Cada jugador tiene un plazo independiente. */
 
+import { admiteTransicion } from '../motor/estados.ts';
 import { policia, posicion } from './equipo.js';
 import { transitable } from '../mundo/colisiones.js';
-import { menu } from './botines.js';
-import { datos } from '../base/parametros.js';
+
+import { ajustes, datos } from '../base/parametros.js';
+
 export function operacion(sesion) {
   const min = sesion.azar() < 0.5 ? 10 : 100;
   const numero = () => min + Math.floor(sesion.azar() * 9 * min);
@@ -24,9 +26,10 @@ export function operacion(sesion) {
 }
 // El anfitrión comparte el vencimiento en tiempo de juego. El reloj local
 // también acota la espera cuando el navegador ralentiza la simulación.
-const segundosReto = 30;
+const segundosReto = ajustes.balance.segundosReto;
 
 export function abrirReto(sesion, jugador, cofre) {
+  if (!admiteTransicion(jugador, cofre ? 'cofre' : 'carcel')) return false;
   jugador.reto = {
     ...pregunta(sesion, jugador),
     cofre,
@@ -34,20 +37,19 @@ export function abrirReto(sesion, jugador, cofre) {
   };
   sesion.limitesReto.set(jugador.reto, sesion.ahora() + segundosReto * 1000);
   jugador.mov = jugador.patin = null;
-  if (jugador === (sesion.partida.jugadorOriginal || sesion.partida.heroe)) {
+  if (jugador === sesion.partida.heroe) {
     sesion.eventos.emitir('limpiarEntrada');
     sesion.controlesLocales.respuesta = sesion.controlesLocales.errorReto = '';
-  }
-  if (jugador === sesion.partida.heroe) {
     sesion.riesgos.patin = null;
   }
+  return true;
 }
 
 export function encerrar(sesion, p) {
   if (p.reto || p.d || p.escudo || policia(p) || sesion.partida.modo !== 'juego') {
     return;
   }
-  abrirReto(sesion, p, false);
+  if (!abrirReto(sesion, p, false)) return;
   p.x = 1412 + (p.numero - 1) * 26;
   p.y = 198;
   sesion.eventos.emitir('captura');
@@ -60,11 +62,9 @@ export function cerrarReto(sesion, jugador, acierto = false) {
   }
   jugador.reto = null;
   jugador.mov = jugador.patin = null;
-  if (jugador === (sesion.partida.jugadorOriginal || sesion.partida.heroe)) {
+  if (jugador === sesion.partida.heroe) {
     sesion.eventos.emitir('limpiarEntrada');
     sesion.controlesLocales.respuesta = sesion.controlesLocales.errorReto = '';
-  }
-  if (jugador === sesion.partida.heroe) {
     sesion.riesgos.patin = null;
   }
   if (q.cofre) {
@@ -81,7 +81,7 @@ export function cerrarReto(sesion, jugador, acierto = false) {
   jugador.ficha.preguntas = (jugador.ficha.preguntas || 0) + 1;
   if (q.cofre) {
     jugador.poder = {
-      tipo: elegir(sesion, menu),
+      tipo: elegir(sesion, sesion.catalogo.menu),
       id: ++sesion.premios.idComida,
       fin: sesion.partida.tiempo + datos.DuracionPoder,
     };

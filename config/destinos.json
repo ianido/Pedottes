@@ -1,0 +1,51 @@
+{
+  "parque": {
+    "nombre": "PARQUE",
+    "aire": true,
+    "agua": true,
+    "carga": ["rama", "banco", "pelota"],
+    "riesgos": ["lluvia", "ovni", "ciclon"]
+  },
+  "escuela": {
+    "nombre": "ESCUELA",
+    "suelo": "#ffdc99",
+    "acento": "#328484",
+    "piezas": ["pupitre", "libros", "muro"],
+    "riesgos": ["sismo"]
+  },
+  "teatro": {
+    "nombre": "TEATRO",
+    "suelo": "#a892ca",
+    "acento": "#bf3961",
+    "piezas": ["butacas", "caja", "piano"],
+    "riesgos": ["sismo"]
+  },
+  "bosque": {
+    "nombre": "BOSQUE",
+    "suelo": "#82c676",
+    "acento": "#186859",
+    "aire": true,
+    "agua": true,
+    "piezas": ["pino", "troncos", "pino"],
+    "carga": ["rama", "troncos"],
+    "riesgos": ["ciclon", "lluvia", "ovni"]
+  },
+  "zoo": {
+    "nombre": "ZOO",
+    "suelo": "#ffdf97",
+    "acento": "#ce6b36",
+    "aire": true,
+    "piezas": ["palma", "cebra", "caja"],
+    "carga": ["caja", "pelota", "rama"],
+    "riesgos": ["ovni", "ciclon", "lluvia", "sismo"]
+  },
+  "plaza": {
+    "nombre": "PLAZA",
+    "suelo": "#a8cdde",
+    "acento": "#4073a6",
+    "aire": true,
+    "piezas": ["banco", "farol", "muro", "caja"],
+    "carga": ["banco", "caja", "cono"],
+    "riesgos": ["sismo", "lluvia", "ciclon", "ovni"]
+  }
+}

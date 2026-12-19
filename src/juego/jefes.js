@@ -1,7 +1,8 @@
 /** Alternancia de jefes y comportamiento de persecución. */
 
+import { hayPeligro } from '../motor/catalogo.ts';
 import { policia, equipo, jefes, posicion } from './equipo.js';
-import { distancia, separacion, transitable, mover } from '../mundo/colisiones.js';
+import { distancia, separacion, transitable } from '../mundo/colisiones.js';
 import { encerrar } from './retos.js';
 import { anotar, premiar, meta } from './salas.js';
 import { Duracion } from '../base/parametros.js';
@@ -9,8 +10,9 @@ import { Duracion } from '../base/parametros.js';
 import { apuntar, calmar } from './vecinos.js';
 import { explotarJefe, soltarComida } from './botines.js';
 import { enLago } from '../mundo/agua.js';
-import { tumbar } from './vidas.js';
-import { ruta } from '../mundo/rutas.js';
+import { tumbarJugador } from './vidas.js';
+import { seguirRuta, velocidadPersecucion, avanzarAtaque } from './comportamientos.js';
+
 export function agenteHumano(sesion, p) {
   if (p.wc || p.reto || !policia(p) || p.d || sesion.partida.modo !== 'juego') {
     return;
@@ -45,7 +47,7 @@ export function agenteHumano(sesion, p) {
 
 export function doble(sesion, dt) {
   if (
-    sesion.partida.sala !== 3 ||
+    !hayPeligro(sesion, 'pareja') ||
     sesion.partida.modo !== 'juego' ||
     jefes(sesion).length ||
     (!sesion.partida.competitivo && sesion.riesgos.ola >= meta(sesion) / 2)
@@ -90,32 +92,27 @@ export function doble(sesion, dt) {
   }
 }
 
-export function rival(sesion, p, dt) {
+export function rival(sesion, p, dt, blanco = sesion.partida.heroe) {
   if (p.abuela) {
-    return abuela(sesion, p, dt);
+    return abuela(sesion, p, dt, blanco);
   }
-  if (p.lanza && !sesion.partida.heroe.d && !sesion.partida.heroe.reto) {
+  if (p.lanza && !blanco.d && !blanco.reto) {
     p.recarga -= dt;
     if (p.objetivo) {
-      p.aviso -= dt;
-      if (p.aviso <= 0) {
-        sesion.nubes.push(p.objetivo);
-        p.objetivo = null;
-        p.recarga = 3;
-      }
+      if (avanzarAtaque(sesion, p, dt)) p.recarga = 3;
       return;
     }
     if (p.recarga <= 0) {
-      apuntar(sesion, p);
+      apuntar(sesion, p, blanco);
       p.recarga = 0.4;
     }
   }
-  perseguir(sesion, p, dt);
+  perseguir(sesion, p, dt, blanco);
 }
 
 export function entrada(sesion, dt) {
   if (
-    sesion.partida.sala !== 2 ||
+    !hayPeligro(sesion, 'refuerzos') ||
     sesion.riesgos.jefe ||
     !sesion.riesgos.pendientes ||
     sesion.partida.modo !== 'juego'
@@ -165,7 +162,7 @@ export function huir(sesion, p = sesion.riesgos.jefe, autor) {
     explotarJefe(sesion, p);
     soltarComida(sesion, p);
   }
-  if (sesion.partida.sala !== 4 || autor != null) {
+  if (!hayPeligro(sesion, 'patines') || autor != null) {
     premiar(sesion, p, autor);
   }
   sesion.riesgos.jefe = jefes(sesion)[0] || null;
@@ -180,22 +177,17 @@ export function huir(sesion, p = sesion.riesgos.jefe, autor) {
   }
 }
 
-export function perseguir(sesion, perseguidor, dt) {
+export function perseguir(sesion, perseguidor, dt, blanco = sesion.partida.heroe) {
   if (perseguidor.alerta > 0) {
     perseguidor.alerta = Math.max(0, perseguidor.alerta - dt);
     return;
   }
-  if (
-    sesion.partida.heroe.d ||
-    sesion.partida.heroe.escudo ||
-    sesion.partida.heroe.reto ||
-    enLago(sesion, sesion.partida.heroe)
-  ) {
+  if (blanco.d || blanco.escudo || blanco.reto || enLago(sesion, blanco)) {
     return;
   }
-  if (distancia(perseguidor, sesion.partida.heroe) <= separacion + 2) {
+  if (distancia(perseguidor, blanco) <= separacion + 2) {
     if (perseguidor.agente) {
-      encerrar(sesion, sesion.partida.heroe);
+      encerrar(sesion, blanco);
       huir(sesion, perseguidor);
       return;
     }
@@ -206,32 +198,13 @@ export function perseguir(sesion, perseguidor, dt) {
       calmar(perseguidor);
       perseguidor.mordida = sesion.partida.tiempo + 0.85;
     }
-    tumbar(sesion);
+    tumbarJugador(sesion, blanco);
     return;
   }
-  // Se vuelve a buscar el camino cuando cambia la posición del niño.
-  perseguidor.recalcular -= dt;
-  if (perseguidor.recalcular <= 0) {
-    perseguidor.pasos = ruta(sesion, perseguidor, sesion.partida.heroe, 24);
-    perseguidor.recalcular = 0.34;
-  }
-  const a = perseguidor.pasos.at(-1);
-  if (!a) {
-    return;
-  }
-  const l = distancia(a, perseguidor);
-  const s = (perseguidor.patines ? 236 : perseguidor.jefe ? 182 : 153) * dt;
-  const k = Math.min(1, s / l);
-  if (!mover(sesion, perseguidor, (a.x - perseguidor.x) * k, (a.y - perseguidor.y) * k)) {
-    perseguidor.pasos = [];
-    return;
-  }
-  if (l <= s) {
-    perseguidor.pasos.pop();
-  }
+  seguirRuta(sesion, perseguidor, blanco, dt, velocidadPersecucion(perseguidor));
 }
 
-export function abuela(sesion, p, dt) {
+export function abuela(sesion, p, dt, blanco = sesion.partida.heroe) {
   if (sesion.partida.tiempo >= p.proxima) {
     p.proxima = sesion.partida.tiempo + 4.5;
     p.aerosol = sesion.partida.tiempo + 1.2;
@@ -243,12 +216,12 @@ export function abuela(sesion, p, dt) {
       vida: 3,
       viento: 0,
       rival: true,
-      chancleta: sesion.partida.heroe.numero,
+      chancleta: blanco.numero,
     });
     sesion.eventos.emitir('reaccion', p, 2);
   }
-  if (sesion.partida.heroe.nado) {
+  if (blanco.nado) {
     return;
   }
-  perseguir(sesion, p, dt);
+  perseguir(sesion, p, dt, blanco);
 }

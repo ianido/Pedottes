@@ -1,6 +1,10 @@
-/** Identidad, aparición inicial y contexto temporal del jugador que recibe una acción. */
+/** Identidad, aparición inicial y selección de participantes. */
+
+import { nivelActual } from '../motor/catalogo.ts';
+import { ajustes } from '../base/parametros.js';
 import { tierra } from '../mundo/agua.js';
 import { transitable, distancia } from '../mundo/colisiones.js';
+
 const perfiles = ['Nico', 'Luna', 'Leo', 'Rosa', 'Policía'];
 const finalistas = [
   [260, 480],
@@ -10,10 +14,7 @@ const finalistas = [
   [904, 535],
   [1330, 810],
 ];
-const equipo = (sesion) => [
-  sesion.partida.jugadorOriginal || sesion.partida.heroe,
-  ...sesion.extras,
-];
+const equipo = (sesion) => [sesion.partida.heroe, ...sesion.extras];
 const jefes = (sesion) => sesion.vecinos.filter((p) => p.jefe);
 const policia = (p) => p.perfil === 4;
 
@@ -66,36 +67,20 @@ export function prepararEquipo(sesion) {
     p.mov = null;
     p.patin = null;
   }
-  if (sesion.partida.sala >= 6) {
-    Object.assign(sesion.partida.heroe, {
-      x: 110,
-      y: 805,
-    });
-  }
-  if (sesion.partida.sala === 5) {
-    Object.assign(sesion.partida.heroe, {
-      x: 330,
-      y: 785,
-    });
-  }
-  if (sesion.partida.sala === 4) {
-    Object.assign(sesion.partida.heroe, {
-      x: 780,
-      y: 810,
-    });
-  }
-  if (sesion.partida.sala === 3) {
-    Object.assign(sesion.partida.heroe, {
-      x: 758,
-      y: 790,
-    });
-  }
+  const nivel = nivelActual(sesion);
+  if (nivel.generador !== 'fijo')
+    Object.assign(
+      sesion.partida.heroe,
+      nivel.tema === 'parque' ? { x: 330, y: 785 } : { x: 110, y: 805 },
+    );
+  if (nivel.plano === 4) Object.assign(sesion.partida.heroe, { x: 780, y: 810 });
+  if (nivel.plano === 3) Object.assign(sesion.partida.heroe, { x: 758, y: 790 });
   for (const p of sesion.extras) {
     posicion(sesion, p);
     Object.assign(p, {
       d: 0,
       reto: null,
-      escudo: 2,
+      escudo: ajustes.participantes.segundosEscudo,
       espera: 0,
     });
   }
@@ -105,28 +90,6 @@ export function masCercano(sesion, p) {
   return equipo(sesion)
     .filter((q) => !q.reto && (!policia(q) || equipo(sesion).length === 1))
     .sort((a, b) => distancia(a, p) - distancia(b, p))[0];
-}
-/**
- * Ejecuta una acción síncrona desde la perspectiva de un invitado.
- * El anfitrión vuelve a ser el jugador activo incluso si la acción falla.
- * No anidar ni pasar funciones asíncronas.
- */
-export function conJugador(sesion, jugador, accion) {
-  if (jugador === sesion.partida.heroe) {
-    return accion();
-  }
-  sesion.partida.jugadorOriginal = sesion.partida.heroe;
-  const hielo = sesion.riesgos.patin;
-  sesion.partida.heroe = jugador;
-  sesion.riesgos.patin = jugador.patin || null;
-  try {
-    accion();
-  } finally {
-    jugador.patin = sesion.riesgos.patin;
-    sesion.partida.heroe = sesion.partida.jugadorOriginal;
-    sesion.partida.jugadorOriginal = null;
-    sesion.riesgos.patin = hielo;
-  }
 }
 const crearVecinos = (sesion, lista) =>
   lista.map(([x, y], tipo) => ({

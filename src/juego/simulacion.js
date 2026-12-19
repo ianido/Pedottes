@@ -1,23 +1,25 @@
 /** Paso autoritativo del mundo. Solo lo ejecutan el anfitrión y las partidas individuales. */
 
+import { avanzarAtaque, reaccionarAlImpacto } from './comportamientos.js';
+import { hayPeligro, habilidad } from '../motor/catalogo.ts';
 import { pasoMini } from './minijuegos.js';
 import { duracionPum, recogerComida } from './botines.js';
-import { caducarCorazones, reaparecer, recogerYReanimar, tumbar } from './vidas.js';
+import { caducarCorazones, reaparecer, recogerYReanimar, tumbarJugador } from './vidas.js';
 import { registrarPosiciones } from './historial.js';
-import { equipo, masCercano, conJugador } from './equipo.js';
+import { equipo, masCercano } from './equipo.js';
 import { revisarReto } from './retos.js';
 import { completar, meta, enSalida, anotar, premiar } from './salas.js';
 import { actividadMundo } from '../mundo/clima.js';
 import { actividadExtra, activo, deslizar } from './eventos.js';
 import { Paso, datos, Duracion } from '../base/parametros.js';
-import { transitable, mover, distancia } from '../mundo/colisiones.js';
+import { transitable, distancia } from '../mundo/colisiones.js';
 import { velocidad, actividadLago } from '../mundo/lago.js';
 import { resbalar, huellas, peste, eructosTaller } from './peligros.js';
-import { moverInvitados } from './ordenes.js';
+import { moverLocal, moverInvitados } from './ordenes.js';
 import { agenteHumano, doble, entrada, rival, perseguir, huir } from './jefes.js';
 import { cerrarSala, registrarImpacto } from './resumen.js';
 import { actividadParque, objetivoPolicia } from '../mundo/patinodromo.js';
-import { apuntar, caminar, calmar } from './vecinos.js';
+import { apuntar, caminar } from './vecinos.js';
 import { desplazar, puedeAlcanzar, radioNube, consumirNube } from './proyectiles.js';
 /**
  * Ejecuta un paso de hasta 10 ms. Primero actualiza los relojes, después los jugadores
@@ -101,7 +103,7 @@ export function avanzar(sesion, segundos) {
   if (sesion.partida.competitivo && sesion.partida.modo === 'puerta') {
     return;
   }
-  if (sesion.partida.sala === 4 && sesion.partida.modo === 'juego') {
+  if (hayPeligro(sesion, 'patines') && sesion.partida.modo === 'juego') {
     actividadParque(sesion, segundos);
   }
   doble(sesion, segundos);
@@ -189,21 +191,10 @@ function moverJugadorLocal(sesion, dt) {
         sesion.partida.heroe.x += u;
         sesion.partida.heroe.y += v;
       }
+      resbalar(sesion, x, y);
     } else {
-      const paso = Math.min(
-        velocidad(sesion, sesion.partida.heroe) * dt,
-        sesion.entrada.orientar(),
-      );
-      if (paso > 0) {
-        mover(
-          sesion,
-          sesion.partida.heroe,
-          sesion.controlesLocales.direccionX * paso,
-          sesion.controlesLocales.direccionY * paso,
-        );
-      }
+      moverLocal(sesion, velocidad(sesion, sesion.partida.heroe) * dt);
     }
-    resbalar(sesion, x, y);
     sesion.partida.recarga -= dt;
     sesion.entrada.procesarDisparo();
   }
@@ -224,24 +215,23 @@ function actualizarVecinos(sesion, dt) {
       if (!objetivo) {
         continue;
       }
-      conJugador(sesion, objetivo, () => {
-        if (vecino.jefe) {
-          if (vecino.entrada > 0) {
-            vecino.entrada = Math.max(0, vecino.entrada - dt);
-          } else {
-            rival(sesion, vecino, dt);
-          }
-        } else if (!vecino.d && vecino.caza) {
-          perseguir(sesion, vecino, dt);
-        } else if (
-          !vecino.d &&
-          vecino.enojo &&
-          !sesion.vecinos.some((q) => q.objetivo) &&
-          !sesion.nubes.some((n) => n.rival)
-        ) {
-          apuntar(sesion, vecino);
+
+      if (vecino.jefe) {
+        if (vecino.entrada > 0) {
+          vecino.entrada = Math.max(0, vecino.entrada - dt);
+        } else {
+          rival(sesion, vecino, dt, objetivo);
         }
-      });
+      } else if (!vecino.d && vecino.caza) {
+        perseguir(sesion, vecino, dt, objetivo);
+      } else if (
+        !vecino.d &&
+        vecino.enojo &&
+        !sesion.vecinos.some((q) => q.objetivo) &&
+        !sesion.nubes.some((n) => n.rival)
+      ) {
+        apuntar(sesion, vecino, objetivo);
+      }
       if (sesion.partida.modo === 'derrota') {
         return;
       }
@@ -267,12 +257,7 @@ function actualizarVecinos(sesion, dt) {
       continue;
     }
     if (vecino.objetivo) {
-      vecino.aviso -= dt;
-      if (vecino.aviso <= 0) {
-        sesion.nubes.push(vecino.objetivo);
-        vecino.objetivo = null;
-        sesion.eventos.emitir('pum');
-      }
+      if (avanzarAtaque(sesion, vecino, dt)) sesion.eventos.emitir('pum');
     } else {
       caminar(sesion, vecino, dt);
     }
@@ -293,7 +278,7 @@ function actualizarProyectiles(sesion, dt) {
         (q) => !q.reto && distancia(q, nube) < 18 + radioNube(nube),
       );
       if (victima) {
-        conJugador(sesion, victima, () => tumbar(sesion));
+        tumbarJugador(sesion, victima);
         if (sesion.partida.modo === 'reintento' || sesion.partida.modo === 'derrota') {
           return;
         }
@@ -355,8 +340,8 @@ function avanzarNube(sesion, nube, dt) {
 
 function impactarJugador(sesion, nube, indiceNube, blanco) {
   registrarImpacto(sesion, nube, blanco);
-  const hielo = nube.poder === 'helado';
-  conJugador(sesion, blanco, () => tumbar(sesion, datos.CaidaNino + (hielo ? 1.5 : 0), nube.autor));
+  const hielo = habilidad(sesion, nube.poder)?.segundosHielo ?? 0;
+  tumbarJugador(sesion, blanco, datos.CaidaNino + hielo, nube.autor);
   if (hielo && !blanco.recuperando) {
     blanco.hielo = sesion.partida.tiempo + blanco.d;
   }
@@ -386,19 +371,10 @@ function impactarVecino(sesion, nube, indiceNube, vecino) {
       fan.visitante = null;
     }
   }
-  vecino.d = Duracion + (nube.poder === 'helado' ? 1.5 : 0);
-  vecino.hielo = nube.poder === 'helado' ? sesion.partida.tiempo + vecino.d : 0;
-  vecino.objetivo = null;
-  vecino.enojo = vecino.tipo < 2;
-  if (vecino.tipo === 3 || vecino.tipo === 4) {
-    vecino.mordida = 0;
-    if (vecino.caza) {
-      calmar(vecino);
-    } else if (++vecino.toques >= 2) {
-      vecino.caza = true;
-      vecino.alerta = 1.2;
-    }
-  }
+  const hielo = habilidad(sesion, nube.poder)?.segundosHielo ?? 0;
+  vecino.d = Duracion + hielo;
+  vecino.hielo = hielo ? sesion.partida.tiempo + vecino.d : 0;
+  reaccionarAlImpacto(vecino);
   if (vecino.tipo < 3) {
     sesion.eventos.emitir('reaccion', vecino, sesion.partida.impactos % 2);
   }

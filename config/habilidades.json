@@ -1,0 +1,42 @@
+{
+  "chile": {
+    "nombre": "Chile",
+    "efecto": "Fuego rápido",
+    "color": "#ff793f",
+    "factorVelocidad": 1.7
+  },
+  "frijoles": {
+    "nombre": "Frijoles",
+    "efecto": "Disparo triple",
+    "color": "#ffab91",
+    "angulos": [0, -0.3, 0.3]
+  },
+  "refresco": {
+    "nombre": "Refresco",
+    "efecto": "Eructo expansivo",
+    "color": "#ffdc54",
+    "area": "onda",
+    "segundosRecarga": 1.25,
+    "segundosVuelo": 0.55
+  },
+  "brocoli": {
+    "nombre": "Brócoli",
+    "efecto": "Nube gigante",
+    "color": "#75e863",
+    "area": "gigante",
+    "segundosVuelo": 4.5
+  },
+  "helado": {
+    "nombre": "Helado",
+    "efecto": "Congelación",
+    "color": "#89eeff",
+    "segundosHielo": 1.5
+  },
+  "ajo": {
+    "nombre": "Ajo",
+    "efecto": "Tres rebotes",
+    "color": "#dcacff",
+    "rebotes": 3,
+    "segundosVuelo": 4
+  }
+}

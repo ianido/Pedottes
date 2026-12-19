@@ -49,7 +49,7 @@ El campo es `partida.modo`. [Salas](../src/juego/salas.js) inicia y completa, [s
 | 6 · Parque | 14 | Impactos. Lago, cocodrilos y viento |
 | 7 a 11 | 12, 13, 14, 15, 16 | Impactos. Escuela, teatro, bosque, zoo y plaza en orden barajado |
 
-En taller y feria, golpear a un vecino común suma puntos sin completar un encuentro. [`huir`](../src/juego/jefes.js) es la ruta de retirada del jefe. En esas salas puede contar incluso una retirada sin autor. La explosión y el botín requieren autor. Los valores de la tabla se leen en [Juego.cs](../Juego.cs).
+En taller y feria, golpear a un vecino común suma puntos sin completar un encuentro. [`huir`](../src/juego/jefes.js) es la ruta de retirada del jefe. En esas salas puede contar incluso una retirada sin autor. La explosión y el botín requieren autor. Los valores de la tabla se leen en [niveles.json](../config/niveles.json).
 
 **Fiesta.** Tras las salas 1, 3 y 5 se intercalan pollo, lava y patata durante 20 s. En solitario la patata se sustituye por pollo. Los líderes vivos con resultado positivo reciben una vida al terminar los 2,5 s de celebración. La lava comprueba el círculo cada 3,75 s y resta una vida a quien esté fuera. Aplica su propia lógica de eliminación en [minijuegos.js](../src/juego/minijuegos.js).
 

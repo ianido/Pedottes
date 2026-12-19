@@ -1,61 +1,13 @@
 /** Genera el plano de cada escenario a partir de una semilla compartida. */
 
-import { datos } from '../base/parametros.js';
+import { ajustes } from '../base/parametros.js';
+import { catalogoBase } from '../motor/catalogo.ts';
 import { arboles } from './lago.js';
 import { girarViento } from './clima.js';
+
 // El anfitrión baraja los destinos. La semilla basta para reconstruir el plano en cada navegador.
-const destinos = {
-  parque: {
-    nombre: 'PARQUE',
-    aire: true,
-    agua: true,
-    carga: ['rama', 'banco', 'pelota'],
-    riesgos: ['lluvia', 'ovni', 'ciclon'],
-  },
-  escuela: {
-    nombre: 'ESCUELA',
-    suelo: '#ffdc99',
-    acento: '#328484',
-    piezas: ['pupitre', 'libros', 'muro'],
-    riesgos: ['sismo'],
-  },
-  teatro: {
-    nombre: 'TEATRO',
-    suelo: '#a892ca',
-    acento: '#bf3961',
-    piezas: ['butacas', 'caja', 'piano'],
-    riesgos: ['sismo'],
-  },
-  bosque: {
-    nombre: 'BOSQUE',
-    suelo: '#82c676',
-    acento: '#186859',
-    aire: true,
-    agua: true,
-    piezas: ['pino', 'troncos', 'pino'],
-    carga: ['rama', 'troncos'],
-    riesgos: ['ciclon', 'lluvia', 'ovni'],
-  },
-  zoo: {
-    nombre: 'ZOO',
-    suelo: '#ffdf97',
-    acento: '#ce6b36',
-    aire: true,
-    piezas: ['palma', 'cebra', 'caja'],
-    carga: ['caja', 'pelota', 'rama'],
-    riesgos: ['ovni', 'ciclon', 'lluvia', 'sismo'],
-  },
-  plaza: {
-    nombre: 'PLAZA',
-    suelo: '#a8cdde',
-    acento: '#4073a6',
-    aire: true,
-    piezas: ['banco', 'farol', 'muro', 'caja'],
-    carga: ['banco', 'caja', 'cono'],
-    riesgos: ['sismo', 'lluvia', 'ciclon', 'ovni'],
-  },
-};
-const ultimaSala = datos.Metas.length - 1;
+const { destinos } = catalogoBase;
+const ultimaSala = catalogoBase.niveles.length - 1;
 const campistas = [
   [370, 280],
   [868, 194],
@@ -65,8 +17,8 @@ const campistas = [
   [1140, 798],
 ];
 
-export function generarMundo({ tema, semilla }) {
-  const d = destinos[tema];
+export function generarMundo({ tema, semilla }, temas = destinos) {
+  const d = temas[tema];
   const objetos = [];
   let z = semilla;
   const azar = () => (z = (Math.imul(1664525, z) + 1013904223) >>> 0) / 4294967296;
@@ -107,16 +59,17 @@ export function generarMundo({ tema, semilla }) {
 
 export function montarPlano(sesion, p) {
   sesion.terreno.plano = p;
-  sesion.terreno.mundo = p ? generarMundo(p) : null;
+  sesion.terreno.mundo = p ? generarMundo(p, sesion.catalogo.destinos) : null;
   sesion.terreno.decorado = sesion.terreno.fondoLago = null;
 }
 
 export function prepararMundo(sesion, n, reintento) {
+  const nivel = sesion.catalogo.niveles[n];
   if (!n) {
     sesion.terreno.itinerario = [];
   }
-  if (!sesion.terreno.itinerario.length && n >= 6) {
-    sesion.terreno.itinerario = Object.keys(destinos).filter((k) => k !== 'parque');
+  if (!sesion.terreno.itinerario.length && nivel.generador === 'sorteo') {
+    sesion.terreno.itinerario = [...sesion.catalogo.sorteo];
     for (let i = sesion.terreno.itinerario.length - 1; i > 0; i--) {
       const j = Math.floor(sesion.azar() * (i + 1));
       [sesion.terreno.itinerario[i], sesion.terreno.itinerario[j]] = [
@@ -128,10 +81,14 @@ export function prepararMundo(sesion, n, reintento) {
   if (!reintento || !sesion.terreno.plano) {
     montarPlano(
       sesion,
-      n < 5
+      nivel.generador === 'fijo'
         ? null
         : {
-            tema: n === 5 ? 'parque' : sesion.terreno.itinerario[n - 6],
+            tema:
+              nivel.tema ??
+              sesion.terreno.itinerario[
+                sesion.catalogo.niveles.slice(0, n).filter((q) => q.generador === 'sorteo').length
+              ],
             semilla: Math.floor(sesion.azar() * 4294967296),
           },
     );
@@ -142,7 +99,7 @@ export function prepararMundo(sesion, n, reintento) {
     ? {
         reloj: 0,
         proximo: 7,
-        proximoGiro: 10,
+        proximoGiro: ajustes.clima.segundosGiro,
         ciclo: 0,
         volando: [],
         quitados: [],

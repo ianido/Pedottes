@@ -53,7 +53,7 @@ sequenceDiagram
         P-->>S: Sigue, rebota o termina
     end
     alt Rival humano en duelo
-        S->>R: impactarJugador, tumbar y anotar
+        S->>R: impactarJugador, tumbarJugador y anotar
     else Vecino o jefe
         S->>R: impactarVecino, premiar o huir
     else Sin contacto

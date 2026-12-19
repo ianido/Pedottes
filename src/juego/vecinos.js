@@ -1,11 +1,13 @@
 /** Visitas a interruptores, desplazamiento y ataques de vecinos y mascotas. */
 
+import { hayPeligro } from '../motor/catalogo.ts';
 import { cercano, cerca, tocar } from '../mundo/ventiladores.js';
 import { activo } from './actividad.js';
 import { ruta } from '../mundo/rutas.js';
 import { enLago, lago } from '../mundo/agua.js';
 import { libre, bloqueador, distancia, mover, rumbos, transitable } from '../mundo/colisiones.js';
 import { datos } from '../base/parametros.js';
+
 export function visitar(sesion, p, fan = cercano(sesion, p)) {
   if (!fan || activo(sesion, 1)) {
     return;
@@ -92,17 +94,17 @@ export function caminar(sesion, vecino, dt) {
   }
 }
 
-export function apuntar(sesion, vecino) {
-  const l = distancia(vecino, sesion.partida.heroe);
-  if (l < 85 || l > 440 || sesion.partida.heroe.escudo || sesion.partida.heroe.d) {
+export function apuntar(sesion, vecino, blanco = sesion.partida.heroe) {
+  const l = distancia(vecino, blanco);
+  if (l < 85 || l > 440 || blanco.escudo || blanco.d) {
     return;
   }
   for (let i = 0; i < l; i += 6) {
     if (
       !libre(
         sesion,
-        vecino.x + ((sesion.partida.heroe.x - vecino.x) * i) / l,
-        vecino.y + ((sesion.partida.heroe.y - vecino.y) * i) / l,
+        vecino.x + ((blanco.x - vecino.x) * i) / l,
+        vecino.y + ((blanco.y - vecino.y) * i) / l,
         10,
       )
     ) {
@@ -112,14 +114,14 @@ export function apuntar(sesion, vecino) {
   vecino.objetivo = {
     x: vecino.x,
     y: vecino.y,
-    u: (sesion.partida.heroe.x - vecino.x) / l,
-    v: (sesion.partida.heroe.y - vecino.y) / l,
+    u: (blanco.x - vecino.x) / l,
+    v: (blanco.y - vecino.y) / l,
     viento: 0,
     vida: 2.7,
     rival: true,
   };
   vecino.dir = Math.sign(vecino.objetivo.u) || 1;
-  vecino.aviso = sesion.partida.sala === 0 ? datos.Aviso : 1 + sesion.azar() * 0.8;
+  vecino.aviso = hayPeligro(sesion, 'guia') ? datos.Aviso : 1 + sesion.azar() * 0.8;
   sesion.eventos.emitir('reaccion', vecino, 2);
   vecino.enojo = false;
 }

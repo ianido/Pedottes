@@ -3,10 +3,12 @@
  * Producción: recursos con hash para la caché, referencias relativas y sin mapas de fuentes.
  * Ambos destinos compilan la misma entrada. El HTML local no interviene en el despliegue.
  */
+import { ajustes, niveles, validarConfiguracion, completarAyuda } from './configuracion.mjs';
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
+validarConfiguracion(ajustes, niveles);
 const web = process.argv.includes('--web');
 const destino = web ? 'publicacion/web' : '.';
 const cargar = web ? 'file' : 'dataurl';
@@ -25,7 +27,7 @@ const resultado = await build({
   format: 'iife',
 });
 
-let pagina = await readFile('plantilla.html', 'utf8');
+let pagina = completarAyuda(await readFile('plantilla.html', 'utf8'), ajustes, niveles);
 if (web) {
   // Evita desplegar referencias que se resuelvan desde la raíz en lugar de assets/.
   const codigo = resultado.outputFiles.find((archivo) => archivo.path.endsWith('.js')).text;

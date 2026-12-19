@@ -46,10 +46,10 @@ La fórmula omite transporte y retransmisiones. Además, al crecer la lista de j
 
 ## 2 · Evolución incremental propuesta
 
-La versión 2.5.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
+La versión 2.6.0 mantiene un navegador anfitrión y ya permite [simular mundos independientes](11-motor.md). El [plan](../plans/desacoplamiento-del-motor.md) distingue los cambios realizados de los propuestos.
 
 1. **Establecer una referencia.** Repetir sesiones de 90 s en casa, feria y un exterior con 1, 2 y 4 jugadores. Registrar tiempos de cuadro p50 y p95, bytes y pausas largas. Un p95 de 30 ms significa que el 95 % de los cuadros tardó como máximo 30 ms. F3 muestra promedios, los percentiles requieren instrumentación adicional.
-2. **Consolidar el aislamiento.** La simulación ya recibe su sesión, tiempo y azar y puede funcionar sin interfaz. El siguiente paso es unificar los comandos de entrada y retirar gradualmente la sustitución temporal del héroe.
+2. **Probar el transporte.** Los comandos ya son comunes y cada regla recibe al jugador afectado. La siguiente fase propone simular retrasos y desconexiones, con la misma secuencia de comandos que emplea el navegador.
 3. **Optimizar donde se mida coste.** Si domina la búsqueda de vecinos, evaluar una cuadrícula espacial. Si domina JSON, comparar grupos que cambian, medir bytes por campo y considerar identificadores estables. Si domina el dibujo, reutilizar capas estáticas y limitar partículas.
 4. **Versionar los contratos.** Antes de introducir mensajes incompatibles, definir una versión explícita y ensayar clientes antiguos y nuevos. Conservar la reconstrucción completa para altas y cambios de sala.
 

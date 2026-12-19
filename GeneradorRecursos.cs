@@ -10,7 +10,7 @@ internal sealed class GeneradorRecursos(string carpeta)
     public void Exportar()
     {
         Directory.CreateDirectory(carpeta);
-        ExportarConfiguracion();
+        ExportarPlanos();
         ExportarFondo("casa", arte => arte.Casa());
         ExportarFondo("arcade", arte => arte.Arcade());
         ExportarFondo("taller", arte => arte.Taller());
@@ -29,24 +29,10 @@ internal sealed class GeneradorRecursos(string carpeta)
         });
     }
 
-    private void ExportarConfiguracion()
+    private void ExportarPlanos()
     {
         var datos = new
         {
-            Juego.Paso,
-            Juego.Caida,
-            Juego.Recarga,
-            Juego.Duracion,
-            Juego.Premio,
-            Juego.Viento,
-            Juego.Metas,
-            Juego.SegundosCompetitivo,
-            Juego.PuntosCorazon,
-            Juego.DuracionCorazon,
-            Juego.DuracionPoder,
-            Juego.Recuperacion,
-            Juego.Aviso,
-            Juego.CaidaNino,
             muebles = Planos.Muebles,
             inicio = Planos.Vecinos,
             Planos.Taller,

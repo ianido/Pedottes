@@ -6,43 +6,38 @@
 
 ```mermaid
 flowchart TD
-    Q{"¿Qué cambia?"} -->|Balance común| C["Juego.cs"]
-    Q -->|Plano o arte base| P["Planos.cs y Arte"]
-    Q -->|Regla específica| J["Módulo JS propietario"]
-    Q -->|Distribución visual| H["plantilla.html y src/estilos"]
-    C --> G["GeneradorRecursos.cs"]
-    P --> G
-    G --> R["recursos/juego.json y PNG"]
-    R --> B["src/base/parametros.js"]
-    B --> K["Compilar y probar"]
-    J --> K
-    H --> K
+    A{"¿Qué cambia?"} -->|Tiempos y límites| B["config/juego.json"]
+    A -->|Objetivos y peligros| C["config/niveles.json"]
+    A -->|Poder o tema| D["config/habilidades.json y destinos.json"]
+    A -->|Distribución o arte| E["Planos.cs y Arte"]
+    B --> F["scripts/configuracion.mjs"]
+    C --> F
+    D --> F
+    E --> G["GeneradorRecursos.cs"] --> H["recursos/juego.json y PNG"]
+    F --> I["Compilar con esbuild"]
+    H --> I
+    F --> J["Ayuda de plantilla.html"] --> I
+    I --> K["index.html o publicacion/web"]
 ```
 
-**Configuración** es lo que se carga como base para todas las partidas. **Estado** es lo que varía mientras se juega. Por ejemplo, `datos.SegundosCompetitivo` inicializa `partida.restante` en cada sala. Cambiar solo `restante` modifica la partida actual hasta la próxima inicialización.
+## Configuración del juego
 
-## Diccionario de Juego.cs
+Edita [config/juego.json](../config/juego.json). [El validador](../scripts/configuracion.mjs) comprueba claves, unidades, límites y relaciones antes de generar los archivos. [El adaptador](../src/base/parametros.js) conserva nombres anteriores como `datos.SegundosCompetitivo` para las reglas en JS. [recursos/juego.json](../recursos/juego.json) es la salida del generador de planos y se sobrescribe al regenerar en Windows.
 
-[Definición](../Juego.cs) → [exportación explícita](../GeneradorRecursos.cs) → [JSON generado](../recursos/juego.json) → [importaciones](../src/base/parametros.js). Conserva las mayúsculas. Valores de 2.5.0, en segundos y unidades lógicas por segundo salvo indicación.
+| Grupo | Valores iniciales | Consumidores |
+|---|---|---|
+| `balance` | `velocidadJugadorPxS` 245, `segundosCompetitivo` 90, `segundosReto` 30, `factorCooperativo` 3 | Movimiento, metas, preguntas, ayuda y menú |
+| `participantes` | `maximo` 4, `vidasIniciales` 3, `segundosRecuperacion` 15, `segundosEscudo` 2 | Altas, cambio de sala, rescate y reaparición |
+| `combate` | `velocidadNubePxS` 335, `segundosRecarga` 0,34, `segundosAviso` 1,4, `segundosCaida` 1,5, `segundosSueno` 3, `segundosPoder` 10 | Disparo, alerta inicial, daño y botines |
+| `clima` | `velocidadVientoPxS` 395, `segundosGiro` 10 | Ventiladores y reloj de ráfagas |
+| `puntuacion` | `puntosImpacto` 10, `factorDuelo` 3, `puntosCorazon` 50, `segundosCorazon` 15 | Impactos, corazones y ayuda |
+| `red` | `estadoMs` 50, `movimientoMs` 32, `caducidadMovimientoMs` 300, `compensacionMaximaMs` 150 | Anfitrión, invitado, historial y compensación |
 
-| Parámetro | Valor | Efecto y consumidor principal |
-|---|---:|---|
-| `Paso` | 245 | Velocidad base del jugador en [lago](../src/mundo/lago.js), predicción y minijuegos |
-| `Caida` | 335 | Velocidad de la nube común en [proyectiles](../src/juego/proyectiles.js). El nombre puede confundirse con una caída del jugador |
-| `Viento` | 395 | Velocidad lateral objetivo del ventilador |
-| `Recarga` | 0,34 | Intervalo entre tiros normales en [botines](../src/juego/botines.js) |
-| `Duracion` | 3 | Desmayo normal de un vecino en [simulación](../src/juego/simulacion.js) |
-| `CaidaNino` | 1,5 | Caída base en [vidas](../src/juego/vidas.js). Algunos ataques la sustituyen |
-| `Aviso` | 1,4 | Anticipación de [vecinos](../src/juego/vecinos.js) en la primera sala |
-| `Premio` | 10 | Puntos normales en [salas](../src/juego/salas.js). En duelo contra jugador se triplica |
-| `SegundosCompetitivo` | 90 | Duración por sala competitiva |
-| `PuntosCorazon` | 50 | Umbral acumulativo para intentar generar una vida |
-| `DuracionCorazon` | 15 | Vigencia de cada corazón |
-| `Recuperacion` | 15 | Espera al perder la última vida en red si la partida continúa |
-| `DuracionPoder` | 10 | Poder de botín o [cofre](../src/juego/retos.js) |
-| `Metas` | 6, 8, 3, 4, 12, 14, 12, 13, 14, 15, 16 | Objetivos por índice. Su longitud también determina la última sala |
+El sufijo `PxS` indica unidades lógicas del tablero por segundo y `Ms` indica milisegundos. Escribe los decimales con punto en el JSON. El intervalo de movimiento debe ser inferior al de caducidad. El cupo acepta de dos a cuatro personas. Las pruebas de campaña con cuatro bots requieren la configuración de cuatro participantes.
 
-## Parámetros que viven en JavaScript
+[Los niveles](../config/niveles.json) determinan el orden y la meta de cada sala. [Destinos](../config/destinos.json) describe los temas y riesgos ambientales. [Habilidades](../config/habilidades.json) controla las propiedades del disparo. Consulta [cómo combinarlos](12-extensiones.md).
+
+## Otros ajustes y consumidores en el código
 
 | Archivo y símbolo | Valores de referencia | Precaución |
 |---|---|---|
@@ -57,20 +52,15 @@ flowchart TD
 | [vestuario](../src/juego/vestuario.js) · `precios` | 0, 0, 0, 0, 50, 120, 220, 350, 500 | Umbrales por índice de traje |
 | [participantes](../src/juego/participantes.js) y [conexión](../src/red/conexion.js) | 3 invitados, perfiles 0 a 4 | [Límites relacionados](10-escalabilidad.md) |
 | [anfitrión](../src/red/anfitrion.js) · `sincronizar` | 50 ms, 8192 bytes en cola | [Frecuencias de red](06-red.md) |
-| [menú](../src/interfaz/menu.js) · `montarInicio` | Versión visible 2.5.0 | El prefijo de red `pedottes-v11-` se gestiona aparte |
+| [menú](../src/interfaz/menu.js) · `montarInicio` | Versión visible 2.6.0 | El prefijo de red `pedottes-v11-` se gestiona aparte |
 
 [Planos.cs](../Planos.cs) contiene `Muebles`, `Arcade` y `Taller`, los puntos `Vecinos`, `Invitados` y `Artesanos` y los candidatos `Sitios` para ventiladores. El exportador renombra `Muebles` como `muebles` y `Vecinos` como `inicio`. [`colocar`](../src/mundo/ventiladores.js) centra y reduce al 90 % muchos rectángulos originales y añade el ala lateral. Comprueba el resultado en pantalla.
 
 ## Ejemplo completo · duelo de dos minutos
 
-1. Sustituye `SegundosCompetitivo = 90` por `SegundosCompetitivo = 120` en [Juego.cs](../Juego.cs).
-2. Busca `90 segundos`, `90 s`, `1:30` y `SegundosCompetitivo` en la ayuda, menú, pruebas y documentación. Revisa el significado de cada coincidencia. El bono del 90 % se mantiene.
-3. Con Node preparado mediante `npm ci` y .NET 10 en Windows, ejecuta `dotnet run --project Pedottes.csproj`. Comprueba que el JSON contiene 120 y que cambió el HTML local.
-4. Ejecuta `npm run check` y `npm run build:vercel`. Comprueba en dos navegadores que el reloj parte de 2:00, no descuenta sin rival, abre la puerta al llegar a cero y reinicia en la sala siguiente.
-5. Incluye fuente, recursos regenerados, HTML y textos en el mismo commit. Si falta el JSON, Vercel usará el valor anterior.
-
-Para **añadir** una constante también debes incorporarla a `ExportarConfiguracion`. Consume `datos.MiParametro` en el módulo propietario. Si quieres una importación con nombre, agrégala además a la desestructuración de `parametros.js`. Evita mover preferencias por dispositivo al JSON compartido.
-
----
+1. En [config/juego.json](../config/juego.json) modifica `balance.segundosCompetitivo` a `120`.
+2. Ejecuta `npm run check` y `npm run build`. El reloj arranca en `2:00`, el menú y la ayuda indican 120 segundos. El tiempo de la prueba completa aumenta con el de cada sala.
+3. [La prueba de configuración](../tests/configuracion.mjs) sustituye en memoria ese valor por 73 segundos, simula un segundo y comprueba `1:12` y el texto de ayuda. El JSON de trabajo queda intacto.
+4. Prueba dos navegadores con la misma compilación y revisa la puerta y el fin de la última sala. Para producción sigue [la guía de despliegue](09-despliegue.md).
 
 [← Simulación y mundo](03-simulacion.md) · [Índice](README.md) · [Catálogo de módulos →](05-modulos.md)

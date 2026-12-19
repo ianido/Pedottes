@@ -43,7 +43,17 @@ for (const [n, enlaces] of grafo) {
   if (!motor(n)) continue;
   logica++;
   for (const destino of enlaces)
-    assert(motor(destino) || destino === 'recursos/juego.json', n + ' depende de ' + destino);
+    assert(
+      motor(destino) ||
+        [
+          'recursos/juego.json',
+          'config/juego.json',
+          'config/niveles.json',
+          'config/destinos.json',
+          'config/habilidades.json',
+        ].includes(destino),
+      n + ' depende de ' + destino,
+    );
 }
 console.log(
   'Arquitectura:',

@@ -1,7 +1,9 @@
 /** Interpolación visual y compensación calculada a partir del tiempo de ida y vuelta. */
 
+import { ajustes } from '../base/parametros.js';
 import { distancia } from '../mundo/colisiones.js';
 import { medidas } from './medidas.js';
+
 // Interpolar solo el dibujo. Las colisiones usan siempre el estado de la simulación.
 const transiciones = new WeakMap();
 const intervaloVisual = 55;
@@ -39,9 +41,9 @@ export function interpolar(personaje, anterior, ms) {
   });
 }
 
-// El adelanto de la nube se limita a 150 ms. El motor conserva el historial.
+// El adelanto de la nube tiene un límite configurable. El motor conserva el historial.
 
 export function compensacion(c) {
-  return Math.min(150, (medidas.get(c)?.rtt || 0) / 2);
+  return Math.min(ajustes.red.compensacionMaximaMs, (medidas.get(c)?.rtt || 0) / 2);
 }
 export { intervaloVisual };

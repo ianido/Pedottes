@@ -1,5 +1,7 @@
 /** Predicción de movimiento, reconciliación de órdenes y aplicación de instantáneas. */
 
+import { ajustes } from '../base/parametros.js';
+import { codificar } from '../motor/comandos.ts';
 import { velocidad } from '../mundo/lago.js';
 import {
   sesion,
@@ -73,7 +75,8 @@ export function recibir(mensaje) {
     !Number.isInteger(estado.sala) ||
     estado.sala < 0 ||
     estado.sala > ultimaSala ||
-    (estado.sala >= 5 && !Object.hasOwn(destinos, estado.plano?.tema))
+    (sesion.catalogo.niveles[estado.sala].generador !== 'fijo' &&
+      !Object.hasOwn(destinos, estado.plano?.tema))
   ) {
     return;
   }
@@ -314,7 +317,7 @@ export function controles(dt) {
     !!l !== enlace.andando ||
     (l &&
       (!anterior ||
-        ahora - enlace.ultimoEnvio >= 32 ||
+        ahora - enlace.ultimoEnvio >= ajustes.red.movimientoMs ||
         Math.abs(controlesLocales.direccionX - anterior.u) +
           Math.abs(controlesLocales.direccionY - anterior.v) >
           0.25))
@@ -328,10 +331,15 @@ export function controles(dt) {
       resto: l,
       dt: 0,
     });
-    enviar({
-      mov: [controlesLocales.direccionX, controlesLocales.direccionY, l],
-      seq: enlace.secuencia,
-    });
+    enviar(
+      codificar({
+        tipo: 'mover',
+        x: controlesLocales.direccionX,
+        y: controlesLocales.direccionY,
+        distancia: l,
+        secuencia: enlace.secuencia,
+      }),
+    );
     if (enlace.movimientos.length > 10) {
       enlace.movimientos.shift();
     }

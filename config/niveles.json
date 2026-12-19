@@ -1,0 +1,88 @@
+[
+  {
+    "id": "casa",
+    "meta": 6,
+    "objetivo": "impactos",
+    "generador": "fijo",
+    "peligros": ["guia"],
+    "plano": 0,
+    "intermedio": "pollo"
+  },
+  {
+    "id": "arcade",
+    "meta": 8,
+    "objetivo": "impactos",
+    "generador": "fijo",
+    "peligros": ["charco", "rastros"],
+    "plano": 1
+  },
+  {
+    "id": "taller",
+    "meta": 3,
+    "objetivo": "jefes",
+    "generador": "fijo",
+    "peligros": ["hipo", "refuerzos"],
+    "plano": 2,
+    "intermedio": "lava"
+  },
+  {
+    "id": "feria",
+    "meta": 4,
+    "objetivo": "jefes",
+    "generador": "fijo",
+    "peligros": ["pareja"],
+    "plano": 3
+  },
+  {
+    "id": "patinodromo",
+    "meta": 12,
+    "objetivo": "impactos",
+    "generador": "fijo",
+    "peligros": ["patines"],
+    "plano": 4,
+    "intermedio": "patata"
+  },
+  {
+    "id": "parque",
+    "meta": 14,
+    "objetivo": "impactos",
+    "generador": "destino",
+    "peligros": ["abuela"],
+    "tema": "parque"
+  },
+  {
+    "id": "viaje1",
+    "meta": 12,
+    "objetivo": "impactos",
+    "generador": "sorteo",
+    "peligros": []
+  },
+  {
+    "id": "viaje2",
+    "meta": 13,
+    "objetivo": "impactos",
+    "generador": "sorteo",
+    "peligros": []
+  },
+  {
+    "id": "viaje3",
+    "meta": 14,
+    "objetivo": "impactos",
+    "generador": "sorteo",
+    "peligros": []
+  },
+  {
+    "id": "viaje4",
+    "meta": 15,
+    "objetivo": "impactos",
+    "generador": "sorteo",
+    "peligros": []
+  },
+  {
+    "id": "viaje5",
+    "meta": 16,
+    "objetivo": "impactos",
+    "generador": "sorteo",
+    "peligros": []
+  }
+]

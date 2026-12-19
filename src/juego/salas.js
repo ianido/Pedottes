@@ -1,19 +1,23 @@
 /** Inicio de sala, objetivos y transición a la puerta. El tiempo se mide en segundos. */
-import { datos, Premio, inicio } from '../base/parametros.js';
+
+import { nivelActual, hayPeligro } from '../motor/catalogo.ts';
+import { ajustes, datos, Premio, inicio } from '../base/parametros.js';
 import { sumar, crearCorazon } from './vidas.js';
 import { equipo, crearVecinos, finalistas, prepararEquipo } from './equipo.js';
 import { reiniciarParque, patinadores } from '../mundo/patinodromo.js';
 import { nuevaFicha, cerrarSala } from './resumen.js';
 
-import { prepararMundo, campistas, ultimaSala } from '../mundo/escenarios.js';
+import { prepararMundo, campistas } from '../mundo/escenarios.js';
 import { limpiarRastro } from './peligros.js';
 import { distribuir } from '../mundo/ventiladores.js';
 import { excursionistas } from '../mundo/lago.js';
 import { nuevaAventura, finEvento } from './eventos.js';
 import { cerrarReto } from './retos.js';
 import { calmar } from './vecinos.js';
+
 const meta = (sesion) =>
-  datos.Metas[sesion.partida.sala] * (sesion.enlace.codigo && !sesion.partida.competitivo ? 3 : 1);
+  nivelActual(sesion).meta *
+  (sesion.enlace.codigo && !sesion.partida.competitivo ? ajustes.balance.factorCooperativo : 1);
 const enSalida = (p) => !p.d && !p.reto && p.x >= 1360 && Math.abs(p.y - 722) <= 82;
 const tiempo = (sesion) =>
   Math.floor(Math.ceil(sesion.partida.restante) / 60) +
@@ -24,7 +28,7 @@ export function anotar(sesion, p, duelo) {
   if (!p) {
     return;
   }
-  const valor = Premio * (duelo ? 3 : 1);
+  const valor = Premio * (duelo ? ajustes.puntuacion.factorDuelo : 1);
   p.tantos += valor;
   p.ficha.puntos += valor;
   sumar(sesion, valor);
@@ -43,6 +47,8 @@ function reiniciarJefe(sesion) {
 }
 
 export function iniciar(sesion, indiceSala) {
+  const nivel = sesion.catalogo.niveles[indiceSala];
+  if (!nivel) throw new RangeError('Nivel inexistente ' + indiceSala);
   sesion.historial.length = 0;
   const avanzarSala = indiceSala === sesion.partida.sala + 1 && sesion.partida.modo === 'resumen';
   sesion.premios.botines = [];
@@ -70,8 +76,8 @@ export function iniciar(sesion, indiceSala) {
     p.vidas = avanzarSala
       ? sesion.enlace.codigo
         ? Math.max(1, p.vidas)
-        : Math.max(3, p.vidas)
-      : 3;
+        : Math.max(ajustes.participantes.vidasIniciales, p.vidas)
+      : ajustes.participantes.vidasIniciales;
     p.recuperando = false;
     p.ficha = nuevaFicha();
   }
@@ -80,18 +86,22 @@ export function iniciar(sesion, indiceSala) {
   } else if (avanzarSala) {
     sesion.partida.baseSala = sesion.partida.puntos;
   } else if (indiceSala !== sesion.partida.sala) {
-    sesion.partida.baseSala = datos.Metas.slice(0, indiceSala).reduce((s, m) => s + m * Premio, 0);
+    sesion.partida.baseSala = sesion.catalogo.niveles
+      .slice(0, indiceSala)
+      .reduce((s, n) => s + n.meta * Premio, 0);
   }
   sesion.partida.restante = datos.SegundosCompetitivo;
   sesion.eventos.emitir('cambioMusica');
   sesion.eventos.emitir('salaIniciada');
   reiniciarJefe(sesion);
   sesion.riesgos.hipo = null;
-  sesion.riesgos.proximoHipo =
-    indiceSala === 2 ? sesion.partida.tiempo + 5 + sesion.azar() * 3 : Infinity;
+  sesion.riesgos.proximoHipo = nivel.peligros.includes('hipo')
+    ? sesion.partida.tiempo + 5 + sesion.azar() * 3
+    : Infinity;
   sesion.riesgos.charco = null;
-  sesion.riesgos.proximoCharco =
-    indiceSala === 1 ? sesion.partida.tiempo + 6 + sesion.azar() * 3 : Infinity;
+  sesion.riesgos.proximoCharco = nivel.peligros.includes('charco')
+    ? sesion.partida.tiempo + 6 + sesion.azar() * 3
+    : Infinity;
   prepararMundo(
     sesion,
     indiceSala,
@@ -123,14 +133,14 @@ export function iniciar(sesion, indiceSala) {
     sesion.vecinos.length,
     ...crearVecinos(
       sesion,
-      indiceSala >= 6
+      nivel.generador === 'sorteo' || (nivel.generador === 'destino' && nivel.tema !== 'parque')
         ? campistas
         : [inicio, datos.Invitados, datos.Artesanos, finalistas, patinadores, excursionistas][
-            indiceSala
+            nivel.plano ?? 5
           ],
     ),
   );
-  if (indiceSala === 4) {
+  if (nivel.plano === 4) {
     sesion.vecinos[5].tipo = 3;
     sesion.vecinos[6].tipo = 4;
   }
@@ -143,7 +153,7 @@ export function iniciar(sesion, indiceSala) {
 
 export function premiar(sesion, p, autor) {
   if (sesion.partida.competitivo) {
-    if (sesion.partida.sala === 2 && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
+    if (hayPeligro(sesion, 'refuerzos') && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
       sesion.riesgos.pendientes++;
     }
     anotar(
@@ -161,9 +171,9 @@ export function premiar(sesion, p, autor) {
     autorReal.ficha.puntos += Premio;
     autorReal.tantos += Premio;
   }
-  if ((sesion.partida.sala === 2 || sesion.partida.sala === 3) && !p?.jefe) {
+  if (nivelActual(sesion).objetivo === 'jefes' && !p?.jefe) {
     sumar(sesion, Premio);
-    if (sesion.partida.sala === 2 && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
+    if (hayPeligro(sesion, 'refuerzos') && p.tipo < 3 && ++sesion.riesgos.personas % 2 === 0) {
       sesion.riesgos.pendientes++;
     }
     sesion.eventos.emitir('acierto');
@@ -195,7 +205,7 @@ export function completar(sesion) {
   sesion.partida.inicioConfeti = sesion.partida.tiempo;
   sesion.eventos.emitir('celebracion');
   sesion.terreno.cocodrilos = [];
-  if (sesion.partida.sala === ultimaSala) {
+  if (sesion.partida.sala === sesion.catalogo.niveles.length - 1) {
     cerrarSala(sesion, 'victoria');
   }
   sesion.nubes.length = 0;

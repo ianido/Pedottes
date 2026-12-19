@@ -1,11 +1,12 @@
-import { lago, enLago } from './agua.js';
 /** Natación, velocidad y persecución de cocodrilos. */
 
+import { lago, enLago } from './agua.js';
 import { Paso } from '../base/parametros.js';
 import { llueve } from './clima.js';
 import { distancia } from './colisiones.js';
-import { equipo, conJugador } from '../juego/equipo.js';
-import { tumbar } from '../juego/vidas.js';
+import { equipo } from '../juego/equipo.js';
+import { tumbarJugador } from '../juego/vidas.js';
+
 const excursionistas = [
   [346, 305],
   [721, 194],
@@ -81,7 +82,7 @@ export function actividadLago(sesion, dt) {
       sesion.terreno.cocodrilos.splice(i, 1);
       p.mordisco = sesion.partida.tiempo + 0.92;
       p.nado = 0;
-      conJugador(sesion, p, () => tumbar(sesion, 1.65));
+      tumbarJugador(sesion, p, 1.65);
     }
   }
 }

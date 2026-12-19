@@ -1,5 +1,6 @@
 /** Traduce teclado y ratón a intenciones. El puntero se mide en coordenadas lógicas. */
 
+import { mandar } from './comandos.js';
 import {
   sesion,
   controlesLocales,
@@ -10,9 +11,7 @@ import {
   teclas,
 } from '../interfaz/sesion.js';
 
-import { prepararDisparo } from '../juego/ordenes.js';
-import { enviar, salir } from '../red/canal.js';
-import { sonidoDisparo, lanzar } from '../juego/proyectiles.js';
+import { salir } from '../red/canal.js';
 import { dialogoSalida, elemento, botonSalir, manual, canvas } from '../base/pantalla.js';
 import { soltarMandos, marcha } from './palancas.js';
 import { inicioMenu } from '../interfaz/menu.js';
@@ -23,18 +22,10 @@ import { sobreAvance } from './zonas.js';
 import { puedeAvanzar } from '../juego/resumen.js';
 import { siguiente } from '../juego/minijuegos.js';
 import { iniciar } from '../juego/salas.js';
-import { ocupar, legendario } from '../juego/eventos.js';
 import { distancia } from '../mundo/colisiones.js';
+
 export function disparar(u = controlesLocales.direccionX, v = controlesLocales.direccionY) {
-  if (!prepararDisparo(sesion)) return;
-  if (enlace.invitado) {
-    enviar({
-      tiro: [u, v],
-    });
-    sonidoDisparo(sesion, partida.heroe);
-    return;
-  }
-  lanzar(sesion, partida.heroe, u, v);
+  mandar({ tipo: 'disparar', x: u, y: v });
 }
 
 function solicitarSalida() {
@@ -45,9 +36,7 @@ function solicitarSalida() {
   teclas.clear();
   puntero.dentro = puntero.usar = false;
   if (enlace.invitado) {
-    enviar({
-      mov: [0, 0, 0],
-    });
+    mandar({ tipo: 'mover', x: 0, y: 0, distancia: 0 });
   }
   elemento('detalleSalida').textContent = !enlace.codigo
     ? 'Volverás al menú y perderás el progreso de esta partida.'
@@ -172,18 +161,10 @@ window.onkeydown = (e) => {
   }
   orientar();
   if (e.code === 'KeyE') {
-    enlace.invitado
-      ? enviar({
-          tocar: true,
-        })
-      : ocupar(sesion, partida.heroe);
+    mandar({ tipo: 'interactuar' });
   }
   if (e.code === 'KeyQ') {
-    enlace.invitado
-      ? enviar({
-          especial: true,
-        })
-      : legendario(sesion, partida.heroe);
+    mandar({ tipo: 'especial' });
   }
   if (e.code === 'Space') {
     disparar();

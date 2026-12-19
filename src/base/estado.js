@@ -23,7 +23,6 @@ export class EstadoPartida {
     d: 0,
     escudo: 0,
   };
-  jugadorOriginal = null;
   perfil = 0;
   jugador = '';
 }

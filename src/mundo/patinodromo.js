@@ -1,7 +1,8 @@
 /** Patrullas, peleas de animales y ataques espontáneos de la quinta sala. */
-import { equipo, policia, jefes, posicion, masCercano, conJugador } from '../juego/equipo.js';
+import { equipo, policia, jefes, posicion, masCercano } from '../juego/equipo.js';
 import { transitable, distancia, visible } from './colisiones.js';
 import { apuntar } from '../juego/vecinos.js';
+
 const patinadores = [
   [260, 390],
   [630, 242],
@@ -70,7 +71,7 @@ export function actividadParque(sesion, dt) {
       if (!q || q.d) {
         continue;
       }
-      conJugador(sesion, q, () => apuntar(sesion, v));
+      apuntar(sesion, v, q);
       if (v.objetivo) {
         for (const f of sesion.terreno.ventiladores) {
           if (f.visitante?.p === v) {

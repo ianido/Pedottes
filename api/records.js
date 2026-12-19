@@ -1,5 +1,6 @@
 // Solo el servidor conoce el token REST. Un conjunto ordenado por modalidad.
 // Los dos últimos dígitos codifican la sala y el personaje para el desempate.
+const numeroSalas = require('../config/niveles.json').length;
 const actualizar = `
 local total = redis.call("INCR", KEYS[2])
 if total == 1 then redis.call("EXPIRE", KEYS[2], 60) end
@@ -43,7 +44,7 @@ module.exports = async function records(req, res) {
       pts % 10 ||
       !Number.isInteger(sala) ||
       sala < 1 ||
-      sala > 11 ||
+      sala > numeroSalas ||
       !Number.isInteger(perfil) ||
       perfil < 0 ||
       perfil > 4

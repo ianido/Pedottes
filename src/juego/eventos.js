@@ -1,4 +1,8 @@
 /** Misiones, uso de objetos interactivos y eventos de la sala. */
+
+import { hayPeligro } from '../motor/catalogo.ts';
+import { ajustes } from '../base/parametros.js';
+import { admiteTransicion } from '../motor/estados.ts';
 import { policia, equipo, crearVecinos, posicion } from './equipo.js';
 import { trajes } from './vestuario.js';
 import { elegir, abrirReto } from './retos.js';
@@ -144,6 +148,7 @@ export function ocupar(sesion, p) {
       sesion.partida.aventura.golpe = sesion.partida.tiempo + 0.7;
       return;
     }
+    if (!admiteTransicion(p, 'bano')) return;
     Object.assign(p, sesion.partida.aventura.wc, {
       wc: sesion.partida.tiempo + 5,
       escudo: 5.1,
@@ -297,7 +302,7 @@ export function actividadExtra(sesion, dt) {
     }
   }
   if (
-    sesion.partida.sala === 5 &&
+    hayPeligro(sesion, 'abuela') &&
     sesion.partida.tiempo >= sesion.partida.aventura.abuela &&
     !sesion.riesgos.jefe
   ) {
@@ -344,22 +349,14 @@ export function deslizar(sesion) {
     if (p.d || p.reto || p.wc || p.nado || sesion.partida.tiempo < (p.esperaJabon || 0)) {
       continue;
     }
-    const v =
-      p === sesion.partida.heroe
-        ? sesion.entrada.orientar()
-          ? {
-              u: sesion.controlesLocales.direccionX,
-              v: sesion.controlesLocales.direccionY,
-            }
-          : null
-        : p.mov;
+    const v = p.mov;
     if (
       !v ||
+      !v.resto ||
       !Math.hypot(v.u, v.v) ||
-      (p !== sesion.partida.heroe && sesion.partida.tiempo - p.orden > 0.3)
-    ) {
+      sesion.partida.tiempo - p.orden > ajustes.red.caducidadMovimientoMs / 1000
+    )
       continue;
-    }
     p.patin = {
       u: v.u,
       v: v.v,

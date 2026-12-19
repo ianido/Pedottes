@@ -7,8 +7,8 @@
 | Objetivo | Requisitos | Resultado |
 |---|---|---|
 | Jugar individualmente | Navegador y [index.html](../index.html) | Archivo autónomo |
-| Editar JS, TypeScript, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
-| Editar parámetros C# o arte | Lo anterior más Windows y SDK .NET 10 | Recursos portátiles regenerados |
+| Editar JSON de configuración, JS, TypeScript, HTML, CSS o probar | Node.js y npm, probado con Node 24 | Compilación desde los recursos guardados en Git |
+| Editar planos C# o arte | Lo anterior más Windows y SDK .NET 10 | Recursos portátiles regenerados |
 | Publicar | Repositorio vinculado a Vercel y cambio en `main` | Sitio estático y función de récords |
 
 Desde la raíz del repositorio, instala las dependencias de desarrollo al comenzar y cuando cambie [package-lock.json](../package-lock.json).
@@ -81,7 +81,7 @@ El archivo [tsconfig.json](../tsconfig.json) habilita TypeScript estricto para l
 
 | Síntoma | Primera comprobación |
 |---|---|
-| Cambio de C# ausente en línea | Comparar [JSON versionado](../recursos/juego.json) con [Juego.cs](../Juego.cs) |
+| Cambio de C# ausente en línea | Comparar [JSON versionado](../recursos/juego.json) con [Planos.cs](../Planos.cs) |
 | Portada carga pero no arranca la animación | Ver consola y rutas de `assets`. El arranque espera `decode()` de fondos y figuras |
 | Funciona desde archivo y falla en la web | Verificar carpeta de salida, mayúsculas de rutas y referencias relativas |
 | No hay tabla remota | Examinar respuesta de `/api/records?modo=0` y variables del entorno correcto |

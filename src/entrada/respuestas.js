@@ -1,6 +1,6 @@
-import { sesion, partida, controlesLocales, enlace } from '../interfaz/sesion.js';
-import { enviar } from '../red/canal.js';
-import { resolver, solucion } from '../juego/retos.js';
+import { partida, controlesLocales } from '../interfaz/sesion.js';
+import { mandar } from './comandos.js';
+import { solucion } from '../juego/retos.js';
 
 export function contestar(evento) {
   evento.preventDefault();
@@ -15,13 +15,7 @@ export function contestar(evento) {
     controlesLocales.respuesta = controlesLocales.respuesta.slice(0, -1);
   }
   if (evento.key === 'Enter' && controlesLocales.respuesta) {
-    if (enlace.invitado) {
-      enviar({
-        resultado: Number(controlesLocales.respuesta),
-      });
-    } else {
-      resolver(sesion, partida.heroe, Number(controlesLocales.respuesta));
-    }
+    mandar({ tipo: 'responder', respuesta: Number(controlesLocales.respuesta) });
     if (partida.heroe.reto) {
       const q = partida.heroe.reto;
       controlesLocales.errorReto =

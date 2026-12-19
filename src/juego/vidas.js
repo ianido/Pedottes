@@ -1,26 +1,24 @@
 /** Caídas, recuperación, donación y elección de una posición segura. */
 
-import { datos } from '../base/parametros.js';
+import { admiteTransicion } from '../motor/estados.ts';
+import { ajustes, datos } from '../base/parametros.js';
 import { equipo, posicion } from './equipo.js';
 import { iniciarCierre } from './transiciones.js';
 import { tierra, enLago } from '../mundo/agua.js';
 import { transitable, distancia, separacion, visible } from '../mundo/colisiones.js';
-export function tumbar(sesion, duracion = datos.CaidaNino, causante = null) {
-  if (
-    sesion.partida.heroe.reto ||
-    sesion.partida.heroe.d ||
-    sesion.partida.heroe.escudo ||
-    sesion.partida.modo !== 'juego'
-  ) {
+
+export function tumbarJugador(sesion, jugador, duracion = datos.CaidaNino, causante = null) {
+  if (!admiteTransicion(jugador, 'caido') || jugador.escudo || sesion.partida.modo !== 'juego') {
     return;
   }
-  sesion.riesgos.patin = null;
-  sesion.partida.heroe.d = sesion.partida.heroe.duracion = duracion;
+  jugador.patin = null;
+  if (jugador === sesion.partida.heroe) sesion.riesgos.patin = null;
+  jugador.d = jugador.duracion = duracion;
   sesion.eventos.emitir('pum');
   if (!sesion.partida.competitivo) {
     sesion.partida.caidas++;
   }
-  if (--sesion.partida.heroe.vidas > 0) {
+  if (--jugador.vidas > 0) {
     return;
   }
   if (!sesion.enlace.codigo) {
@@ -31,11 +29,12 @@ export function tumbar(sesion, duracion = datos.CaidaNino, causante = null) {
     iniciarCierre(sesion, 'derrota');
     return;
   }
-  sesion.partida.heroe.causante = causante;
-  esperarRescate(sesion, sesion.partida.heroe);
+  jugador.causante = causante;
+  esperarRescate(sesion, jugador);
 }
 
 function esperarRescate(sesion, p) {
+  if (!admiteTransicion(p, 'recuperando')) return;
   p.recuperando = true;
   p.d = p.duracion = datos.Recuperacion;
   p.patin = p.mov = p.aparicion = null;
@@ -94,10 +93,10 @@ export function lugarLejano(sesion, p) {
 
 export function reaparecer(sesion, jugador) {
   Object.assign(jugador, {
-    vidas: jugador.recuperando ? 3 : Math.max(1, jugador.vidas),
+    vidas: jugador.recuperando ? ajustes.participantes.vidasIniciales : Math.max(1, jugador.vidas),
     recuperando: false,
     causante: null,
-    escudo: 2,
+    escudo: ajustes.participantes.segundosEscudo,
     d: 0,
     mov: null,
   });
@@ -156,7 +155,7 @@ export function recogerYReanimar(sesion) {
       d: 0,
       recuperando: false,
       causante: null,
-      escudo: 2,
+      escudo: ajustes.participantes.segundosEscudo,
       mov: null,
       aparicion: {
         x: q.x,

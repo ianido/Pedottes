@@ -1,30 +1,4 @@
 {
-  "Paso": 245,
-  "Caida": 335,
-  "Recarga": 0.34,
-  "Duracion": 3,
-  "Premio": 10,
-  "Viento": 395,
-  "Metas": [
-    6,
-    8,
-    3,
-    4,
-    12,
-    14,
-    12,
-    13,
-    14,
-    15,
-    16
-  ],
-  "SegundosCompetitivo": 90,
-  "PuntosCorazon": 50,
-  "DuracionCorazon": 15,
-  "DuracionPoder": 10,
-  "Recuperacion": 15,
-  "Aviso": 1.4,
-  "CaidaNino": 1.5,
   "muebles": [
     [
       487,

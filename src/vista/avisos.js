@@ -1,5 +1,6 @@
 /** Bocadillos, áreas de peligro y señales de ataque. */
 
+import { hayPeligro } from '../motor/catalogo.ts';
 import { g } from '../base/pantalla.js';
 import { etiqueta, texto, circulo, barra, tinta } from './lienzo.js';
 import { sesion, terreno, partida, riesgos, interfazLocal, vecinos } from '../interfaz/sesion.js';
@@ -72,7 +73,7 @@ export function alertas() {
       bocadillo(p, p.y < 202 ? p.y + 60 : p.y - 84);
     }
     if (p.objetivo) {
-      if (partida.sala === 0) {
+      if (hayPeligro(sesion, 'guia')) {
         const n = {
           ...p.objetivo,
         };
@@ -91,7 +92,7 @@ export function alertas() {
       if (p.hasta > partida.tiempo) {
         bocadillo(p, p.y < 178 ? y + 34 : y - 34);
       }
-      if (partida.sala === 0) {
+      if (hayPeligro(sesion, 'guia')) {
         g.fillStyle = '#ff4174';
         g.fillRect(x - 57, y + 12, (114 * p.aviso) / datos.Aviso, 5);
       }

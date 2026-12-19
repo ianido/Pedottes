@@ -1,17 +1,20 @@
 /** Intermedios del modo Fiesta. Conservan el equipo de la sala anterior. */
 
+import { nivelActual } from '../motor/catalogo.ts';
 import { puedeAvanzar } from './resumen.js';
 import { iniciar } from './salas.js';
 import { equipo } from './equipo.js';
-import { distancia, mover } from '../mundo/colisiones.js';
+import { distancia } from '../mundo/colisiones.js';
 import { Paso } from '../base/parametros.js';
-import { moverInvitados } from './ordenes.js';
+import { moverLocal, moverInvitados } from './ordenes.js';
+
 // Intermedios de fiesta. Los jugadores conservan vidas, puntos y poderes de su sala.
 export function siguiente(sesion) {
   if (!puedeAvanzar(sesion)) {
     return;
   }
-  if (!sesion.partida.aventura.fiestero || sesion.partida.sala % 2 || sesion.partida.sala > 4) {
+  const { intermedio } = nivelActual(sesion);
+  if (!sesion.partida.aventura.fiestero || !intermedio) {
     return iniciar(sesion, sesion.partida.sala + 1);
   }
   sesion.partida.modo = 'mini';
@@ -21,7 +24,9 @@ export function siguiente(sesion) {
   sesion.terreno.muebles = [];
   sesion.terreno.ventiladores = [];
   const tipo =
-    sesion.partida.sala === 4 && equipo(sesion).length === 1 ? 0 : sesion.partida.sala / 2;
+    intermedio === 'patata' && equipo(sesion).length === 1
+      ? 0
+      : ['pollo', 'lava', 'patata'].indexOf(intermedio);
   sesion.partida.aventura.mini = {
     tipo,
     fin: sesion.partida.tiempo + 20,
@@ -207,15 +212,7 @@ export function pasoMini(sesion, dt) {
       }
     }
   }
-  const paso = Math.min(sesion.entrada.orientar(), Paso * dt);
-  if (paso) {
-    mover(
-      sesion,
-      sesion.partida.heroe,
-      sesion.controlesLocales.direccionX * paso,
-      sesion.controlesLocales.direccionY * paso,
-    );
-  }
+  moverLocal(sesion, Paso * dt);
   moverInvitados(sesion, dt);
   if (m.tipo === 0) {
     correrPollo(sesion, m, dt);

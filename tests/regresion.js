@@ -47,7 +47,7 @@ import {
   actualizarSirena,
   vigilarAudio,
 } from '../src/audio/efectos.js';
-import { jefes, equipo, conJugador, crearVecinos } from '../src/juego/equipo.js';
+import { jefes, equipo, crearVecinos } from '../src/juego/equipo.js';
 import { libre, distancia, separacion, transitable } from '../src/mundo/colisiones.js';
 import { inicio, Viento, datos, Paso } from '../src/base/recursos.js';
 import { visitar, apuntar } from '../src/juego/vecinos.js';
@@ -65,7 +65,7 @@ import { foto, paquete, reconstruir } from '../src/red/mensajes.js';
 import { controles, reconciliar, recibir } from '../src/red/invitado.js';
 import {
   sumar,
-  tumbar,
+  tumbarJugador,
   puedeDonar,
   crearCorazon,
   recogerYReanimar,
@@ -1525,14 +1525,19 @@ orden(sesion, azul, {
 });
 paso(25);
 assert(partida.heroe.d && azul.tantos === 40 && partida.impactos === 2 && !partida.caidas);
-paso(8792);
+paso(Math.round(partida.restante * 100) - 1);
 assert.equal(partida.modo, 'juego');
 paso(1);
 assert.equal(partida.modo, 'puerta');
 for (let i = 0; i < 10; i++) {
   assert.equal(partida.sala, i);
   if (i) {
-    assert.equal(tiempo(sesion), '1:30');
+    assert.equal(
+      tiempo(sesion),
+      Math.floor(datos.SegundosCompetitivo / 60) +
+        ':' +
+        String(datos.SegundosCompetitivo % 60).padStart(2, '0'),
+    );
     partida.restante = 0.01;
     paso(1);
   }
@@ -1558,7 +1563,7 @@ iniciar(sesion, 0);
 assert.equal(azul.tantos, 0);
 extras.pop();
 paso(20);
-assert.equal(partida.restante, 90);
+assert.equal(partida.restante, datos.SegundosCompetitivo);
 extras.push(azul);
 const bytes = (x) => Buffer.byteLength(JSON.stringify(x));
 let bruto = 0;
@@ -1663,7 +1668,7 @@ Object.assign(azul, {
   y: 499,
   vidas: 3,
 });
-tumbar(sesion);
+tumbarJugador(sesion, partida.heroe);
 assert.equal(partida.heroe.d, 15);
 assert(partida.heroe.recuperando);
 paso(1);
@@ -1674,7 +1679,7 @@ Object.assign(azul, {
   vidas: 1,
   escudo: 0,
 });
-conJugador(sesion, azul, () => tumbar(sesion));
+tumbarJugador(sesion, azul);
 paso(1499);
 assert(azul.recuperando && partida.heroe.vidas === 1 && azul.d > 0);
 paso(1);
@@ -1691,7 +1696,7 @@ Object.assign(azul, {
   vidas: 1,
   escudo: 0,
 });
-conJugador(sesion, azul, () => tumbar(sesion));
+tumbarJugador(sesion, azul);
 paso(10);
 assert(!azul.recuperando && partida.heroe.vidas === 2 && azul.vidas === 1);
 const remoto = {
@@ -1840,10 +1845,10 @@ for (const duelo of [true, false]) {
   iniciar(sesion, 0);
   azul.escudo = 0;
   azul.vidas = partida.heroe.vidas = 1;
-  tumbar(sesion);
+  tumbarJugador(sesion, partida.heroe);
   assert.equal(partida.heroe.d, 15);
   assert.equal(partida.modo, 'juego');
-  conJugador(sesion, azul, () => tumbar(sesion));
+  tumbarJugador(sesion, azul);
   assert.equal(partida.modo, 'derrota');
   paso(1600);
   assert(partida.heroe.vidas === 0 && azul.vidas === 0 && partida.modo === 'derrota');
@@ -2017,7 +2022,7 @@ for (const duelo of [true, false]) {
     partida.heroe.vidas = 1;
     const donante = donaHost ? partida.heroe : azul;
     const receptor = donaHost ? azul : partida.heroe;
-    conJugador(sesion, receptor, () => tumbar(sesion));
+    tumbarJugador(sesion, receptor);
     paso(1);
     assert(receptor.recuperando);
     if (donaHost) {
@@ -2083,7 +2088,7 @@ for (const disparaHost of [true, false]) {
   extras.pop();
   assert(!victima.recuperando && victima.vidas === 1 && tercero.vidas === 1 && !victima.causante);
   victima.escudo = 0;
-  conJugador(sesion, victima, () => tumbar(sesion));
+  tumbarJugador(sesion, victima);
   paso(1);
   assert(!victima.recuperando && autor.vidas === 2);
 }

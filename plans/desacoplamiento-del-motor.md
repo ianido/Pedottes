@@ -17,10 +17,10 @@ flowchart TD
     D --> G["7 · Transporte sustituible"]
     G --> H["8 · Evaluar servidor"]
     classDef listo fill:#c5f3da,color:#16392b,stroke:#238557
-    class A,B,C listo
+    class A,B,C,D,E,F listo
 ```
 
-En verde aparecen las fases entregadas en 2.5.0. El resto se evalúa en cambios posteriores.
+En verde aparecen las fases 1 a 3 de la versión 2.5.0 y las fases 4 a 6 de la versión 2.6.0. El transporte y la decisión de infraestructura quedan para las fases 7 y 8.
 
 ## Fases realizadas
 
@@ -30,9 +30,17 @@ En verde aparecen las fases entregadas en 2.5.0. El resto se evalúa en cambios 
 | 2 · Eventos y presentación | Extraer vistas, animaciones y efectos. Entregar las notificaciones por sesión con suscripción cancelable. Conservar el orden explícito de puntos, daño y botín | El motor se compila sin imágenes ni audio y no importa entrada, interfaz, red o vista. La presentación sigue recibiendo las señales |
 | 3 · Estado por partida | Crear `SesionJuego`, pasarla explícitamente a cada regla y separar azar, reloj, historial, rutas y jugadores | Dos mundos intercalados mantienen estado propio. Cuatro participantes completan las once salas sin navegador ni saltos de fase artificiales |
 
+### Entrega 2.6.0
+
+| Fase | Implementación | Prueba de aceptación |
+|---|---|---|
+| 4 · Comandos y estados | [Cinco intenciones y seis estados](../doc/12-extensiones.md). Ataques, retos y caídas reciben al jugador directamente. Se retiró `conJugador`. | [Repetición directa y mediante mensajes](../tests/extensiones.js), bloqueo durante reto y recuperación |
+| 5 · Configuración | [Seis grupos de parámetros](../doc/04-parametros.md), validación antes de compilar y planos exportados por C# | [Prueba con 73 segundos](../tests/configuracion.mjs) para ayuda y reloj, más casos inválidos |
+| 6 · Extensiones | [Catálogo por sesión](../src/motor/catalogo.ts), niveles definidos en JSON y [comportamientos de enemigos](../src/juego/comportamientos.js) | [Biblioteca y Limón](../tests/extensiones.js) se añaden en una sesión sin modificar el bucle ni la campaña pública |
+
 ### Medición
 
-| Indicador | Base 2.4.0 | Entrega 2.5.0 | Destino de largo plazo |
+| Indicador | Base 2.4.0 | Entrega 2.6.0 | Destino de largo plazo |
 |---|---:|---:|---:|
 | Parejas con importación recíproca en toda la app | 22 | 0 | 0 |
 | Tamaño del mayor grupo conectado circularmente | 37 | Sin grupos circulares | Sin grupos circulares |
@@ -40,15 +48,12 @@ En verde aparecen las fases entregadas en 2.5.0. El resto se evalúa en cambios 
 | Campaña de cuatro participantes en Node | No | Sí | Añadir semillas y modalidades |
 | Sesiones simultáneas en memoria | No | Sí | Conservar aislamiento |
 
-El análisis anterior cubría 48 módulos JS. El actual incluye 78 módulos JS y TS, con las reexportaciones ejecutables. Las cifras sirven para orientar la revisión. La comprobación rechaza ciclos en toda la aplicación. Los 34 módulos del motor solo pueden acceder al propio motor y al JSON de parámetros. La interfaz monta una sesión por pestaña. Queda código JavaScript pendiente de tipado y hay adaptadores de navegador que comparten referencias a la sesión local.
+El análisis anterior cubría 48 módulos JS. El actual incluye 83 módulos JS y TS, con las reexportaciones ejecutables. Las cifras sirven para orientar la revisión. La comprobación rechaza ciclos en toda la aplicación. Los 38 módulos del motor solo pueden acceder al propio motor y a los JSON de configuración y planos. La interfaz monta una sesión por pestaña. Queda código JavaScript pendiente de tipado y hay adaptadores de navegador que comparten referencias a la sesión local.
 
 ## Próximas entregas
 
 | Fase | Decisión de diseño | Prueba de aceptación |
 |---|---|---|
-| 4 · Comandos y estados | Compartir mover, disparar, interactuar, usar especial y responder entre mandos, bots y red. Explicitar estados principales del jugador y mantener escudo, clima y poder como efectos independientes. Retirar progresivamente `conJugador` | Reproducir la misma serie de comandos por dos entradas y comparar el resultado. Rechazar transiciones incompatibles |
-| 5 · Configuración | Clasificar balance, participantes, combate, clima, puntuación y red. Validar unidades y rangos antes de compilar. Mantener una fuente por parámetro y el generador gráfico C# | Un cambio de duración se refleja en reloj, ayuda y prueba sin retocar la simulación |
-| 6 · Extensiones | Definir un catálogo de habilidades, componentes reutilizables para enemigos y niveles que combinen objetivos, generador y peligros | Añadir un poder y un escenario de prueba sin introducir casos por número de sala en el bucle central |
 | 7 · Transporte | Definir el contrato de envío, recepción y cierre. Conservar WebRTC y crear un transporte en memoria para retrasos, desconexión y reanudación | Simular tres invitados con RTT variable y verificar la convergencia con el anfitrión. Revisar compatibilidad de mensajes |
 | 8 · Decisión de infraestructura | Medir si se necesita continuidad, autoridad externa o más jugadores y comparar costes de procesos persistentes frente al anfitrión local | Aprobar la migración solo con una necesidad medida, resultados reproducibles y plan de recuperación |
 

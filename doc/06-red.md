@@ -38,7 +38,7 @@ sequenceDiagram
 
 [`conectar`](../src/red/conexion.js) usa PeerJS 1.5.5. El primer intento de registro puede tener hasta cuatro reintentos si el identificador ya está ocupado. El límite de conexión es 18 s. Se aceptan altas en `juego` y `puerta`. Una vez recibida la primera foto, pasar más de 30 s sin estado provoca la salida del invitado. El anfitrión elimina al desconectado y sus nubes. No hay migración del anfitrión ni recuperación persistente de una sala.
 
-[Conexión](../src/red/conexion.js) valida el mensaje de alta y [participantes](../src/juego/participantes.js) asigna el cupo y la posición. [Canal](../src/red/canal.js) centraliza envío y cierre. El motor valida las órdenes en [ordenes.js](../src/juego/ordenes.js). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
+[Conexión](../src/red/conexion.js) valida el mensaje de alta y [participantes](../src/juego/participantes.js) asigna el cupo y la posición. [Canal](../src/red/canal.js) centraliza envío y cierre. [El códec](../src/motor/comandos.ts) convierte cada mensaje en una intención y rechaza acciones ambiguas. [El ejecutor](../src/juego/ordenes.js) aplica las mismas reglas que para los bots y el anfitrión. Consulta [los cinco comandos](12-extensiones.md) y [los intervalos de red](04-parametros.md). La foto recibe la sesión explícita y el historial pertenece al mismo mundo.
 
 ## Qué viaja realmente
 

@@ -1,3 +1,4 @@
+import { ajustes } from '../base/parametros.js';
 import { equipo, policia, posicion } from './equipo.js';
 import { nuevaFicha } from './resumen.js';
 import { prepararMision } from './eventos.js';
@@ -7,14 +8,14 @@ import { reaparecer } from './vidas.js';
 export function admitir(sesion, o) {
   if (
     !['juego', 'puerta'].includes(sesion.partida.modo) ||
-    sesion.extras.length >= 3 ||
+    equipo(sesion).length >= ajustes.participantes.maximo ||
     equipo(sesion).some((q) => policia(q) && o.perfil === 4)
   ) {
     return null;
   }
   const p = {
     ficha: nuevaFicha(),
-    vidas: 3,
+    vidas: ajustes.participantes.vidasIniciales,
     recuperando: false,
     nombre: o.nombre,
     tantos: 0,
@@ -22,7 +23,7 @@ export function admitir(sesion, o) {
     perfil: o.perfil,
     numero: [2, 3, 4].find((i) => !sesion.extras.some((q) => q.numero === i)),
     d: 0,
-    escudo: 2,
+    escudo: ajustes.participantes.segundosEscudo,
     dir: 1,
     espera: 0,
   };

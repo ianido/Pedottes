@@ -8,7 +8,7 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.5.0
+## Versión 2.6.0
 
 [Plan de desacoplamiento](plans/desacoplamiento-del-motor.md) · [Motor sin pantalla](doc/11-motor.md)
 
@@ -84,7 +84,7 @@ Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos
 
 Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Cada corazón dura 15 segundos de juego. Avisa durante los últimos tres y después explota sin causar daño. Al pasar de sala cambia de sitio y conserva el tiempo restante. La espera del resumen no cuenta.
 
-En multijugador, a cero vidas esperas 15 segundos y reapareces lejos del grupo con tres vidas y dos segundos de escudo. Si todos se quedan sin vidas a la vez, la partida termina de inmediato. En ambos modos multijugador basta con tocar al jugador sin vidas para darle una y levantarlo. Necesitas al menos dos vidas para donar. Si tu disparo dejó a alguien sin vidas, no puedes rescatarlo durante esa caída. Al revivir se borra la restricción. En individual se reintenta la sala. Los parámetros son `PuntosCorazon` y `Recuperacion` en Juego.cs.
+En multijugador, a cero vidas esperas 15 segundos y reapareces lejos del grupo con tres vidas y dos segundos de escudo. Si todos se quedan sin vidas a la vez, la partida termina de inmediato. En ambos modos multijugador basta con tocar al jugador sin vidas para darle una y levantarlo. Necesitas al menos dos vidas para donar. Si tu disparo dejó a alguien sin vidas, no puedes rescatarlo durante esa caída. Al revivir se borra la restricción. En individual se reintenta la sala. Los parámetros son `puntuacion.puntosCorazon` y `participantes.segundosRecuperacion` en [config/juego.json](config/juego.json).
 
 Tras una caída, el jugador reaparece lejos del grupo con dos segundos de protección. Cuatro luces marcan la posición, o un círculo si está activada la reducción de movimiento.
 
@@ -142,9 +142,13 @@ Abre la carpeta del repositorio en tu editor. **index.html es un resultado gener
 4. `src/red/` gestiona conexión, mensajes, latencia y diagnóstico. Si agregas un dato que debe ver el invitado, revisa tanto el envío como la restauración del estado y añade un caso en `tests/regresion.js`.
 5. `src/vista/` dibuja el tablero. `src/interfaz/` organiza la portada y el marcador móvil. Para ajustar el teléfono empieza por `marcador-movil.js`, `resolucion.js` y `src/estilos/movil.css`. La música y los efectos están en `src/audio/`, las grabaciones en `audio/`.
 
-### Modificar gráficos y parámetros en C#
+### Configurar el juego
 
-Abre `Pedottes.csproj` en Visual Studio para Windows con el SDK de .NET 10. Edita `Juego.cs` para los parámetros, `Planos.cs` para la distribución y `Arte/` para personajes, fondos y primitivas de dibujo. `GeneradorRecursos.cs` convierte estos datos en PNG y JSON portátiles.
+Para cambiar la duración del duelo, edita `balance.segundosCompetitivo` en [config/juego.json](config/juego.json). Con `npm run build` se actualizan reloj, menú y ayuda. El [mapa de configuración](doc/04-parametros.md) explica las unidades y las validaciones. El capítulo de [comandos, estados y extensiones](doc/12-extensiones.md) muestra cómo ampliar una sesión de prueba sin modificar la campaña.
+
+### Modificar gráficos y planos en C#
+
+Abre `Pedottes.csproj` en Visual Studio para Windows con el SDK de .NET 10. Edita `Planos.cs` para la distribución y `Arte/` para personajes, fondos y primitivas de dibujo. `GeneradorRecursos.cs` convierte estos datos en PNG y JSON portátiles.
 
 Ejecuta `dotnet run --project Pedottes.csproj` después de `npm ci` para regenerar los recursos y el juego local. Para generar únicamente los recursos usa `dotnet run --project Pedottes.csproj -- --solo-recursos`. Incluye en Git los cambios de `recursos/`, el icono si cambió y el `index.html` actualizado.
 

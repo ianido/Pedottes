@@ -1,6 +1,8 @@
 /** Posiciones elegibles para compensar disparos remotos. */
 
+import { ajustes } from '../base/parametros.js';
 import { equipo } from '../juego/equipo.js';
+
 export function registrarPosiciones(sesion) {
   const cuerpos = new Map();
   for (const q of [...equipo(sesion), ...sesion.vecinos]) {
@@ -15,7 +17,10 @@ export function registrarPosiciones(sesion) {
     t: sesion.partida.tiempo,
     cuerpos,
   });
-  while (sesion.historial.length && sesion.historial[0].t < sesion.partida.tiempo - 0.22) {
+  while (
+    sesion.historial.length &&
+    sesion.historial[0].t < sesion.partida.tiempo - (ajustes.red.compensacionMaximaMs + 70) / 1000
+  ) {
     sesion.historial.shift();
   }
 }

@@ -110,27 +110,27 @@
       baje su escudo. Cruza la puerta para continuar.
     </p>
     <p>
-      <b>Salas 7 a 11</b> · Escuela, teatro, bosque, zoo y plaza cambian de orden y de plano en cada
-      partida. Consigue entre 12 y 16 impactos según la sala.
+      <b>Salas 7 a {{salas}}</b> · Escuela, teatro, bosque, zoo y plaza cambian de orden y de plano
+      en cada partida. Consigue entre 12 y 16 impactos según la sala.
     </p>
     <h3>Viento y peligros</h3>
     <p>
       En exteriores, mira el molinillo de abajo. Su flecha muestra hacia dónde girarán las nubes y
-      las barras indican la fuerza. Cambia cada 10 s. Bajo la lluvia te mueves un 30 % más despacio.
-      Si hay lago, crece y luego vuelve a su tamaño.
+      las barras indican la fuerza. Cambia cada {{segundosGiro}} s. Bajo la lluvia te mueves un 30 %
+      más despacio. Si hay lago, crece y luego vuelve a su tamaño.
     </p>
     <p>
       <b>Terremoto</b> · Apártate de las zonas rojas alrededor de los objetos.<br /><b>Ciclón</b> ·
       Esquiva lo que arrastra el viento y sal del círculo del rayo.<br /><b>OVNI</b> · Aléjate del
       haz violeta o aparecerás en otra parte sin perder vida.
     </p>
-    <h3>30 segundos para responder</h3>
+    <h3>{{segundosReto}} segundos para responder</h3>
     <p>
       Puedes volver a intentarlo sin reiniciar el reloj. Al llegar a cero, sales de la cárcel sin
       perder vidas o se cierra el cofre sin darte comida. Si el equipo completa la meta o termina el
       tiempo de la sala, se cierran todas las preguntas para que puedan ir a la puerta.
     </p>
-    <h3>Superpoderes de 10 segundos</h3>
+    <h3>Superpoderes de {{segundosPoder}} segundos</h3>
     <p>
       Cada jefe derrotado deja una comida para quien llegue primero. También puedes abrir un cofre
       con <kbd>E</kbd> una vez por sala y acertar la pregunta. La comida nueva sustituye a la
@@ -163,24 +163,28 @@
     </p>
     <h3>Jugar con amigos</h3>
     <p>
-      Crea una partida y comparte las cinco cifras con hasta tres amigos. Ellos eligen «Unirse» y
-      escriben el código. El anfitrión debe mantener abierta la pestaña.
+      Crea una partida y comparte las cinco cifras con hasta {{amigos}} amigos. Ellos eligen
+      «Unirse» y escriben el código. El anfitrión debe mantener abierta la pestaña.
     </p>
     <p>
-      <b>Colaborativo</b> · Sumen impactos para llegar al triple de la meta individual. Al abrirse
-      la puerta verde basta con que cruce uno cuando nadie esté recuperándose.<br />
-      <b>Competitivo</b> · Tienes 90 s por sala. Cada rival vale 30 puntos y cada vecino 10. Solo
-      los rivales dan estrellas. Reúnanse en la puerta verde al terminar el tiempo. El reloj de la
-      sala 11 marca el final. Gana quien sume más puntos.<br />
+      <b>Colaborativo</b> · Sumen impactos para llegar a {{factorCooperativo}} veces la meta
+      individual. Al abrirse la puerta verde basta con que cruce uno cuando nadie esté
+      recuperándose.<br />
+      <b>Competitivo</b> · Tienes {{segundosCompetitivo}} s por sala. Cada rival vale
+      {{puntosDuelo}} puntos y cada vecino {{puntosImpacto}}. Solo los rivales dan estrellas.
+      Reúnanse en la puerta verde al terminar el tiempo. El reloj de la sala {{salas}} marca el
+      final. Gana quien sume más puntos.<br />
       <b>Policía</b> · Toca vecinos y jefes en equipo o en solitario. En competitivo encierra
       rivales al tocarlos. Solo dispara estrellas cuando tiene una comida.
     </p>
     <h3>Vidas, premios y modo fiesta</h3>
     <p>
-      Empiezas con 3 vidas. Cada 50 puntos aparece un corazón durante 15 s. Tócalo para sumar una
-      vida, incluso si ya tienes tres. En solitario puedes reintentar la sala. En grupo vuelves tras
-      15 s con 3 vidas y 2 s de protección. Para rescatar a alguien, tócalo con al menos 2 vidas.
-      Quien causó la caída no puede donar. Si todos se quedan sin vidas, termina la partida.
+      Empiezas con {{vidasIniciales}} vidas. Cada {{puntosCorazon}} puntos aparece un corazón
+      durante {{segundosCorazon}} s. Tócalo para sumar una vida, incluso si conservas todas las
+      iniciales. En solitario puedes reintentar la sala. En grupo vuelves tras
+      {{segundosRecuperacion}} s con {{vidasIniciales}} vidas y {{segundosEscudo}} s de protección.
+      Para rescatar a alguien, tócalo con al menos 2 vidas. Quien causó la caída no puede donar. Si
+      todos se quedan sin vidas, termina la partida.
     </p>
     <p>
       Tu misión vale 30 puntos. La precisión da 10 puntos por superar el 50 %, 20 al llegar al 70 %,

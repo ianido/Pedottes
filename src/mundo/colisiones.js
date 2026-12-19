@@ -1,5 +1,6 @@
 /** Límites, obstáculos, cuerpos y línea de visión. */
 import { dentroAgua } from './agua.js';
+
 const rumbos = [
   [1, 0],
   [0, 1],
@@ -28,7 +29,7 @@ function invade(q, p, x, y, objetivo) {
 }
 
 export function bloqueador(sesion, p, x, y, objetivo) {
-  const primero = sesion.partida.jugadorOriginal || sesion.partida.heroe;
+  const primero = sesion.partida.heroe;
   if (invade(primero, p, x, y, objetivo)) {
     return primero;
   }

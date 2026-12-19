@@ -95,6 +95,6 @@ sequenceDiagram
 
 ## Qué queda por separar
 
-El anfitrión real y los bots usan el mismo motor. La partida visual sigue montando una sesión por pestaña y conserva adaptadores específicos para teclado, móvil y PeerJS. El contexto temporal de [conJugador](../src/juego/equipo.js) opera dentro de una sesión y aún requiere una acción síncrona. La migración a TypeScript es progresiva. Los contratos nuevos tienen comprobación estricta y las reglas que siguen en JS se cubren mediante pruebas de comportamiento.
+El anfitrión real y los bots usan el mismo motor. La partida visual sigue montando una sesión por pestaña y conserva adaptadores específicos para teclado, móvil y PeerJS. El motor recibe directamente al jugador de cada acción. La [prueba de extensiones](../tests/extensiones.js) verifica las mismas cinco órdenes por dos rutas y añade una sala y una habilidad de prueba. La migración a TypeScript es progresiva. Los contratos nuevos tienen comprobación estricta y las reglas que siguen en JS se cubren mediante pruebas de comportamiento.
 
-[Volver al índice](README.md)
+[Volver al índice](README.md) · [Comandos, estados y extensiones →](12-extensiones.md)
