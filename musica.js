@@ -33,17 +33,17 @@ const arreglo=[
  [0,'01234567'],[1,'89abcdef'],[2,'4589cd23'],[0,'ab67ef01'],
  [1,'cdef2389'],[3,'054ba967'],[2,'89cd45ab'],[3,'0123edef']
 ];
-let pista=null,nota=0,proxima=0;
+let pista=null,nota=0,proxima=0,pasoJefe=0;
 function pararMusica(){
  pista?.disconnect();pista=null;proxima=0;
 }
 function reiniciarMusica(){pararMusica();nota=0}
-function compasMusical(c,paso,peligro,demora){
+function compasMusical(c,paso,demora){
  const i=paso%8,barra=Math.floor(paso/8),parte=Math.floor(barra/8),j=barra%8;
  const [armonia,orden]=arreglo[parte];
  const acorde=Number(c.acordes[armonia][j]);
  const frase=c.frases[parseInt(orden[j],16)];
- const escala=peligro?menor:c.escala;
+ const escala=c.escala;
  const hz=grado=>{
   const n=c.raiz+12*Math.floor(grado/7)+escala[(grado+70)%7];
   return 440*2**((n-69)/12);
@@ -58,9 +58,9 @@ function compasMusical(c,paso,peligro,demora){
   let largo=1;
   while(frase[i+largo]==='-')largo++;
   const grado=base+Number(frase[i]);
-  const f=hz(grado)*(peligro?.5:1),duracion=pulso*(largo-(suave?.05:.16));
+  const f=hz(grado),duracion=pulso*(largo-(suave?.05:.16));
   const flauta=suave||parte===2||parte===5;
-  tocar(f,flauta?'sine':'triangle',peligro?.085:.069,duracion,i===0?.99:1);
+  tocar(f,flauta?'sine':'triangle',.069,duracion,i===0?.99:1);
   if(!suave) tocar(f*(sala===0?3:2),'sine',.019,Math.min(.18,duracion));
   if((parte===3||parte===6)&&i%4===0)tocar(hz(grado-2),'triangle',.029,duracion);
   if(parte===7&&i===0&&j%2)tocar(f*2,'sine',.021,.12,1.03,pulso*.52);
@@ -69,7 +69,7 @@ function compasMusical(c,paso,peligro,demora){
  const ritmo=['04','036','025','046','0','035','0246','0346'][parte];
  if(ritmo.includes(i)){
   const b=hz(acorde-14+(i===4||i===5?4:0));
-  tocar(b,peligro?'triangle':'sine',.105,pulso*(suave?4:2.1),1.05);
+  tocar(b,'sine',.105,pulso*(suave?4:2.1),1.05);
  }
  if(!suave&&(i===1||i===5||parte===6&&i===7)){
   for(const grado of [2,4])tocar(hz(base+grado-7),'triangle',.027,pulso*1.3);
@@ -78,19 +78,48 @@ function compasMusical(c,paso,peligro,demora){
   tocar(hz(base+[0,2,4,2][i%4]),'sine',.034,pulso*1.6);
  }
  if(!suave){
-  if(i===0||i===4||peligro&&i===3)tono([145,68,46],'sine',.084,.116,demora,pista);
+  if(i===0||i===4)tono([145,68,46],'sine',.084,.116,demora,pista);
   if(i===2||i===6)tono([340,172,102],'triangle',.032,.085,demora,pista);
   if(i%2&&parte!==0)tono([3350,2010,1650],'sine',.011,.045,demora,pista);
   if(remate&&i>=5)tono([300,253,211,159].map(v=>v*(1-(i-5)*.17)),'triangle',.052,.106,demora,pista);
  }
  return pulso*(i%2?1-c.swing:1+c.swing);
 }
+// Persecución: ostinato de semicorcheas, golpes dobles y llamadas de metales.
+// El tema de la sala conserva su posición mientras suena esta pista.
+const bajosJefe=[0,0,1,0,5,3,1,-1,0,3,5,7,8,5,1,-1];
+const llamadaJefe=[[12,15,19,18],[19,18,15,13],[12,19,24,22],[20,19,15,11]];
+function persecucion(paso,demora){
+ const i=paso%16,compas=Math.floor(paso/16),parte=Math.floor(compas/4);
+ const raiz=73.416*2**(bajosJefe[compas]/12);
+ const pulso=15/(168+parte*4);
+ const golpe=(f,v,l,tipo='triangle')=>tono([f*1.035,f,f*.99],tipo,v,l,demora,pista);
+ if(i%2===0||parte===3){
+  const grados=[0,7,12,7,0,7,13,12];
+  const f=raiz*2**(grados[Math.floor(i/2)]/12);
+  golpe(f,.142,.16);golpe(f*2,.043,.105,'sine');
+ }
+ if(i===0||i===3||i===8||i===11)tono([172,82,51],'sine',.16,.15,demora,pista);
+ if(i===4||i===12||compas%4===3&&i>=13)tono([440,184,112],'triangle',.078,.105,demora,pista);
+ if(i%2)tono([3200,1800,1200],'sine',.017,.048,demora,pista);
+ if([0,6,10,14].includes(i)&&(compas%2||i<10)){
+  const grado=llamadaJefe[parte][[0,6,10,14].indexOf(i)];
+  const f=raiz*2**(grado/12);
+  golpe(f,.093,.33);golpe(f*1.5,.028,.24,'sawtooth');
+ }
+ return pulso;
+}
 function musica(){
  if(mudo||!conMusica||!bus||modo!=='juego'){
   if(pista)pararMusica();
   return;
  }
- if(!pista){pista=audio.createGain();pista.connect(bus)}
+ const peligro=!!(anuncio||jefe);
+ if(pista&&pista.peligro!==peligro)pararMusica();
+ if(!pista){
+  pista=audio.createGain();pista.connect(bus);pista.peligro=peligro;
+  if(peligro)pasoJefe=0;
+ }
  const volumen=canalSirena ? .35 : 1;
  if(pista.volumen!==volumen){
   pista.gain.setTargetAtTime?.(volumen,audio.currentTime,.04);
@@ -100,7 +129,12 @@ function musica(){
  const ahora=audio.currentTime;
  if(proxima<ahora)proxima=ahora;
  while(proxima<ahora+.1){
-  proxima+=compasMusical(canciones[sala],nota,!!(anuncio||jefe),proxima-ahora);
-  nota=(nota+1)%512;
+  if(peligro){
+   proxima+=persecucion(pasoJefe,proxima-ahora);
+   pasoJefe=(pasoJefe+1)%256;
+  }else{
+   proxima+=compasMusical(canciones[sala],nota,proxima-ahora);
+   nota=(nota+1)%512;
+  }
  }
 }

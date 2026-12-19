@@ -194,8 +194,12 @@ function tumbar(duracion=datos.CaidaNino){
  if(--heroe.vidas>0)return;
  if(!codigo){modo='reintento';return}
  if(equipo().length>1&&equipo().every(p=>p.vidas<=0)){cerrarSala('derrota');return}
- heroe.recuperando=true;
- heroe.d=heroe.duracion=datos.Recuperacion;
+ esperarRescate(heroe);
+}
+function esperarRescate(p){
+ p.recuperando=true;p.d=p.duracion=datos.Recuperacion;
+ p.patin=p.mov=p.aparicion=null;p.escudo=0;
+ if(p===heroe)patin=null;
 }
 let jefe=null,personas=0,pendientes=0,anuncio=0;
 function reiniciarJefe(){
@@ -346,19 +350,33 @@ function reaparecer(p){
  const sitio=lugarLejano(p);
  if(sitio)Object.assign(p,sitio,{aparicion:{...sitio,inicio:t}});
 }
+// Una sola transferencia por contacto. Incluso si se intercambian los roles,
+// los dos deben separarse antes de poder volver a donarse una vida.
+const contactos=new Set();
+const pareja=(p,q)=>Math.min(p.numero,q.numero)*10+Math.max(p.numero,q.numero);
+const radioRescate=separacion+10;
+function avisoRescate(){tono([440,660,990],'triangle',.2,.4)}
 function recogerYReanimar(){
+ const grupo=equipo();
+ for(const p of grupo)for(const q of grupo){
+  if(p.numero<q.numero&&distancia(p,q)>radioRescate+12)contactos.delete(pareja(p,q));
+ }
+ const participaron=new Set();
  for(const p of equipo()){
   if(p.d||p.reto)continue;
   for(let i=corazones.length-1;i>=0;i--){
    if(distancia(p,corazones[i])>36)continue;
    corazones.splice(i,1);p.vidas++;tono([520,660,880],'sine',.22,.35);
   }
-  if(!codigo||competitivo||p.vidas<2)continue;
-  const q=equipo().find(q=>q.recuperando&&distancia(p,q)<=separacion+4);
-  if(q){
-   p.vidas--;Object.assign(q,{vidas:1,d:0,recuperando:false,escudo:2,mov:null,aparicion:{x:q.x,y:q.y,inicio:t}});
-   tono([440,660,990],'triangle',.2,.4);
-  }
+  if(!codigo||p.vidas<1||participaron.has(p))continue;
+  const q=grupo.find(q=>q.recuperando&&!participaron.has(q)&&!contactos.has(pareja(p,q))&&
+   distancia(p,q)<=radioRescate&&visible(p,q));
+  if(!q)continue;
+  contactos.add(pareja(p,q));participaron.add(p);participaron.add(q);
+  Object.assign(q,{vidas:1,d:0,recuperando:false,escudo:2,mov:null,aparicion:{x:q.x,y:q.y,inicio:t}});
+  if(--p.vidas===0)esperarRescate(p);
+  p.donacion={inicio:t,deltaVida:-1};q.donacion={inicio:t,deltaVida:1};
+  avisoRescate();
  }
 }
 function avanzar(dt){

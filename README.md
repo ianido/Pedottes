@@ -15,7 +15,7 @@ Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos
 
 Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Los corazones pendientes cambian de sitio al pasar de sala.
 
-En multijugador, a cero vidas esperas 15 segundos y reapareces lejos del grupo con tres vidas y dos segundos de escudo. Si todos se quedan sin vidas a la vez, la partida termina de inmediato. En colaborativo, un compañero con dos o más vidas puede tocarte para donar una y levantarte de inmediato. En individual se reintenta la sala. Los parámetros son `PuntosCorazon` y `Recuperacion` en Juego.cs.
+En multijugador, a cero vidas esperas 15 segundos y reapareces lejos del grupo con tres vidas y dos segundos de escudo. Si todos se quedan sin vidas a la vez, la partida termina de inmediato. En ambos modos multijugador basta con tocar al jugador sin vidas para darle una y levantarlo. Si cedes tu última vida pasarás a esperar 15 segundos. Hay que separarse para repetir la donación. En individual se reintenta la sala. Los parámetros son `PuntosCorazon` y `Recuperacion` en Juego.cs.
 
 Tras una caída, el jugador reaparece lejos del grupo con dos segundos de protección. Cuatro luces marcan la posición, o un círculo si está activada la reducción de movimiento.
 
@@ -30,7 +30,7 @@ Al cruzar la puerta, el resumen destaca la puntuación más alta de la sala, inc
 | Desde 90 % | 40 |
 | 100 % | 80 |
 
-Cuando llega alguien, los participantes ven su personaje y el nombre elegido. La policía de la computadora elige al azar a quién seguir y avisa con sirena y luces. Solo el jugador encerrado ve el acertijo.
+Cuando llega alguien, los participantes ven su personaje y el nombre elegido. Al anunciarse un jefe suena una pista de persecución. Al aparecer, un destello rojo y un borde pulsante avisan del peligro, salvo con movimiento reducido. La policía de la computadora elige al azar a quién seguir y avisa con sirena y luces. Solo el jugador encerrado ve el acertijo.
 
 El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. No hay almacenamiento permanente ni migración de anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
 

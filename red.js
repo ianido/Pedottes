@@ -72,6 +72,7 @@ function aceptar(c){
   for(const otro of enlaces.keys())if(otro.open)transmitir(otro,{entrada:{nombre:p.nombre,perfil:p.perfil}});
  });
  function quitar(){if(enlaces.delete(c)){
+  for(const q of equipo())contactos.delete(pareja(p,q));
   extras.splice(extras.indexOf(p),1);
   for(let i=nubes.length-1;i>=0;i--)if(nubes[i].autor===p.numero)nubes.splice(i,1);
  }}
@@ -171,6 +172,8 @@ function recibir(o){
  if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
  if(ultimoEstado&&s.puntos>puntos)sonido(true);
+ if(s.jugadores.some(p=>p.donacion?.deltaVida===1&&s.t-p.donacion.inicio<.4&&
+  equipo().find(q=>q.numero===p.numero)?.donacion?.inicio!==p.donacion.inicio))avisoRescate();
  ({inicioResumen,corazones,competitivo,restante,sala,t,caidas,impactos,puntos,modo,fiesta,personas,pendientes,anuncio,ola,ventiladores,charco,hipo,rastro}=s);
  Object.assign(heroe,{aparicion:null},yo,{reto:yo.reto||null});
  extras.splice(0,extras.length,...s.jugadores.filter(p=>p!==yo));

@@ -119,10 +119,20 @@ function destellar(){
  if(!reducido?.matches&&t-ultimoDestello>=2)ultimoDestello=t;
 }
 function velo(){
+ if(reducido?.matches||modo!=='juego')return;
  const edad=t-ultimoDestello;
- if(reducido?.matches||edad>=.32||modo!=='juego')return;
- g.save();g.globalAlpha=.14*Math.sin(Math.PI*edad/.32);
- g.fillStyle='#ff8657';g.fillRect(30,110,1500,790);g.restore();
+ const entrada=jefe?t-jefe.brillo:Infinity;
+ const pulso=entrada>=0&&entrada<.62;
+ g.save();
+ if(pulso||edad>=0&&edad<.32){
+  g.globalAlpha=pulso ? .21*Math.sin(Math.PI*entrada/.62):.14*Math.sin(Math.PI*edad/.32);
+  g.fillStyle=pulso?'#ff365b':'#ff8657';g.fillRect(0,0,1560,1000);
+ }
+ if(jefe||anuncio){
+  g.globalAlpha=.26+.38*(.5+.5*Math.cos(t*3.5));
+  g.lineWidth=15;g.strokeStyle='#ff345f';g.strokeRect(27,103,1506,805);
+ }
+ g.restore();
 }
 function avisar(p){
  p.brillo=t;destellar();
@@ -151,10 +161,7 @@ function puertaJefe(){
  barra(737,134,24,154,abierto?'#ffba46':'#aa6e44');
  if(anuncio)etiqueta('¡VIENE CALABÚ!',812,332,211,'#ffe66c');
  if(jefe)etiqueta(jefe.agente?'¡Cuidado, policía!':'¡Lánzale una nube!',832,332,222,'#caff6c');
- if(modo==='juego'&&(jefe||anuncio)&&!reducido?.matches){
-  g.save();g.globalAlpha=.12+.42*Math.max(0,Math.cos(t*1.65))**2;
-  g.lineWidth=14;g.strokeStyle='#ff9b32';g.strokeRect(22,101,1516,806);g.restore();
- }
+
 }
 function calabu(p){
  // Colores directos para evitar un filtro de lienzo por cada forma del jefe.

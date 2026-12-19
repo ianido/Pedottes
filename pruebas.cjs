@@ -507,7 +507,7 @@ assert(azul.recuperando&&heroe.vidas===1&&azul.d>0);
 paso(1);assert(azul.vidas===3&&Math.abs(azul.escudo-2)<1e-6&&distancia(azul,heroe)>300);
 competitivo=true;iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
 Object.assign(azul,{x:289,y:499,vidas:1,escudo:0});conJugador(azul,()=>tumbar());
-paso(10);assert(azul.recuperando&&heroe.vidas===3);
+paso(10);assert(!azul.recuperando&&heroe.vidas===2&&azul.vidas===1);
 const remoto={x:30,y:60};interpolar(remoto,{x:10,y:60},100);
 assert.equal(visual(remoto,127.5).x,20);assert.equal(visual(remoto,160).x,30);
 const salto={x:310,y:60};interpolar(salto,remoto,180);assert.equal(visual(salto,180).x,310);
@@ -552,7 +552,7 @@ for(const [nivel,c] of canciones.entries()){
  for(let i=0;i<512;i++){
   const [armonia,orden]=arreglo[Math.floor(i/64)],j=Math.floor(i/8)%8;
   frases.add(c.acordes[armonia][j]+orden[j]);
-  duracion+=compasMusical(c,i,false,0);
+  duracion+=compasMusical(c,i,0);
  }
  assert(frases.size>=26&&duracion>100&&Math.abs(duracion-15360/c.bpm)<.001);
  const indice=nota;pararMusica();assert.equal(nota,indice);
@@ -593,6 +593,26 @@ avisarEntrada({nombre:'Nube',perfil:2});assert.equal(entradas.at(-1).nombre,'Nub
 iniciar(0);cerrarSala('resumen');
 clic(780,760);assert.equal(modo,'resumen');paso(684);clic(780,760);assert.equal(modo,'resumen');
 paso(1);clic(720,620);assert.equal(modo,'resumen');clic(780,760);assert.equal(sala,1);
+
+for(const duelo of [true,false])for(const donaHost of [true,false]){
+ competitivo=duelo;codigo='12345';iniciar(0);vecinos.length=0;colocar([[411,362,1]]);
+ Object.assign(azul,{x:310,y:499,escudo:0,vidas:1});heroe.vidas=1;
+ const donante=donaHost?heroe:azul,receptor=donaHost?azul:heroe;
+ conJugador(receptor,()=>tumbar());
+ paso(1);assert(receptor.recuperando);
+ if(donaHost)pulsar('KeyD',60);else for(let i=0;i<6;i++){orden(azul,{mov:[-1,0,500]});paso(10)}
+ assert.equal(receptor.vidas,1);assert(!receptor.recuperando&&donante.recuperando&&donante.vidas===0);
+ paso(90);assert(donante.recuperando&&modo==='juego');
+ assert.deepEqual(foto().jugadores.map(p=>p.donacion.deltaVida).sort(),[-1,1]);
+ paso(1500);assert(donante.vidas===3&&!donante.recuperando);
+}
+iniciar(3);musica();const pausa=nota,normal=pista;
+doble(.1);musica();assert(pista!==normal&&pista.peligro&&pasoJefe>0);
+audio.currentTime+=.18;musica();assert.equal(nota,pausa);
+doble(2);musica();assert(jefes().length===2&&pista.peligro);
+huir(jefe);musica();assert(pista.peligro);
+huir(jefe);musica();assert(!pista.peligro&&nota>pausa);
+console.log('OK rescate por contacto en ambos sentidos con la última vida y música de persecución');
 for(const rol of ['solo','host','guest']){
  codigo=rol==='solo'?'':'12345';invitado=rol==='guest';iniciar(0);
  botonSalir.onclick();assert(dialogoSalida.open);
