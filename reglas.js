@@ -413,13 +413,14 @@ function avanzar(dt){
   p.d-=dt;
   if(p.d<=1e-8){reaparecer(p);p.escudo+=dt}
  }
+ for(const p of equipo())if(p.reto)revisarReto(p);
  if(competitivo&&equipo().length<2)return;
  if(competitivo&&modo==='juego'){
   restante=Math.max(0,restante-dt);
   if(restante<1e-8){restante=0;completar();if(modo==='victoria')return}
  }
  if(!competitivo&&modo==='juego'&&impactos>=meta()){
-  if(!equipo().some(p=>p.reto))completar();
+  completar();
   return;
  }
  if(heroe.reto&&equipo().length===1)return;

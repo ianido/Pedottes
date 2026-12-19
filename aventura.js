@@ -144,8 +144,7 @@ function ocupar(p){
   Object.assign(p,aventura.wc,{wc:t+5,escudo:5.1,mov:null,patin:null,superFin:0});
   if(p===heroe)patin=null;
  }else if(!p.cofreListo&&cercaDe(aventura.cofre)){
-  p.reto={...pregunta(p),cofre:true};p.mov=null;
-  if(p===heroe){teclas.clear();respuesta=errorReto=''}
+  abrirReto(p,true);
  }else tocar(p);
 }
 function vaciar(p){

@@ -34,7 +34,7 @@ const pasosMenu={
   ['si','party','Fiesta','Juega 3 minijuegos entre salas y gana vidas extra.']]],
  codigo:['Código','¿Cuál es el código?','Escribe las cinco cifras que comparte el anfitrión.'],
  personajes:['Personaje','¿Quién vas a ser?','Elige un apodo. Evita poner tu nombre real.'],
- curso:['Preguntas','¿Qué preguntas quieres?','Responde para abrir cofres y salir de la cárcel.',[
+ curso:['Preguntas','¿Qué preguntas quieres?','Tienes 30 segundos para responder en el cofre o en la cárcel.',[
   ['cuentas','math','Cuentas','Sumas y restas con dos y tres cifras.'],
   ['mixto','earth','Variadas','Cuentas, animales y cultura general.'],
   ['reto','bulb','Difíciles','Lógica, inglés y retos de cultura.']]]
@@ -49,7 +49,7 @@ function montarInicio(){
  const ajustar=()=>elemento('pantalla').style.transform='scale('+Math.min(innerWidth/1280,innerHeight/768)+')';
  ajustar();window.addEventListener('resize',ajustar);
  elemento('casa').innerHTML=park()+'<div class="bHome"><h1>PEDOTTES!</h1><div class="group">'+img(5,119)+img(2,220)+img(0,254)+img(1,213)+img(4,126)+'</div><button class="ribbon" id="marcaPortada">'+icon('cup',38)+'<span></span></button><div class="sign"><h2>¿Cómo quieres jugar?</h2>'+
- keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.0</div></div>';
+ keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.1</div></div>';
  for(const id of ['solo','multi'])elemento(id).onclick=()=>{
   elemento('tipo').value=id;etapaMenu=0;opciones();abrirMenu(false);mostrarPaso();
  };

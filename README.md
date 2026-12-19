@@ -4,9 +4,9 @@ Juego de navegador en español para computadora. [Jugar en línea](https://pedot
 
 Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. Consigue 6 impactos en la casa y 8 en el salón arcade. Cruza la puerta verde al terminar cada sala. En el taller, cada dos desmayos de personas aparece Calabú o la policía. Supera tres encuentros para pasar a la feria. Allí hay dos rondas con dos jefes simultáneos. Uno lanza nubes rosas. En la quinta sala, el patinódromo, consigue 12 impactos. Los vecinos disparan por iniciativa propia, la policía patrulla en patines y las mascotas pueden pelear. Si oyes un gruñido, aléjate antes de que empiece la persecución.
 
-El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas.
+El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 2.2.0
+## Versión 2.2.1
 
 Pulsa **Cómo jugar** en el inicio para consultar las once salas y los controles. En el parque hay que lograr 14 impactos. Nadar reduce un 40 % la velocidad. A los 3 segundos seguidos en el agua un cocodrilo más rápido va a por ti. Sal a la orilla para librarte de él. Las reapariciones son en tierra firme. La abuela lanza chancletas y se protege con un aerosol.
 
@@ -61,7 +61,7 @@ Dispara con clic izquierdo o espacio. Con un poder activo el policía dispara es
 Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
 - **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El patinódromo pide 36 impactos. El policía ayuda atrapando vecinos y jefes.
-- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras diez salas se detienen los ataques, los presos resuelven su cuenta y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la sala 11. Gana quien suma más puntos.
+- **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras diez salas se detienen los ataques, se liberan los presos y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la sala 11. Gana quien suma más puntos.
 
 Cada jugador comienza con tres vidas. Cada 50 puntos acumulados por la partida aparece un corazón lejos del grupo. Tócalo para ganar una vida, incluso por encima de tres. Cada corazón dura 15 segundos de juego. Avisa durante los últimos tres y después explota sin causar daño. Al pasar de sala cambia de sitio y conserva el tiempo restante. La espera del resumen no cuenta.
 

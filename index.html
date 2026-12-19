@@ -171,6 +171,8 @@ input{padding:12px 18px;background:#fff;color:#241839;width:100%;border-radius:1
 <h3>Viento y peligros</h3>
 <p>En exteriores, mira el molinillo de abajo. Su flecha muestra hacia dónde girarán las nubes y las barras indican la fuerza. Cambia cada 10 s. Bajo la lluvia te mueves un 30 % más despacio. Si hay lago, crece y luego vuelve a su tamaño.</p>
 <p><b>Terremoto</b> · Apártate de las zonas rojas alrededor de los objetos.<br><b>Ciclón</b> · Esquiva lo que arrastra el viento y sal del círculo del rayo.<br><b>OVNI</b> · Aléjate del haz violeta o aparecerás en otra parte sin perder vida.</p>
+<h3>30 segundos para responder</h3>
+<p>Puedes volver a intentarlo sin reiniciar el reloj. Al llegar a cero, sales de la cárcel sin perder vidas o se cierra el cofre sin darte comida. Si el equipo completa la meta o termina el tiempo de la sala, se cierran todas las preguntas para que puedan ir a la puerta.</p>
 <h3>Superpoderes de 10 segundos</h3>
 <p>Cada jefe derrotado deja una comida para quien llegue primero. También puedes abrir un cofre con <kbd>E</kbd> una vez por sala y acertar la pregunta. La comida nueva sustituye a la anterior.</p>
 <div id="poderes">
@@ -794,9 +796,10 @@ function premiar(p,autor){
  }
  impactos++;sumar(Premio);
  if(impactos<meta()){sonido(true);return}
- if(!equipo().some(q=>q.reto))completar();
+ completar();
 }
 function completar(){
+ for(const p of equipo())if(p.reto)cerrarReto(p);
  limpiarRastro();hipo=null;charco=null;finEvento();for(const p of equipo())p.wc=p.superFin=0;modo='puerta';fiesta=t;aplausos();
  cocodrilos=[];
  if(sala===ultimaSala)cerrarSala('victoria');
@@ -1003,20 +1006,47 @@ function operacion(){
  do{a=numero();b=numero()}while(suma?a%10+b%10<10:a<=b||a%10>=b%10);
  return {a,b,suma};
 }
+// El anfitrión comparte el vencimiento en tiempo de juego. El reloj local
+// también acota la espera cuando el navegador ralentiza la simulación.
+const segundosReto=30,limitesReto=new WeakMap();
+function abrirReto(p,cofre){
+ p.reto={...pregunta(p),cofre,vence:t+segundosReto};
+ limitesReto.set(p.reto,performance.now()+segundosReto*1000);
+ p.mov=p.patin=null;
+ if(p===(anfitrion||heroe)){teclas.clear();respuesta=errorReto=''}
+ if(p===heroe)patin=null;
+}
 function encerrar(p){
  if(p.reto||p.d||p.escudo||policia(p)||modo!=='juego')return;
- p.reto=pregunta(p);p.x=1412+(p.numero-1)*26;p.y=198;
- p.patin=null;
- if(p===heroe){patin=null;teclas.clear();respuesta=errorReto=''}
+ abrirReto(p,false);p.x=1412+(p.numero-1)*26;p.y=198;
  tono([400,240,155],'triangle',.2,.45);
 }
-function resolver(p,n){
+function cerrarReto(p,acierto=false){
  const q=p.reto;
- if(!q||n!==solucion(q))return false;
- p.reto=null;p.ficha.preguntas=(p.ficha.preguntas||0)+1;
- if(q.cofre){p.cofreListo=true;p.poder={tipo:elegir(menu),id:++idComida,fin:t+10};sonidoComida()}
- else posicion(p);
- p.escudo=3;sonido(true);if(!competitivo&&impactos>=meta()&&!equipo().some(q=>q.reto))completar();return true;
+ if(!q)return;
+ p.reto=null;p.mov=p.patin=null;
+ if(p===(anfitrion||heroe)){teclas.clear();respuesta=errorReto=''}
+ if(p===heroe)patin=null;
+ if(q.cofre)p.cofreListo=true;
+ // Otro personaje puede haber ocupado el lugar durante la pregunta.
+ if(!q.cofre||!transitable(p,p.x,p.y))posicion(p);
+ p.escudo=3;
+ if(!acierto)return;
+ p.ficha.preguntas=(p.ficha.preguntas||0)+1;
+ if(q.cofre){p.poder={tipo:elegir(menu),id:++idComida,fin:t+datos.DuracionPoder};sonidoComida()}
+ sonido(true);
+}
+function revisarReto(p){
+ const q=p.reto;
+ if(!q)return false;
+ const real=(limitesReto.get(q)-performance.now())/1000;
+ if(real<q.vence-t-.1)q.vence=t+real;
+ if(q.vence-t<=1e-8||real<=0){cerrarReto(p);return false}
+ return true;
+}
+function resolver(p,n){
+ if(modo!=='juego'||!revisarReto(p)||n!==solucion(p.reto))return false;
+ cerrarReto(p,true);return true;
 }
 function contestar(e){
  e.preventDefault();
@@ -1162,12 +1192,15 @@ function panel(){
   texto(equipo().some(p=>puedeDonar(p,heroe))?'Volverás con 3 vidas o pueden donarte una ahora':'Volverás con 3 vidas y 2 s de escudo',780,y+21,19);
  }
  if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
- if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando una respuesta',780,180,390,'#ffdb68');
  if(heroe.reto&&(modo==='juego'||modo==='puerta')){
   const q=heroe.reto;
   g.fillStyle='#22183299';g.fillRect(0,90,1560,826);
   barra(392,254,776,480,'#ffd34f',36);barra(400,262,760,464,tinta,30);
-  texto(q.cofre?'¡Cofre sorpresa!':'¡Estás en la cárcel!',780,335,48,'#ffdc56');
+  const queda=Math.max(0,Math.min(segundosReto,q.vence-t)),color=queda<=5?'#ff9990':'#9bf4e5';
+  texto(q.cofre?'¡Cofre sorpresa!':'¡Estás en la cárcel!',780,315,43,'#ffdc56');
+  texto(Math.ceil(queda)+' s',508,361,25,color);
+  barra(568,353,520,16,'#62457a',8);
+  if(queda>0)barra(568,353,520*queda/segundosReto,16,color,8);
   texto(q.cofre?'Acierta y gana una comida':q.titulo?'Para salir, responde la pregunta':'Para salir, resuelve esta operación',780,406,28);
   if(q.titulo){
    texto(q.titulo,780,475,29,'#b2fa78');
@@ -1175,7 +1208,8 @@ function panel(){
    texto(respuesta||'?',780,567,31,'#ffda43');
   }else texto(q.a+(q.suma?' + ':' − ')+q.b+' = '+(respuesta||'?'),780,514,62,'#b2fa78');
   texto(errorReto,780,608,25,'#ffb994');
-  texto(q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,674,24);
+  texto(q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,655,24);
+  texto(q.cofre?'Al llegar a cero, el cofre se cierra sin premio.':'Al llegar a cero, sales sin perder vidas.',780,697,18,'#ffdc84');
  }
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1183,33,29,'#ffda43');
  texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+(extras.length?' jugadores':' jugador'):perfiles[perfil],1183,69,18);
@@ -2028,8 +2062,7 @@ function ocupar(p){
   Object.assign(p,aventura.wc,{wc:t+5,escudo:5.1,mov:null,patin:null,superFin:0});
   if(p===heroe)patin=null;
  }else if(!p.cofreListo&&cercaDe(aventura.cofre)){
-  p.reto={...pregunta(p),cofre:true};p.mov=null;
-  if(p===heroe){teclas.clear();respuesta=errorReto=''}
+  abrirReto(p,true);
  }else tocar(p);
 }
 function vaciar(p){
@@ -2635,14 +2668,14 @@ function recibir(o){
   for(const p of s.jugadores)if(p!==yo)interpolar(p,extras.find(q=>q.numero===p.numero),ms);
   s.vecinos.forEach((p,i)=>interpolar(p,vecinos[i],ms));
  }
- const reinicio=!ultimoEstado||s.sala!==sala||modo!==s.modo||yo.d||yo.reto||yo.patin||yo.aparicion?.inicio!==heroe.aparicion?.inicio;
+ const reinicio=!ultimoEstado||s.sala!==sala||modo!==s.modo||yo.d||yo.reto||heroe.reto||yo.patin||yo.aparicion?.inicio!==heroe.aparicion?.inicio;
  if(reinicio){movimientos=[];andando=false;espera=0}
  if(!ultimoEstado||s.sala!==sala||modo!==s.modo) {
   if(!ultimoEstado||s.sala!==sala){reiniciarMusica();contado=0}
   sala=s.sala;montarPlano(s.plano);colocar(s.ventiladores.map(f=>[f.x,f.y,f.dir]));if(s.modo==='mini')muebles=[];
  }
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
- if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
+ if(!!yo.reto!==!!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
  if(ultimoEstado&&s.jugadores.some(p=>p.poder&&p.poder.fin>s.t&&
   equipo().find(q=>q.numero===p.numero)?.poder?.id!==p.poder.id))sonidoComida();
@@ -2695,7 +2728,7 @@ function conectar(intentos=0){
  const unir=elemento('accion').value==='unir';
  codigo=unir?elemento('codigo').value:String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);
  competitivo=!unir&&elemento('reglas').value==='duelo';
- const id='pedottes-v10-'+codigo;
+ const id='pedottes-v11-'+codigo;
  const actual=peer=new Peer(unir?undefined:id,{secure:true});
  ultimoEstado=0;baseRecibida=null;movimientos=[];andando=false;
  const fallo=()=>{if(peer===actual)salir('No se pudo conectar. Verifica la red y el código e inténtalo de nuevo.')};
@@ -3229,13 +3262,14 @@ function avanzar(dt){
   p.d-=dt;
   if(p.d<=1e-8){reaparecer(p);p.escudo+=dt}
  }
+ for(const p of equipo())if(p.reto)revisarReto(p);
  if(competitivo&&equipo().length<2)return;
  if(competitivo&&modo==='juego'){
   restante=Math.max(0,restante-dt);
   if(restante<1e-8){restante=0;completar();if(modo==='victoria')return}
  }
  if(!competitivo&&modo==='juego'&&impactos>=meta()){
-  if(!equipo().some(p=>p.reto))completar();
+  completar();
   return;
  }
  if(heroe.reto&&equipo().length===1)return;
@@ -3590,7 +3624,7 @@ const pasosMenu={
   ['si','party','Fiesta','Juega 3 minijuegos entre salas y gana vidas extra.']]],
  codigo:['Código','¿Cuál es el código?','Escribe las cinco cifras que comparte el anfitrión.'],
  personajes:['Personaje','¿Quién vas a ser?','Elige un apodo. Evita poner tu nombre real.'],
- curso:['Preguntas','¿Qué preguntas quieres?','Responde para abrir cofres y salir de la cárcel.',[
+ curso:['Preguntas','¿Qué preguntas quieres?','Tienes 30 segundos para responder en el cofre o en la cárcel.',[
   ['cuentas','math','Cuentas','Sumas y restas con dos y tres cifras.'],
   ['mixto','earth','Variadas','Cuentas, animales y cultura general.'],
   ['reto','bulb','Difíciles','Lógica, inglés y retos de cultura.']]]
@@ -3605,7 +3639,7 @@ function montarInicio(){
  const ajustar=()=>elemento('pantalla').style.transform='scale('+Math.min(innerWidth/1280,innerHeight/768)+')';
  ajustar();window.addEventListener('resize',ajustar);
  elemento('casa').innerHTML=park()+'<div class="bHome"><h1>PEDOTTES!</h1><div class="group">'+img(5,119)+img(2,220)+img(0,254)+img(1,213)+img(4,126)+'</div><button class="ribbon" id="marcaPortada">'+icon('cup',38)+'<span></span></button><div class="sign"><h2>¿Cómo quieres jugar?</h2>'+
- keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.0</div></div>';
+ keys.map((k,i)=>'<button class="road" id="'+(i===3?'abrirManual':k)+'" style="--c:'+colors[i]+'">'+art(k,69)+'<span><b>'+labels[i]+'</b><small>'+descs[i]+'</small></span><i>›</i></button>').join('')+'</div><div id="version">Pedottes · 2.2.1</div></div>';
  for(const id of ['solo','multi'])elemento(id).onclick=()=>{
   elemento('tipo').value=id;etapaMenu=0;opciones();abrirMenu(false);mostrarPaso();
  };

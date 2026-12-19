@@ -448,7 +448,7 @@ assert.equal(foto().jugadores[0].nombre,jugador);
 assert(!foto().vecinos.some(v=>v.frase));
 assert.equal(poli.tantos,30);
 restante=.01;paso(1);assert.equal(modo,'puerta');
-const cuenta=heroe.reto;assert(resolver(heroe,cuenta.suma?cuenta.a+cuenta.b:cuenta.a-cuenta.b));
+assert(!heroe.reto&&libre(heroe.x,heroe.y,18)&&!heroe.ficha.preguntas);
 codigo='';competitivo=false;extras.length=0;perfil=4;iniciar(0);disparar();assert(!nubes.length);
 Object.assign(vecinos[0],{x:289,y:499});paso(1);assert(impactos===1);
 perfil=0;iniciar(0);
@@ -844,6 +844,33 @@ paso(80);assert(!heroe.d&&!azul.d);
 for(const p of equipo())Object.assign(p,{x:66,y:133,vidas:1});
 paso(300);assert.equal(modo,'derrota');
 console.log('OK pollo huye entre perseguidores, captura, lava, zona segura, caída y derrota');
+// El plazo sigue corriendo también cuando no hay más jugadores en la simulación.
+codigo='';competitivo=false;extras.length=0;perfil=0;iniciar(0);
+encerrar(heroe);const limiteCelda=heroe.reto.vence;
+paso(1500);assert(!resolver(heroe,-1));assert.equal(heroe.reto.vence,limiteCelda);
+paso(1499);assert(heroe.reto);paso(1);
+assert(!heroe.reto&&heroe.vidas===3&&libre(heroe.x,heroe.y,18)&&!heroe.ficha.preguntas);
+iniciar(0);Object.assign(heroe,aventura.cofre);ocupar(heroe);
+const correctaCofre=solucion(heroe.reto);paso(2999);
+assert(heroe.reto&&heroe.reto.cofre);paso(1);ocupar(heroe);
+assert(!heroe.reto&&heroe.cofreListo&&!poderDe(heroe)&&!resolver(heroe,correctaCofre));
+iniciar(0);Object.assign(heroe,aventura.cofre);ocupar(heroe);paso(2999);
+assert(resolver(heroe,solucion(heroe.reto))&&poderDe(heroe)&&heroe.ficha.preguntas===1);
+codigo='52416';extras.push(azul);iniciar(0);vecinos.length=0;aventura.proximo=Infinity;
+azul.escudo=0;encerrar(azul);paso(500);Object.assign(heroe,aventura.cofre);ocupar(heroe);
+paso(2500);assert(!azul.reto&&heroe.reto);paso(500);assert(!heroe.reto&&!heroe.poder);
+for(const duelo of [false,true]){
+ competitivo=duelo;iniciar(0);vecinos.length=0;
+ const preso=duelo?heroe:azul,cliente=duelo?azul:heroe;
+ preso.escudo=0;encerrar(preso);Object.assign(cliente,aventura.cofre);ocupar(cliente);
+ const estadoRetos=foto();assert(estadoRetos.jugadores.every(q=>Math.abs(q.reto.vence-estadoRetos.t-30)<.002));
+ const tarde=solucion(cliente.reto);
+ if(duelo){restante=.01;paso(1)}else{impactos=meta()-1;premiar({tipo:0},1)}
+ assert.equal(modo,'puerta');assert(!cliente.reto&&!preso.reto&&libre(preso.x,preso.y,18));
+ assert(!resolver(cliente,tarde)&&!cliente.poder&&!cliente.ficha.preguntas&&!preso.ficha.preguntas);
+ assert(foto().jugadores.every(q=>!q.reto));
+}
+console.log('OK 30 s independientes, acierto antes del límite, error, vencimiento, puerta inmediata en ambos modos y respuesta tardía');
 console.log('OK R, audio suspendido, cerrado y congelado, voz bloqueada y silencio');
 console.log('OK salir, cancelar y Esc en individual, anfitrión e invitado');
 console.log('OK animación, cuenta de cinco segundos, bloqueo de Enter y clic escalado');

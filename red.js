@@ -166,14 +166,14 @@ function recibir(o){
   for(const p of s.jugadores)if(p!==yo)interpolar(p,extras.find(q=>q.numero===p.numero),ms);
   s.vecinos.forEach((p,i)=>interpolar(p,vecinos[i],ms));
  }
- const reinicio=!ultimoEstado||s.sala!==sala||modo!==s.modo||yo.d||yo.reto||yo.patin||yo.aparicion?.inicio!==heroe.aparicion?.inicio;
+ const reinicio=!ultimoEstado||s.sala!==sala||modo!==s.modo||yo.d||yo.reto||heroe.reto||yo.patin||yo.aparicion?.inicio!==heroe.aparicion?.inicio;
  if(reinicio){movimientos=[];andando=false;espera=0}
  if(!ultimoEstado||s.sala!==sala||modo!==s.modo) {
   if(!ultimoEstado||s.sala!==sala){reiniciarMusica();contado=0}
   sala=s.sala;montarPlano(s.plano);colocar(s.ventiladores.map(f=>[f.x,f.y,f.dir]));if(s.modo==='mini')muebles=[];
  }
  if(!ultimoEstado){portada.hidden=true;campo.blur();avisoNombre.textContent=''}
- if(yo.reto&&!heroe.reto){teclas.clear();respuesta=errorReto=''}
+ if(!!yo.reto!==!!heroe.reto){teclas.clear();respuesta=errorReto=''}
  if(!yo.reto)errorReto='';
  if(ultimoEstado&&s.jugadores.some(p=>p.poder&&p.poder.fin>s.t&&
   equipo().find(q=>q.numero===p.numero)?.poder?.id!==p.poder.id))sonidoComida();
@@ -226,7 +226,7 @@ function conectar(intentos=0){
  const unir=elemento('accion').value==='unir';
  codigo=unir?elemento('codigo').value:String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);
  competitivo=!unir&&elemento('reglas').value==='duelo';
- const id='pedottes-v10-'+codigo;
+ const id='pedottes-v11-'+codigo;
  const actual=peer=new Peer(unir?undefined:id,{secure:true});
  ultimoEstado=0;baseRecibida=null;movimientos=[];andando=false;
  const fallo=()=>{if(peer===actual)salir('No se pudo conectar. Verifica la red y el código e inténtalo de nuevo.')};

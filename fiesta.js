@@ -408,9 +408,10 @@ function premiar(p,autor){
  }
  impactos++;sumar(Premio);
  if(impactos<meta()){sonido(true);return}
- if(!equipo().some(q=>q.reto))completar();
+ completar();
 }
 function completar(){
+ for(const p of equipo())if(p.reto)cerrarReto(p);
  limpiarRastro();hipo=null;charco=null;finEvento();for(const p of equipo())p.wc=p.superFin=0;modo='puerta';fiesta=t;aplausos();
  cocodrilos=[];
  if(sala===ultimaSala)cerrarSala('victoria');

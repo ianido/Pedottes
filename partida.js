@@ -47,20 +47,47 @@ function operacion(){
  do{a=numero();b=numero()}while(suma?a%10+b%10<10:a<=b||a%10>=b%10);
  return {a,b,suma};
 }
+// El anfitrión comparte el vencimiento en tiempo de juego. El reloj local
+// también acota la espera cuando el navegador ralentiza la simulación.
+const segundosReto=30,limitesReto=new WeakMap();
+function abrirReto(p,cofre){
+ p.reto={...pregunta(p),cofre,vence:t+segundosReto};
+ limitesReto.set(p.reto,performance.now()+segundosReto*1000);
+ p.mov=p.patin=null;
+ if(p===(anfitrion||heroe)){teclas.clear();respuesta=errorReto=''}
+ if(p===heroe)patin=null;
+}
 function encerrar(p){
  if(p.reto||p.d||p.escudo||policia(p)||modo!=='juego')return;
- p.reto=pregunta(p);p.x=1412+(p.numero-1)*26;p.y=198;
- p.patin=null;
- if(p===heroe){patin=null;teclas.clear();respuesta=errorReto=''}
+ abrirReto(p,false);p.x=1412+(p.numero-1)*26;p.y=198;
  tono([400,240,155],'triangle',.2,.45);
 }
-function resolver(p,n){
+function cerrarReto(p,acierto=false){
  const q=p.reto;
- if(!q||n!==solucion(q))return false;
- p.reto=null;p.ficha.preguntas=(p.ficha.preguntas||0)+1;
- if(q.cofre){p.cofreListo=true;p.poder={tipo:elegir(menu),id:++idComida,fin:t+10};sonidoComida()}
- else posicion(p);
- p.escudo=3;sonido(true);if(!competitivo&&impactos>=meta()&&!equipo().some(q=>q.reto))completar();return true;
+ if(!q)return;
+ p.reto=null;p.mov=p.patin=null;
+ if(p===(anfitrion||heroe)){teclas.clear();respuesta=errorReto=''}
+ if(p===heroe)patin=null;
+ if(q.cofre)p.cofreListo=true;
+ // Otro personaje puede haber ocupado el lugar durante la pregunta.
+ if(!q.cofre||!transitable(p,p.x,p.y))posicion(p);
+ p.escudo=3;
+ if(!acierto)return;
+ p.ficha.preguntas=(p.ficha.preguntas||0)+1;
+ if(q.cofre){p.poder={tipo:elegir(menu),id:++idComida,fin:t+datos.DuracionPoder};sonidoComida()}
+ sonido(true);
+}
+function revisarReto(p){
+ const q=p.reto;
+ if(!q)return false;
+ const real=(limitesReto.get(q)-performance.now())/1000;
+ if(real<q.vence-t-.1)q.vence=t+real;
+ if(q.vence-t<=1e-8||real<=0){cerrarReto(p);return false}
+ return true;
+}
+function resolver(p,n){
+ if(modo!=='juego'||!revisarReto(p)||n!==solucion(p.reto))return false;
+ cerrarReto(p,true);return true;
 }
 function contestar(e){
  e.preventDefault();
@@ -206,12 +233,15 @@ function panel(){
   texto(equipo().some(p=>puedeDonar(p,heroe))?'Volverás con 3 vidas o pueden donarte una ahora':'Volverás con 3 vidas y 2 s de escudo',780,y+21,19);
  }
  if(competitivo&&(modo==='puerta'||modo==='juego')&&equipo().length<2)etiqueta('Esperando a otro jugador…',780,175,320,'#ffdf77');
- if(!competitivo&&impactos>=meta()&&modo==='juego'&&!heroe.reto)etiqueta('Esperando una respuesta',780,180,390,'#ffdb68');
  if(heroe.reto&&(modo==='juego'||modo==='puerta')){
   const q=heroe.reto;
   g.fillStyle='#22183299';g.fillRect(0,90,1560,826);
   barra(392,254,776,480,'#ffd34f',36);barra(400,262,760,464,tinta,30);
-  texto(q.cofre?'¡Cofre sorpresa!':'¡Estás en la cárcel!',780,335,48,'#ffdc56');
+  const queda=Math.max(0,Math.min(segundosReto,q.vence-t)),color=queda<=5?'#ff9990':'#9bf4e5';
+  texto(q.cofre?'¡Cofre sorpresa!':'¡Estás en la cárcel!',780,315,43,'#ffdc56');
+  texto(Math.ceil(queda)+' s',508,361,25,color);
+  barra(568,353,520,16,'#62457a',8);
+  if(queda>0)barra(568,353,520*queda/segundosReto,16,color,8);
   texto(q.cofre?'Acierta y gana una comida':q.titulo?'Para salir, responde la pregunta':'Para salir, resuelve esta operación',780,406,28);
   if(q.titulo){
    texto(q.titulo,780,475,29,'#b2fa78');
@@ -219,7 +249,8 @@ function panel(){
    texto(respuesta||'?',780,567,31,'#ffda43');
   }else texto(q.a+(q.suma?' + ':' − ')+q.b+' = '+(respuesta||'?'),780,514,62,'#b2fa78');
   texto(errorReto,780,608,25,'#ffb994');
-  texto(q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,674,24);
+  texto(q.titulo?'Escribe 1, 2 o 3 y pulsa Enter':'Escribe el resultado y pulsa Enter',780,655,24);
+  texto(q.cofre?'Al llegar a cero, el cofre se cierra sin premio.':'Al llegar a cero, sales sin perder vidas.',780,697,18,'#ffdc84');
  }
  texto(codigo?'PARTIDA  '+codigo:'INDIVIDUAL',1183,33,29,'#ffda43');
  texto(codigo?(competitivo?'COMPETITIVO':'COLABORATIVO')+'  •  '+equipo().length+(extras.length?' jugadores':' jugador'):perfiles[perfil],1183,69,18);
