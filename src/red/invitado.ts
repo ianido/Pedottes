@@ -23,7 +23,7 @@ import { avisarEntrada } from '../vista/marcador.ts';
 import { salir, enviar } from './canal.ts';
 import { leerInstantanea, aplicarInstantanea } from './replica.ts';
 
-import { sonido, aplausos, sonarPelea, grunido, reaccion } from '../audio/efectos.ts';
+import { sonido, aplausos, avisoPuerta, sonarPelea, grunido, reaccion } from '../audio/efectos.ts';
 import { equipo } from '../juego/equipo.ts';
 import { reproducirAviso } from '../vista/avisos.ts';
 import { interpolar } from './latencia.ts';
@@ -106,11 +106,8 @@ function reproducirCambios(estado: Instantanea, jugadorLocal: Jugador) {
   ) {
     aplausos();
   }
-  if (
-    (enlace.ultimoEstado && estado.modo === 'puerta' && partida.modo !== 'puerta') ||
-    (estado.modo === 'victoria' && partida.modo !== 'victoria')
-  ) {
-    aplausos();
+  if (enlace.ultimoEstado && estado.modo === 'puerta' && partida.modo !== 'puerta') {
+    avisoPuerta();
   }
   for (let i = 0; i < estado.vecinos.length; i++) {
     const p = estado.vecinos[i];

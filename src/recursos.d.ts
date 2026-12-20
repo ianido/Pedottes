@@ -1,3 +1,7 @@
+declare module '*.mp3' {
+  const ruta: string;
+  export default ruta;
+}
 declare module '*.wav' {
   const ruta: string;
   export default ruta;

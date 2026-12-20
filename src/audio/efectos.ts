@@ -1,6 +1,7 @@
 import type { Vecino } from '../motor/entidades.ts';
 /** Ciclo de vida de la sesión de audio, clips locales y síntesis de respaldo. */
 import { sesion, sonidoLocal, partida, terreno, riesgos } from '../interfaz/sesion.ts';
+import { detenerPodio } from './podio.ts';
 import { pararMusica } from './musica.ts';
 import { tactil } from '../base/pantalla.ts';
 import { tono } from './tono.ts';
@@ -11,6 +12,7 @@ import { cancelarVoz, precargarVoces, vigilarVoz } from './voces.ts';
 export { cancelarVoz, reaccion, voz } from './voces.ts';
 
 export function desconectarAudio() {
+  detenerPodio();
   pararSirena();
   pararMusica();
   sonidoLocal.bus?.disconnect();
@@ -234,6 +236,14 @@ function eructoSintetico() {
   }
   tono([94, 118, 165, 158, 119, 87, 61, 53], 'square', 0.047, 0.32);
   tono([225, 305, 258, 129], 'triangle', 0.09, 0.25, 0.05);
+}
+
+// La apertura de la puerta y el podio son momentos distintos.
+// En la última sala se pasa directamente al podio final.
+export function avisoPuerta() {
+  if (partida.sala !== sesion.catalogo.niveles.length - 1) {
+    tono([523, 659, 784, 1047], 'sine', 0.16, 0.36);
+  }
 }
 
 export function aplausos() {

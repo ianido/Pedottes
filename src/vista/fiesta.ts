@@ -1,3 +1,4 @@
+import { vuelo, despegue } from '../interfaz/cohetes.ts';
 import { g } from '../base/pantalla.ts';
 import { circulo, oval } from './lienzo.ts';
 
@@ -21,16 +22,14 @@ function fuegos(t: number) {
   g.save();
   g.lineCap = 'round';
   for (let i = 0; i < 6; i++) {
-    const ciclo = t / (2.65 + i * 0.085) + i * 0.39;
-    const ronda = Math.floor(ciclo);
-    const fase = ciclo - ronda;
+    const { ronda, fase } = vuelo(t, i);
     const lado = i % 2 ? 1 : -1;
     const x = 780 + lado * (405 + ((ronda * 131 + i * 109) % 272));
     const y = 186 + ((ronda * 229 + i * 163) % 355);
     const color = colores[(ronda + i) % 5];
     g.strokeStyle = color;
-    if (fase < 0.28) {
-      const u = 1 - fase / 0.28;
+    if (fase < despegue) {
+      const u = 1 - fase / despegue;
       const px = x + lado * 72 * u,
         py = y + 580 * u * u;
       g.lineWidth = 5;
@@ -41,7 +40,7 @@ function fuegos(t: number) {
       brillo(px, py, 12);
       continue;
     }
-    const u = (fase - 0.28) / 0.72;
+    const u = (fase - despegue) / (1 - despegue);
     const radio = (110 + (i % 3) * 35) * (1 - (1 - u) ** 3);
     g.globalAlpha = Math.min(1, (1 - u) * 1.7);
     g.lineWidth = 6 - 3 * u;

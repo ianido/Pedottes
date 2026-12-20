@@ -25,7 +25,7 @@ const {
   write: false,
   outdir: 'obj/grafo',
   metafile: true,
-  loader: { '.png': 'file', '.wav': 'file' },
+  loader: { '.png': 'file', '.wav': 'file', '.mp3': 'file' },
 });
 const grafo = new Map(
   Object.entries(inputs)

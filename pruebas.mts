@@ -47,7 +47,7 @@ Object.assign(globalThis, {
 });
 
 // Cada prueba obtiene su propia copia de los módulos con los recursos incrustados.
-for (const prueba of ['regresion', 'voces']) {
+for (const prueba of ['regresion', 'podio', 'voces']) {
   const salida = 'obj/' + prueba + '.mjs';
   await build({
     entryPoints: ['tests/' + prueba + '.ts'],
@@ -55,7 +55,7 @@ for (const prueba of ['regresion', 'voces']) {
     platform: 'node',
     format: 'esm',
     outfile: salida,
-    loader: { '.png': 'dataurl', '.wav': 'dataurl' },
+    loader: { '.png': 'dataurl', '.wav': 'dataurl', '.mp3': 'dataurl' },
   });
   if (prueba === 'voces')
     Object.assign(globalThis, {

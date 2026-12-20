@@ -21,7 +21,7 @@ const resultado = await build({
   minify: web,
   target: ['es2022', 'safari16'],
   legalComments: 'none',
-  loader: { '.png': cargar, '.wav': cargar },
+  loader: { '.png': cargar, '.wav': cargar, '.mp3': cargar },
   entryNames: '[name]-[hash]',
   assetNames: '[name]-[hash]',
   format: 'iife',
@@ -34,7 +34,7 @@ if (web) {
   if (!codigo) throw Error('Falta el código de la aplicación');
   for (const archivo of resultado.outputFiles) {
     if (
-      /\.(png|wav)$/.test(archivo.path) &&
+      /\.(png|wav|mp3)$/.test(archivo.path) &&
       !codigo.includes('./assets/' + basename(archivo.path))
     ) {
       throw Error('Ruta incorrecta para ' + basename(archivo.path));

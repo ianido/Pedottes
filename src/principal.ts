@@ -11,7 +11,14 @@ import { puntero } from './entrada/escritorio.ts';
 import { sobreAvance, sobreDetalles, esResultado, vistaResultado } from './entrada/zonas.ts';
 import { puedeAvanzar } from './juego/resumen.ts';
 import { sincronizar } from './red/anfitrion.ts';
-import { vigilarAudio, actualizarSirena, aguaSonora, estadoAudio } from './audio/efectos.ts';
+import {
+  vigilarAudio,
+  actualizarSirena,
+  aguaSonora,
+  estadoAudio,
+  reducido,
+} from './audio/efectos.ts';
+import { sonidoPodio, detenerPodio } from './audio/podio.ts';
 import { musica } from './audio/musica.ts';
 import { pintarMini } from './vista/intermedios.ts';
 import { registrarMarca } from './interfaz/records.ts';
@@ -45,6 +52,7 @@ function cuadro(ahora: number) {
   const dt = Math.min(MAXIMO_RETRASO, (ahora - anterior) / 1000);
   anterior = ahora;
   if (!esResultado(partida.modo) && vistaResultado.desde) {
+    detenerPodio();
     vistaResultado.desde = 0;
     vistaResultado.detalles = false;
   }
@@ -76,6 +84,7 @@ function cuadro(ahora: number) {
   actualizarSirena();
   aguaSonora();
   musica();
+  sonidoPodio(partida.modo, vistaResultado.desde, ahora, !!reducido?.matches);
   if (partida.modo === 'mini') {
     pintarMini();
     requestAnimationFrame(cuadro);

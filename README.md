@@ -8,7 +8,7 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.2.0
+## Versión 3.2.1
 
 La portada tiene música y animaciones. Si el navegador bloquea el sonido, toca la pantalla para empezar. El botón de música o la tecla B permiten pausarla. El podio de sala suma los puntos y el bono de esa ronda. El podio final usa el total individual de toda la partida. Pulsa **Ver detalles** para consultar las estadísticas de la sala. Las animaciones respetan la preferencia de movimiento reducido del dispositivo.
 
@@ -186,6 +186,9 @@ En el canal fiable y ordenado de PeerJS, cada invitado tiene su propia copia de 
 
 
 ## Créditos de grabaciones
+
+- Las dos piezas instrumentales de los podios son composiciones originales para Pedottes, interpretadas con [GeneralUser GS de S. Christian Collins](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt). [Salto de sala](audio/podio-sala.mp3) acompaña el resumen. [Desfile final](audio/podio-final.mp3) cierra la partida.
+- [Aplausos de Sadiquecat](https://freesound.org/people/Sadiquecat/sounds/777709/) y [cohete de Rudmer_Rotteveel](https://freesound.org/people/Rudmer_Rotteveel/sounds/336008/), ambos [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Se recortaron y mezclaron para el juego. B alterna la música y M silencia también los efectos.
 
 - [Fart.ogg de El Charpi](https://commons.wikimedia.org/wiki/File:Fart.ogg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - [Burp.ogg de ezwa](https://commons.wikimedia.org/wiki/File:Burp.ogg), dominio público.
