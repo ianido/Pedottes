@@ -32,9 +32,14 @@ export class SalaRed {
     });
   }
 
-  aceptar(canal: Transporte) {
+  aceptar(canal: Transporte, titular = false) {
     if (this.canales.has(canal)) return;
     this.canales.add(canal);
+    // El proceso de partidas enlaza el primer canal al héroe ya creado.
+    if (titular && this.sesion.servidor) {
+      this.enlaces.set(canal, this.sesion.partida.heroe);
+      this.colas.set(canal, []);
+    }
     canal.alCerrar(() => this.quitar(canal));
     // Un corte invalida las diferencias en vuelo. La siguiente entrega debe ser completa.
     canal.alReanudar(() => this.bases.delete(canal));
@@ -66,6 +71,9 @@ export class SalaRed {
     if (!this.enlaces.size || ahora - this.ultimoEnvio < ajustes.red.estadoMs) return;
     this.ultimoEnvio = ahora;
     const estado = foto(this.sesion);
+    // Los canales al día suelen compartir la misma base. Un canal con retraso
+    // conserva su propia diferencia y el acuse y los sucesos son individuales.
+    const paquetes = new Map<Instantanea | undefined, ReturnType<typeof paquete>>();
     for (const [canal, p] of this.enlaces) {
       if (!canal.abierto || canal.pendientes > ajustes.red.limiteColaBytes) continue;
       const tiempo = this.sesion.partida.tiempo;
@@ -73,7 +81,13 @@ export class SalaRed {
         Math.round(
           Math.min(ajustes.red.caducidadMovimientoMs, (tiempo - (p.orden ?? tiempo)) * 1000),
         ) / 1000;
-      const mensaje = { ...paquete(this.bases.get(canal), estado), numero: p.numero, aplicado };
+      const base = this.bases.get(canal);
+      let datos = paquetes.get(base);
+      if (!datos) {
+        datos = paquete(base, estado);
+        paquetes.set(base, datos);
+      }
+      const mensaje = { ...datos, numero: p.numero, aplicado };
       const cola = this.colas.get(canal);
       if (cola) Object.assign(mensaje, { versionSucesos, sucesos: cola.slice() });
       if (transmitir(canal, mensaje)) {

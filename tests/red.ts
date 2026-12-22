@@ -160,23 +160,29 @@ console.log(
 );
 
 // El envío omitido por congestión no cambia la base diferencial del canal.
-const lenta = crearMesa(2);
-const receptor = lenta.clientes[0];
-lenta.publicar();
-lenta.avanzarRed(150);
-const mensajes = receptor.completas + receptor.deltas;
-receptor.red.anfitrion.enviar({
-  entrada: { nombre: 'Prueba', perfil: 0, relleno: 'x'.repeat(ajustes.red.limiteColaBytes) },
-});
-lenta.anfitrion.partida.heroe.tantos = 17;
-lenta.publicar();
-lenta.avanzarRed(150);
-assert.equal(receptor.completas + receptor.deltas, mensajes);
-lenta.publicar();
-lenta.avanzarRed(150);
-assert.equal(receptor.deltas, 1);
-assert.equal(receptor.sesion.extras[0].tantos, 17);
-lenta.sala.cerrar();
+for (const cantidad of [2, 10]) {
+  const lenta = crearMesa(cantidad);
+  const receptor = lenta.clientes[0];
+  lenta.publicar();
+  lenta.avanzarRed(150);
+  const mensajes = receptor.completas + receptor.deltas;
+  receptor.red.anfitrion.enviar({
+    entrada: { nombre: 'Prueba', perfil: 0, relleno: 'x'.repeat(ajustes.red.limiteColaBytes) },
+  });
+  lenta.anfitrion.partida.heroe.tantos = 17;
+  lenta.publicar();
+  lenta.avanzarRed(150);
+  assert.equal(receptor.completas + receptor.deltas, mensajes);
+  lenta.publicar();
+  lenta.avanzarRed(150);
+  assert.equal(receptor.deltas, 1);
+  assert.equal(receptor.sesion.extras[0].tantos, 17);
+  for (const c of lenta.clientes) {
+    assert.equal(c.sesion.extras[0].tantos, 17);
+    assert.equal(c.sesion.extras.length, cantidad - 1);
+  }
+  lenta.sala.cerrar();
+}
 console.log('OK la cola congestionada conserva la última base confirmada por el transporte');
 
 const avisos = crearMesa(4);

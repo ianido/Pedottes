@@ -2,6 +2,8 @@
 
 [← Pruebas y despliegue](09-despliegue.md) · [Índice](README.md) · [Motor sin pantalla →](11-motor.md)
 
+**Actualización 3.2.2.** El [piloto local de diez participantes](16-piloto.md) permite comparar el proceso Node y las salas WebRTC. El sitio público sigue usando el navegador anfitrión con un máximo de cuatro participantes.
+
 ## Elegir el problema antes de cambiar la arquitectura
 
 **El coste de simular una partida recae en el dispositivo que la crea.** Diez partidas independientes tienen diez anfitriones. Aumentar las visitas a la web, aumentar los participantes por partida y añadir entidades a una sala son problemas diferentes.

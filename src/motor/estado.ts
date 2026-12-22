@@ -143,7 +143,7 @@ export class EstadoTerreno {
   clima: Clima | null = null;
   cocodrilos: Cocodrilo[] = [];
   itinerario: string[] = [];
-  fondoFeria: HTMLCanvasElement | null = null;
+  fondoFijo: { sala: number; lienzo: HTMLCanvasElement } | null = null;
   decorado: HTMLCanvasElement | null = null;
   fondoLago: HTMLCanvasElement | null | undefined;
   proximaAgua = 0;

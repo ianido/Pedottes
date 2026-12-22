@@ -36,12 +36,13 @@ export function ajustarLienzo() {
   } else {
     limiteFeria = 10;
     lentos = fluidos = 0;
-    terreno.fondoFeria = null;
   }
+  if (partida.modo === 'inicio' || terreno.fondoFijo?.sala !== partida.sala)
+    terreno.fondoFijo = null;
   if (canvas.width === 1560 * escala) {
     return;
   }
-  terreno.fondoFeria = null;
+  terreno.fondoFijo = null;
   canvas.width = 1560 * escala;
   canvas.height = 1000 * escala;
   g.setTransform(escala, 0, 0, escala, 0, 0);

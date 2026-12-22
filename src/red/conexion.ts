@@ -1,4 +1,5 @@
 /** PeerJS descubre la sala. El transporte gestiona los datos de cada participante. */
+import { CanalPiloto, pilotoLocal } from './piloto.ts';
 import { versionSucesos } from './sucesos.ts';
 import { salir, enviar, enlaces, salaRed } from './canal.ts';
 import { sesion, partida, enlace } from '../interfaz/sesion.ts';
@@ -93,6 +94,42 @@ function conectar(intentos = 0) {
   });
 }
 
+function conectarPiloto() {
+  const unir = elemento('accion').value === 'unir';
+  const canal = new CanalPiloto();
+  enlace.canal = canal;
+  const actual = {
+    get open() {
+      return canal.abierto;
+    },
+    destroy: () => canal.cerrar(),
+  };
+  enlace.peer = actual;
+  canal.alRecibir((m) => {
+    if (enlace.peer === actual && !medir(canal, m)) recibir(m);
+  });
+  canal.alCerrar(() => {
+    if (enlace.peer === actual) salir(canal.fallo);
+  });
+  canal.iniciar(
+    {
+      op: unir ? 'unir' : 'crear',
+      alta: { nombre: partida.jugador, perfil: partida.perfil, versionSucesos, ...preferencias() },
+      codigo: unir ? elemento('codigo').value : '',
+      duelo: elemento('reglas').value === 'duelo',
+      fiesta: elemento('fiestero').value === 'si',
+    },
+    (codigo) => {
+      enlace.codigo = codigo;
+      enlace.invitado = true;
+      enlace.ultimoEstado = 0;
+      enlace.baseRecibida = null;
+      enlace.movimientos = [];
+      enlace.andando = false;
+    },
+  );
+}
+
 export function comenzar() {
   if (elemento('tipo')?.value !== 'multi') {
     iniciar(sesion, 0);
@@ -105,6 +142,7 @@ export function comenzar() {
   if (enlace.peer) {
     return;
   }
+  if (pilotoLocal()) return conectarPiloto();
   if (window.Peer) {
     return conectar();
   }

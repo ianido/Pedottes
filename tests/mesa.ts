@@ -22,6 +22,7 @@ import { leerInstantanea, aplicarInstantanea } from '../src/red/replica.ts';
 export function crearMesa(cantidad: number, nivel = 0, semilla = 47) {
   let ms = 0;
   const anfitrion = new SesionJuego({
+    servidor: cantidad > 4,
     ahora: () => ms,
     azar: () => (semilla = (Math.imul(1664525, semilla) + 1013904223) >>> 0) / 4294967296,
   });
@@ -36,7 +37,7 @@ export function crearMesa(cantidad: number, nivel = 0, semilla = 47) {
     (canal) => clientes.find((c) => c.red.anfitrion === canal)?.red.ahora ?? ms,
   );
   for (let i = 0; i < cantidad - 1; i++) {
-    const demora = (t: number) => [20, 65, 130][i] + (Math.floor(t / 750) % 3) * 10;
+    const demora = (t: number) => [20, 65, 130][i % 3] + (Math.floor(t / 750) % 3) * 10;
     const red = new EnlaceMemoria(demora);
     const sesion = new SesionJuego({ ahora: () => red.ahora });
     sesion.enlace.invitado = true;
@@ -76,7 +77,11 @@ export function crearMesa(cantidad: number, nivel = 0, semilla = 47) {
       }
       sesion.enlace.ultimoEstado = red.ahora;
     });
-    red.invitado.enviar({ versionSucesos, nombre: ['Azul', 'Verde', 'Oro'][i], perfil: i + 1 });
+    red.invitado.enviar({
+      versionSucesos,
+      nombre: ['Azul', 'Verde', 'Oro', 'Mar', 'Sol', 'Flor', 'Luz', 'Nube', 'Cielo'][i],
+      perfil: (i + 1) % 4,
+    });
   }
   function avanzarRed(dt: number) {
     ms += dt;

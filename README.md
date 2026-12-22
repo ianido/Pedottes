@@ -8,7 +8,9 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.2.1
+## Versión 3.2.2
+
+**[Piloto local para diez jugadores](doc/16-piloto.md)**. Con Node 24 y las dependencias instaladas, usa `npm run piloto:feria` para jugar contra nueve bots o `npm run piloto` para crear partidas entre pestañas. La web pública y el archivo autónomo mantienen el límite de cuatro por WebRTC. F3 muestra también el p95 del tiempo entre cuadros y los cuadros de más de 25 ms.
 
 La portada tiene música y animaciones. Si el navegador bloquea el sonido, toca la pantalla para empezar. El botón de música o la tecla B permiten pausarla. El podio de sala suma los puntos y el bono de esa ronda. El podio final usa el total individual de toda la partida. Pulsa **Ver detalles** para consultar las estadísticas de la sala. Las animaciones respetan la preferencia de movimiento reducido del dispositivo.
 

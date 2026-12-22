@@ -36,13 +36,13 @@ export function siguiente(sesion: SesionJuego) {
     cambio: sesion.partida.tiempo + (tipo === 1 ? 3.75 : 3),
     x: 780,
     y: 510,
-    portador: 1,
+    portador: sesion.partida.heroe.numero,
     pase: sesion.partida.tiempo + 0.8,
   };
   for (const p of equipo(sesion)) {
     Object.assign(p, {
-      x: 280 + 320 * (p.numero - 1),
-      y: 745,
+      x: sesion.servidor ? 220 + 280 * ((p.numero - 1) % 5) : 280 + 320 * (p.numero - 1),
+      y: p.numero > 5 ? 275 : 745,
       d: 0,
       patin: null,
       mov: null,

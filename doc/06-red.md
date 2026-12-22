@@ -2,6 +2,8 @@
 
 [← Catálogo de módulos](05-modulos.md) · [Índice](README.md) · [Datos y récords →](07-records.md)
 
+**Actualización 3.2.2.** El [piloto local de diez participantes](16-piloto.md) permite comparar el proceso Node y las salas WebRTC. El sitio público sigue usando el navegador anfitrión con un máximo de cuatro participantes.
+
 ## Quién tiene la última palabra
 
 La topología es una estrella. Con cuatro jugadores hay tres conexiones del anfitrión a invitados. Cada invitado solo necesita su canal con el creador. El anfitrión conoce todos los jugadores y también simula vecinos, jefes, objetos, efectos y relojes.

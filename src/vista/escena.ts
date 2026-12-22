@@ -223,8 +223,8 @@ function pintarMira() {
 }
 
 export function paisaje(n = partida.sala) {
-  if (n === 3 && terreno.fondoFeria) {
-    g.drawImage(terreno.fondoFeria, 0, 0, 1560, 1000);
+  if (terreno.fondoFijo?.sala === n) {
+    g.drawImage(terreno.fondoFijo.lienzo, 0, 0, 1560, 1000);
     return;
   }
   g.fillStyle = '#382947';
@@ -284,14 +284,15 @@ export function paisaje(n = partida.sala) {
     barra(1400 + i * 26, 128, 7, 89, tinta);
   }
   etiqueta('CÁRCEL', 1454, 133, 116, '#fff2a4');
-  if (n === 3) {
-    terreno.fondoFeria = document.createElement('canvas');
-    terreno.fondoFeria.width = canvas.width;
-    terreno.fondoFeria.height = canvas.height;
-    terreno.fondoFeria
-      .getContext('2d', {
-        alpha: false,
-      })
-      ?.drawImage(canvas, 0, 0);
+  // Parque y mapas generados ya separan su suelo de las capas de clima y agua.
+  if (n < 5) {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = canvas.width;
+    lienzo.height = canvas.height;
+    const fondo = lienzo.getContext('2d', { alpha: false });
+    if (fondo) {
+      fondo.drawImage(canvas, 0, 0);
+      terreno.fondoFijo = { sala: n, lienzo };
+    }
   }
 }

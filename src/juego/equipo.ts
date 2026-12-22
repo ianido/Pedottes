@@ -57,7 +57,7 @@ export function prepararEquipo(sesion: SesionJuego) {
   Object.assign(sesion.partida.heroe, {
     perfil: sesion.partida.perfil,
     nombre: sesion.partida.jugador,
-    numero: 1,
+    numero: sesion.servidor ? sesion.partida.heroe.numero : 1,
     reto: null,
   });
   for (const p of equipo(sesion)) {

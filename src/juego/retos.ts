@@ -53,8 +53,8 @@ export function encerrar(sesion: SesionJuego, p: Jugador) {
     return;
   }
   if (!abrirReto(sesion, p, false)) return;
-  p.x = 1412 + (p.numero - 1) * 26;
-  p.y = 198;
+  p.x = (sesion.servidor ? 1402 : 1412) + ((p.numero - 1) % 5) * 26;
+  p.y = p.numero > 5 ? 158 : 198;
   sesion.eventos.emitir('captura');
 }
 

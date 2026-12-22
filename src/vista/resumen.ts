@@ -1,3 +1,4 @@
+import { pilotoLocal } from '../red/piloto.ts';
 import type { Jugador } from '../motor/entidades.ts';
 import { equipo } from '../juego/equipo.ts';
 import { medalla, tareas } from '../juego/eventos.ts';
@@ -93,8 +94,16 @@ function estadisticas(
     const f = p.ficha;
     const total = f.puntos + f.bono;
     const lider = total === mejor && total > 0 && fase.bonus === 1;
-    const y = 353 + i * 84;
-    barra(149, y - 32, 1262, 76, lider ? '#705339' : '#483457', 14);
+    const compacto = lista.length > 4;
+    const y = compacto ? 330 + i * 35 : 353 + i * 84;
+    barra(
+      149,
+      y - (compacto ? 16 : 32),
+      1262,
+      compacto ? 32 : 76,
+      lider ? '#705339' : '#483457',
+      14,
+    );
     if (lider) {
       texto('★', 176, y, 24 + 10 * fase.pulso, '#ffdd57');
     }
@@ -115,18 +124,19 @@ function estadisticas(
       texto(
         v,
         columnas[j],
-        y - 6,
-        tam,
+        compacto ? y : y - 6,
+        compacto ? Math.min(tam, 18) : tam,
         j === 8 && f.bono ? '#b4fa82' : lider ? '#ffed98' : 'white',
       );
     });
-    texto(
-      '✦ ' + medalla(p) + '     •     ' + tareas[p.mision] + (p.hecha ? '   ✓ +30' : '   —'),
-      780,
-      y + 23,
-      18,
-      '#aef6ef',
-    );
+    if (!compacto)
+      texto(
+        '✦ ' + medalla(p) + '     •     ' + tareas[p.mision] + (p.hecha ? '   ✓ +30' : '   —'),
+        780,
+        y + 23,
+        18,
+        '#aef6ef',
+      );
   });
   texto(
     '★ Mejor puntuación de la sala     •     Más de 50 % da bono     •     100 % duplica el bono máximo',
@@ -151,7 +161,9 @@ function botones(fase: ReturnType<typeof faseResumen>) {
       ? 'Sumando puntos…'
       : fase.segundos
         ? 'Siguiente sala en ' + fase.segundos + ' s'
-        : 'Espera al anfitrión'
+        : pilotoLocal()
+          ? 'Pasando de sala…'
+          : 'Espera al anfitrión'
     : accion + (tactil ? '' : '   ·   Enter');
   barra(383, 729, 794, 80, '#1c143e', 32);
   barra(389, 735, 782, 62, espera ? '#66589b' : '#bdfa67', 26);

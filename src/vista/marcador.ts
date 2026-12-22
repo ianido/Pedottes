@@ -47,6 +47,17 @@ function cabeceraEscritorio(abierta: boolean) {
   if (partida.competitivo) {
     const lista = equipo(sesion).sort((a, b) => a.numero - b.numero);
     lista.forEach((p, i) => {
+      if (lista.length > 4) {
+        const nombre = p.nombre.length > 7 ? p.nombre.slice(0, 6) + '…' : p.nombre;
+        texto(
+          nombre + ' ' + p.vidas + '♥ ' + p.tantos,
+          310 + 133 * (i % 5),
+          26 + 38 * Math.floor(i / 5),
+          14,
+          p === partida.heroe ? '#ffe372' : '#bcfaff',
+        );
+        return;
+      }
       const x = 411 + 344 * (i % 2);
       const y = 27 + 37 * Math.floor(i / 2);
       texto(

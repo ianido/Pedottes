@@ -105,6 +105,7 @@ Los enlaces abren los **106 archivos de src** (100 módulos TypeScript, un archi
 | [red/transporte.ts](../src/red/transporte.ts) | `Transporte`, `Canal` | Envío, recepción, suscripciones, bytes pendientes y cierre. |
 | [red/webrtc.ts](../src/red/webrtc.ts) | `CanalWebRTC` | Adaptador del canal de datos de PeerJS para navegador. |
 | [red/memoria.ts](../src/red/memoria.ts) | `EnlaceMemoria` | Dos extremos, colas FIFO, latencia, corte y reanudación con reloj virtual. |
+| [red/piloto.ts](../src/red/piloto.ts) | `CanalPiloto` | Transporte WebSocket y reanudación del [piloto local](16-piloto.md). |
 | [red/sala.ts](../src/red/sala.ts) | `SalaRed` | Admisión, identificación del emisor, publicación y retirada. |
 | [red/replica.ts](../src/red/replica.ts) | `leerInstantanea`, `aplicarInstantanea` | Reconstrucción y actualización del mundo del invitado. |
 | [red/medidas.ts](../src/red/medidas.ts) | `medir`, `transmitir` | Medición de tráfico JSON, ping y pong. |

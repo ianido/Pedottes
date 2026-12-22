@@ -3037,7 +3037,8 @@ console.log(
       escala = v;
     },
     drawImage(im: unknown) {
-      igual(im, terreno.fondoFeria);
+      if (!terreno.fondoFijo && partida.sala < 3) return;
+      igual(im, terreno.fondoFijo?.lienzo);
       copias++;
     },
   });
@@ -3084,10 +3085,24 @@ console.log(
   ajustarLienzo();
   igual(canvas.width, 1560);
   igual(canvas.height, 1000);
-  igual(terreno.fondoFeria, null);
+  igual(terreno.fondoFijo, null);
   igual(escala, 1);
+  for (const nivel of [4, 0, 1, 2]) {
+    partida.sala = nivel;
+    ajustarLienzo();
+    const antes = fondos,
+      usos = copias;
+    paisaje();
+    ajustarLienzo();
+    paisaje();
+    igual(fondos, antes + 1);
+    igual(copias, usos + 1);
+    igual(terreno.fondoFijo?.sala, nivel);
+  }
+  partida.sala = 4;
+  ajustarLienzo();
   console.log(
-    'OK feria con tres jugadores, dos rutas independientes, fondo reutilizado, puntero y resolución al cambiar de sala',
+    'OK feria con tres jugadores, dos rutas independientes, cinco fondos reutilizados, puntero y resolución al cambiar de sala',
   );
 }
 {

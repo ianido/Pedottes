@@ -2,6 +2,8 @@
 
 [← Extensiones](12-extensiones.md) · [Índice](README.md) · [Protocolo de red](06-red.md) · [Plan](../plans/desacoplamiento-del-motor.md)
 
+**Actualización 3.2.2.** El [piloto local de diez participantes](16-piloto.md) permite comparar el proceso Node y las salas WebRTC. El sitio público sigue usando el navegador anfitrión con un máximo de cuatro participantes.
+
 **Decisión de la versión 2.7.0.** Mantener la simulación en el navegador anfitrión y el intercambio por WebRTC para el uso familiar de hasta cuatro jugadores. La medición local muestra margen de CPU en este equipo. El principal límite funcional sigue siendo la pérdida de la sala cuando se va el creador. El anfitrión controla los resultados, por lo que las marcas actuales sirven para juego informal.
 
 ```mermaid

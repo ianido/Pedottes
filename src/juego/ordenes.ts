@@ -67,7 +67,7 @@ export function moverLocal(sesion: SesionJuego, limite: number) {
 export function orden(sesion: SesionJuego, jugador: Jugador, mensaje: unknown, latenciaMs = 0) {
   const comando = decodificar(mensaje);
   // Limitar únicamente la repetición de paquetes de interacción, nunca el teclado local.
-  if (comando?.tipo === 'interactuar' && jugador !== sesion.partida.heroe) {
+  if (comando?.tipo === 'interactuar' && (jugador !== sesion.partida.heroe || sesion.servidor)) {
     if (sesion.partida.tiempo - (jugador.ultimoToque ?? -1) <= 0.35) return false;
     jugador.ultimoToque = sesion.partida.tiempo;
   }

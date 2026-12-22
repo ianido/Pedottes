@@ -1412,7 +1412,7 @@ body.tactil {
       compartes tu marca al empezar.
     </p>
     <h3>Jugar con amigos</h3>
-    <p>
+    <p id="ayudaGrupo">
       Crea una partida y comparte las cinco cifras con hasta 3 amigos. Ellos eligen
       «Unirse» y escriben el código. El anfitrión debe mantener abierta la pestaña.
     </p>
@@ -2391,7 +2391,7 @@ body.tactil {
     Object.assign(sesion2.partida.heroe, {
       perfil: sesion2.partida.perfil,
       nombre: sesion2.partida.jugador,
-      numero: 1,
+      numero: sesion2.servidor ? sesion2.partida.heroe.numero : 1,
       reto: null
     });
     for (const p of equipo(sesion2)) {
@@ -2548,7 +2548,7 @@ body.tactil {
     clima = null;
     cocodrilos = [];
     itinerario = [];
-    fondoFeria = null;
+    fondoFijo = null;
     decorado = null;
     fondoLago;
     proximaAgua = 0;
@@ -2669,20 +2669,20 @@ body.tactil {
     depurar(lista, ahora);
     const misma = (e) => (e.grupo ?? e.tipo) === (nuevo.grupo ?? nuevo.tipo);
     const intensidad2 = (e) => Math.abs((e.factor ?? 1) - 1);
-    const previo = politica === "mayor" ? lista.filter(misma).sort((a, b) => intensidad2(b) - intensidad2(a))[0] : lista.find(misma);
+    const previo2 = politica === "mayor" ? lista.filter(misma).sort((a, b) => intensidad2(b) - intensidad2(a))[0] : lista.find(misma);
     const efecto = { ...nuevo, fin: ahora + duracion };
-    if (previo && politica !== "acumular") {
+    if (previo2 && politica !== "acumular") {
       switch (politica) {
         case "incompatible":
-          return previo;
+          return previo2;
         case "renovar":
-          previo.fin = efecto.fin;
-          return previo;
+          previo2.fin = efecto.fin;
+          return previo2;
         case "extender":
-          previo.fin += duracion;
-          return previo;
+          previo2.fin += duracion;
+          return previo2;
         case "mayor":
-          if (intensidad2(previo) > intensidad2(efecto)) return previo;
+          if (intensidad2(previo2) > intensidad2(efecto)) return previo2;
       }
       for (let i = lista.length - 1; i >= 0; i--) if (misma(lista[i])) lista.splice(i, 1);
     }
@@ -2745,8 +2745,8 @@ body.tactil {
       return;
     }
     if (!abrirReto(sesion2, p, false)) return;
-    p.x = 1412 + (p.numero - 1) * 26;
-    p.y = 198;
+    p.x = (sesion2.servidor ? 1402 : 1412) + (p.numero - 1) % 5 * 26;
+    p.y = p.numero > 5 ? 158 : 198;
     sesion2.eventos.emitir("captura");
   }
   function cerrarReto(sesion2, jugador, acierto = false) {
@@ -3671,11 +3671,12 @@ body.tactil {
 
   // src/juego/participantes.ts
   function admitir(sesion2, o) {
-    if (!["juego", "puerta"].includes(sesion2.partida.modo) || equipo(sesion2).length >= juego_default2.participantes.maximo || equipo(sesion2).some((q) => policia(q) && o.perfil === 4)) {
+    if (!["juego", "puerta"].includes(sesion2.partida.modo) || equipo(sesion2).length >= sesion2.capacidad || equipo(sesion2).some((q) => policia(q) && o.perfil === 4)) {
       return null;
     }
-    const numero = [2, 3, 4].find((i) => !sesion2.extras.some((q) => q.numero === i));
-    if (!numero) return null;
+    const grupo = equipo(sesion2);
+    let numero = 1;
+    while (grupo.some((p2) => p2.numero === numero)) numero++;
     const p = crearJugador(numero, o.nombre, o.perfil);
     p.vidas = juego_default2.participantes.vidasIniciales;
     p.escudo = juego_default2.participantes.segundosEscudo;
@@ -3692,6 +3693,16 @@ body.tactil {
   function retirar(sesion2, p) {
     const { extras: extras2, nubes: nubes2 } = sesion2;
     for (const q of equipo(sesion2)) if (q.causante === p.numero) q.causante = null;
+    if (sesion2.servidor && p === sesion2.partida.heroe && extras2.length) {
+      const relevo = extras2.shift();
+      sesion2.partida.heroe = relevo;
+      sesion2.partida.jugador = relevo.nombre;
+      sesion2.partida.perfil = relevo.perfil;
+      sesion2.partida.recarga = relevo.espera;
+      sesion2.riesgos.patin = relevo.patin ?? null;
+    }
+    const mini = sesion2.partida.aventura.mini;
+    if (mini?.portador === p.numero) mini.portador = sesion2.partida.heroe.numero;
     const indice = extras2.indexOf(p);
     if (indice >= 0) extras2.splice(indice, 1);
     for (let i = nubes2.length - 1; i >= 0; i--) if (nubes2[i].autor === p.numero) nubes2.splice(i, 1);
@@ -3886,7 +3897,10 @@ body.tactil {
   };
 
   // src/motor/sesion.ts
+  var capacidadPiloto = 10;
   var SesionJuego = class {
+    capacidad;
+    servidor;
     catalogo;
     partida = new EstadoPartida();
     terreno = new EstadoTerreno();
@@ -3907,6 +3921,8 @@ body.tactil {
     ahora;
     entrada;
     constructor(opciones2 = {}) {
+      this.servidor = opciones2.servidor ?? false;
+      this.capacidad = this.servidor ? capacidadPiloto : juego_default2.participantes.maximo;
       this.catalogo = opciones2.catalogo ?? catalogoBase;
       this.azar = opciones2.azar ?? (() => Math.random());
       this.ahora = opciones2.ahora ?? (() => performance.now());
@@ -5914,6 +5930,126 @@ body.tactil {
     });
   }
 
+  // src/red/transporte.ts
+  var Senal = class {
+    oyentes = /* @__PURE__ */ new Set();
+    escuchar = (accion2) => {
+      this.oyentes.add(accion2);
+      return () => {
+        this.oyentes.delete(accion2);
+      };
+    };
+    emitir(valor) {
+      for (const oyente of this.oyentes) oyente(valor);
+    }
+    limpiar() {
+      this.oyentes.clear();
+    }
+  };
+  var Canal = class {
+    datos = new Senal();
+    final = new Senal();
+    retorno = new Senal();
+    terminado = false;
+    alRecibir = this.datos.escuchar;
+    alCerrar = this.final.escuchar;
+    alReanudar = this.retorno.escuchar;
+    recibir(mensaje) {
+      if (this.abierto) this.datos.emitir(mensaje);
+    }
+    reanudar() {
+      if (this.abierto) this.retorno.emitir();
+    }
+    finalizar() {
+      if (this.terminado) return;
+      this.terminado = true;
+      this.datos.limpiar();
+      this.retorno.limpiar();
+      try {
+        this.final.emitir();
+      } finally {
+        this.final.limpiar();
+      }
+    }
+  };
+
+  // src/red/piloto.ts
+  function pilotoLocal() {
+    return typeof document !== "undefined" && document.documentElement?.dataset?.piloto === "local" && location.hostname === "127.0.0.1";
+  }
+  var CanalPiloto = class extends Canal {
+    socket;
+    llave = "";
+    codigo = "";
+    limite = 0;
+    reintento = 0;
+    fallo = "Se perdi\xF3 la conexi\xF3n al piloto.";
+    get abierto() {
+      return !this.terminado && this.socket?.readyState === WebSocket.OPEN && !!this.llave;
+    }
+    get pendientes() {
+      return this.socket?.bufferedAmount ?? 0;
+    }
+    enviar(m) {
+      if (!this.abierto) return false;
+      if (!this.socket || this.pendientes > juego_default2.red.limiteColaBytes) return false;
+      this.socket.send(JSON.stringify(m));
+      return true;
+    }
+    iniciar(datos3, confirmar) {
+      const abrir = () => {
+        if (this.terminado) return;
+        const socket = this.socket = new WebSocket("ws://" + location.host + "/partida");
+        socket.onopen = () => {
+          socket.send(
+            JSON.stringify(
+              this.llave ? { op: "volver", codigo: this.codigo, llave: this.llave } : datos3
+            )
+          );
+        };
+        socket.onmessage = (e) => {
+          if (this.terminado || socket !== this.socket) return;
+          const m = JSON.parse(e.data);
+          if (!m || typeof m !== "object") return;
+          if ("error" in m) {
+            this.fallo = String(m.error);
+            this.cerrar();
+            return;
+          }
+          if ("llave" in m && typeof m.llave === "string" && "codigo" in m && typeof m.codigo === "string") {
+            clearTimeout(this.limite);
+            this.limite = 0;
+            this.llave = m.llave;
+            this.codigo = m.codigo;
+            confirmar(this.codigo);
+            this.reanudar();
+            return;
+          }
+          this.recibir(m);
+        };
+        socket.onclose = () => {
+          if (this.terminado || this.socket !== socket) return;
+          if (!this.llave) {
+            this.cerrar();
+            return;
+          }
+          if (!this.limite) this.limite = window.setTimeout(() => this.cerrar(), 12e3);
+          this.reintento = window.setTimeout(abrir, 500);
+        };
+      };
+      this.limite = window.setTimeout(() => this.cerrar(), 6e3);
+      abrir();
+    }
+    cerrar() {
+      if (this.terminado) return;
+      clearTimeout(this.limite);
+      clearTimeout(this.reintento);
+      this.enviar({ op: "salir" });
+      this.socket?.close();
+      this.finalizar();
+    }
+  };
+
   // src/interfaz/ilustraciones.ts
   var sprites = datos2.figuras.map((f) => f[0]);
   var img = (i, h) => '<img height="' + h + '" src="' + sprites[i] + '" alt="">';
@@ -6114,7 +6250,7 @@ body.tactil {
     accion: [
       "Amigos",
       "Multijugador",
-      "Hasta cuatro jugadores por partida.",
+      pilotoLocal() ? "Piloto local \xB7 Hasta diez jugadores por partida." : "Hasta cuatro jugadores por partida.",
       [
         ["crear", "flag", "Crear partida", "Recibe un c\xF3digo y comp\xE1rtelo con tus amigos."],
         ["unir", "multi", "Unirse", "Entra con el c\xF3digo de cinco cifras."]
@@ -6166,6 +6302,8 @@ body.tactil {
     ];
   }
   function montarInicio() {
+    if (pilotoLocal())
+      elemento("ayudaGrupo").textContent = "Piloto local para diez. Abre otra pesta\xF1a en este equipo y comparte las cinco cifras. La sala sigue si sale el creador. Tras el resumen pasar\xE1n juntos autom\xE1ticamente.";
     formulario.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target instanceof Element && e.target.classList.contains("pick") && e.target.getAttribute("aria-pressed") === "true") {
         e.preventDefault();
@@ -6177,7 +6315,7 @@ body.tactil {
     window.addEventListener("resize", ajustar);
     elemento("casa").innerHTML = park() + '<div class="bHome"><button type="button" id="musicaInicio" aria-pressed="false"><span aria-hidden="true">\u266B</span><b>Activar m\xFAsica</b><i aria-hidden="true"></i></button><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
       (k, i) => '<button class="road" id="' + (i === 3 ? "abrirManual" : k) + '" style="--c:' + colors[i] + '">' + art(k, 69) + "<span><b>" + labels[i] + "</b><small>" + descs[i] + "</small></span><i>\u203A</i></button>"
-    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.2.1</span></footer></div>';
+    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.2.2</span></footer></div>';
     for (const id of ["solo", "multi"]) {
       elemento(id).onclick = () => {
         elemento("tipo").value = id;
@@ -7028,7 +7166,7 @@ body.tactil {
   }
   function orden(sesion2, jugador, mensaje, latenciaMs = 0) {
     const comando = decodificar(mensaje);
-    if (comando?.tipo === "interactuar" && jugador !== sesion2.partida.heroe) {
+    if (comando?.tipo === "interactuar" && (jugador !== sesion2.partida.heroe || sesion2.servidor)) {
       if (sesion2.partida.tiempo - (jugador.ultimoToque ?? -1) <= 0.35) return false;
       jugador.ultimoToque = sesion2.partida.tiempo;
     }
@@ -8113,8 +8251,16 @@ body.tactil {
       const f = p.ficha;
       const total = f.puntos + f.bono;
       const lider = total === mejor && total > 0 && fase.bonus === 1;
-      const y = 353 + i * 84;
-      barra(149, y - 32, 1262, 76, lider ? "#705339" : "#483457", 14);
+      const compacto = lista.length > 4;
+      const y = compacto ? 330 + i * 35 : 353 + i * 84;
+      barra(
+        149,
+        y - (compacto ? 16 : 32),
+        1262,
+        compacto ? 32 : 76,
+        lider ? "#705339" : "#483457",
+        14
+      );
       if (lider) {
         texto("\u2605", 176, y, 24 + 10 * fase.pulso, "#ffdd57");
       }
@@ -8135,18 +8281,19 @@ body.tactil {
         texto(
           v,
           columnas[j],
-          y - 6,
-          tam,
+          compacto ? y : y - 6,
+          compacto ? Math.min(tam, 18) : tam,
           j === 8 && f.bono ? "#b4fa82" : lider ? "#ffed98" : "white"
         );
       });
-      texto(
-        "\u2726 " + medalla(p) + "     \u2022     " + tareas[p.mision] + (p.hecha ? "   \u2713 +30" : "   \u2014"),
-        780,
-        y + 23,
-        18,
-        "#aef6ef"
-      );
+      if (!compacto)
+        texto(
+          "\u2726 " + medalla(p) + "     \u2022     " + tareas[p.mision] + (p.hecha ? "   \u2713 +30" : "   \u2014"),
+          780,
+          y + 23,
+          18,
+          "#aef6ef"
+        );
     });
     texto(
       "\u2605 Mejor puntuaci\xF3n de la sala     \u2022     M\xE1s de 50 % da bono     \u2022     100 % duplica el bono m\xE1ximo",
@@ -8160,7 +8307,7 @@ body.tactil {
     const { modo } = partida;
     const espera = modo === "resumen" && !puedeAvanzar(sesion);
     const accion2 = modo === "resumen" ? "Ir a la sala " + (partida.sala + 2) : modo === "reintento" ? "Reintentar sala" : "Volver al inicio";
-    const mensaje = espera ? fase.contando ? "Sumando puntos\u2026" : fase.segundos ? "Siguiente sala en " + fase.segundos + " s" : "Espera al anfitri\xF3n" : accion2 + (tactil ? "" : "   \xB7   Enter");
+    const mensaje = espera ? fase.contando ? "Sumando puntos\u2026" : fase.segundos ? "Siguiente sala en " + fase.segundos + " s" : pilotoLocal() ? "Pasando de sala\u2026" : "Espera al anfitri\xF3n" : accion2 + (tactil ? "" : "   \xB7   Enter");
     barra(383, 729, 794, 80, "#1c143e", 32);
     barra(389, 735, 782, 62, espera ? "#66589b" : "#bdfa67", 26);
     texto(mensaje, 780, 766, 30, espera ? "#fff9df" : tinta);
@@ -8779,6 +8926,17 @@ body.tactil {
     if (partida.competitivo) {
       const lista = equipo(sesion).sort((a, b) => a.numero - b.numero);
       lista.forEach((p, i) => {
+        if (lista.length > 4) {
+          const nombre = p.nombre.length > 7 ? p.nombre.slice(0, 6) + "\u2026" : p.nombre;
+          texto(
+            nombre + " " + p.vidas + "\u2665 " + p.tantos,
+            310 + 133 * (i % 5),
+            26 + 38 * Math.floor(i / 5),
+            14,
+            p === partida.heroe ? "#ffe372" : "#bcfaff"
+          );
+          return;
+        }
         const x = 411 + 344 * (i % 2);
         const y = 27 + 37 * Math.floor(i / 2);
         texto(
@@ -9198,15 +9356,15 @@ body.tactil {
   function copiar(destino, fuente, k) {
     destino[k] = fuente[k];
   }
-  function cambios(previo, actual) {
+  function cambios(previo2, actual) {
     const delta = {};
     for (const k of Object.keys(actual)) {
       const v = actual[k];
-      if (v !== previo[k] && (typeof v !== "object" || JSON.stringify(v) !== JSON.stringify(previo[k]))) {
+      if (v !== previo2[k] && (typeof v !== "object" || JSON.stringify(v) !== JSON.stringify(previo2[k]))) {
         delta[k] = v;
       }
     }
-    for (const k of Object.keys(previo)) {
+    for (const k of Object.keys(previo2)) {
       if (!Object.hasOwn(actual, k)) {
         delta[k] = null;
       }
@@ -9297,9 +9455,13 @@ body.tactil {
     colas = /* @__PURE__ */ new Map();
     bases = /* @__PURE__ */ new WeakMap();
     ultimoEnvio = -Infinity;
-    aceptar(canal) {
+    aceptar(canal, titular = false) {
       if (this.canales.has(canal)) return;
       this.canales.add(canal);
+      if (titular && this.sesion.servidor) {
+        this.enlaces.set(canal, this.sesion.partida.heroe);
+        this.colas.set(canal, []);
+      }
       canal.alCerrar(() => this.quitar(canal));
       canal.alReanudar(() => this.bases.delete(canal));
       canal.alRecibir((mensaje) => {
@@ -9328,13 +9490,20 @@ body.tactil {
       if (!this.enlaces.size || ahora - this.ultimoEnvio < juego_default2.red.estadoMs) return;
       this.ultimoEnvio = ahora;
       const estado = foto(this.sesion);
+      const paquetes = /* @__PURE__ */ new Map();
       for (const [canal, p] of this.enlaces) {
         if (!canal.abierto || canal.pendientes > juego_default2.red.limiteColaBytes) continue;
         const tiempo2 = this.sesion.partida.tiempo;
         const aplicado = Math.round(
           Math.min(juego_default2.red.caducidadMovimientoMs, (tiempo2 - (p.orden ?? tiempo2)) * 1e3)
         ) / 1e3;
-        const mensaje = { ...paquete(this.bases.get(canal), estado), numero: p.numero, aplicado };
+        const base = this.bases.get(canal);
+        let datos3 = paquetes.get(base);
+        if (!datos3) {
+          datos3 = paquete(base, estado);
+          paquetes.set(base, datos3);
+        }
+        const mensaje = { ...datos3, numero: p.numero, aplicado };
         const cola = this.colas.get(canal);
         if (cola) Object.assign(mensaje, { versionSucesos, sucesos: cola.slice() });
         if (transmitir(canal, mensaje)) {
@@ -9365,11 +9534,11 @@ body.tactil {
     if (partida.modo !== "inicio") {
       registrarMarca(true);
     }
-    const previo = enlace.peer;
+    const previo2 = enlace.peer;
     enlace.peer = null;
     enlace.canal?.cerrar();
     salaRed.cerrar();
-    previo?.destroy();
+    previo2?.destroy();
     enlace.canal = null;
     entradas.length = 0;
     partida.competitivo = false;
@@ -9440,13 +9609,13 @@ body.tactil {
       cambio: sesion2.partida.tiempo + (tipo === 1 ? 3.75 : 3),
       x: 780,
       y: 510,
-      portador: 1,
+      portador: sesion2.partida.heroe.numero,
       pase: sesion2.partida.tiempo + 0.8
     };
     for (const p of equipo(sesion2)) {
       Object.assign(p, {
-        x: 280 + 320 * (p.numero - 1),
-        y: 745,
+        x: sesion2.servidor ? 220 + 280 * ((p.numero - 1) % 5) : 280 + 320 * (p.numero - 1),
+        y: p.numero > 5 ? 275 : 745,
         d: 0,
         patin: null,
         mov: null,
@@ -10177,49 +10346,6 @@ body.tactil {
   }
   var reflejar3;
 
-  // src/red/transporte.ts
-  var Senal = class {
-    oyentes = /* @__PURE__ */ new Set();
-    escuchar = (accion2) => {
-      this.oyentes.add(accion2);
-      return () => {
-        this.oyentes.delete(accion2);
-      };
-    };
-    emitir(valor) {
-      for (const oyente of this.oyentes) oyente(valor);
-    }
-    limpiar() {
-      this.oyentes.clear();
-    }
-  };
-  var Canal = class {
-    datos = new Senal();
-    final = new Senal();
-    retorno = new Senal();
-    terminado = false;
-    alRecibir = this.datos.escuchar;
-    alCerrar = this.final.escuchar;
-    alReanudar = this.retorno.escuchar;
-    recibir(mensaje) {
-      if (this.abierto) this.datos.emitir(mensaje);
-    }
-    reanudar() {
-      if (this.abierto) this.retorno.emitir();
-    }
-    finalizar() {
-      if (this.terminado) return;
-      this.terminado = true;
-      this.datos.limpiar();
-      this.retorno.limpiar();
-      try {
-        this.final.emitir();
-      } finally {
-        this.final.limpiar();
-      }
-    }
-  };
-
   // src/red/webrtc.ts
   var CanalWebRTC = class extends Canal {
     constructor(conexion) {
@@ -10394,10 +10520,10 @@ body.tactil {
       if (estado.modo === "mini" && (jugadorLocal.quemado ?? 0) > estado.t && partida.heroe.quemado !== jugadorLocal.quemado)
         sonido(false);
       for (const p of estado.vecinos) {
-        const previo = vecinos.find((q) => q.idEntidad === p.idEntidad);
-        if (previo?.hasta !== void 0 && previo.hasta > estado.t) {
-          p.frase = previo.frase;
-          p.hasta = previo.hasta;
+        const previo2 = vecinos.find((q) => q.idEntidad === p.idEntidad);
+        if (previo2?.hasta !== void 0 && previo2.hasta > estado.t) {
+          p.frase = previo2.frase;
+          p.hasta = previo2.hasta;
         }
       }
     }
@@ -10644,6 +10770,41 @@ body.tactil {
       });
     });
   }
+  function conectarPiloto() {
+    const unir = elemento("accion").value === "unir";
+    const canal = new CanalPiloto();
+    enlace.canal = canal;
+    const actual = {
+      get open() {
+        return canal.abierto;
+      },
+      destroy: () => canal.cerrar()
+    };
+    enlace.peer = actual;
+    canal.alRecibir((m) => {
+      if (enlace.peer === actual && !medir(canal, m)) recibir(m);
+    });
+    canal.alCerrar(() => {
+      if (enlace.peer === actual) salir(canal.fallo);
+    });
+    canal.iniciar(
+      {
+        op: unir ? "unir" : "crear",
+        alta: { nombre: partida.jugador, perfil: partida.perfil, versionSucesos, ...preferencias() },
+        codigo: unir ? elemento("codigo").value : "",
+        duelo: elemento("reglas").value === "duelo",
+        fiesta: elemento("fiestero").value === "si"
+      },
+      (codigo) => {
+        enlace.codigo = codigo;
+        enlace.invitado = true;
+        enlace.ultimoEstado = 0;
+        enlace.baseRecibida = null;
+        enlace.movimientos = [];
+        enlace.andando = false;
+      }
+    );
+  }
   function comenzar() {
     if (elemento("tipo")?.value !== "multi") {
       iniciar(sesion, 0);
@@ -10656,6 +10817,7 @@ body.tactil {
     if (enlace.peer) {
       return;
     }
+    if (pilotoLocal()) return conectarPiloto();
     if (window.Peer) {
       return conectar();
     }
@@ -10795,12 +10957,13 @@ body.tactil {
     } else {
       limiteFeria = 10;
       lentos = fluidos = 0;
-      terreno.fondoFeria = null;
     }
+    if (partida.modo === "inicio" || terreno.fondoFijo?.sala !== partida.sala)
+      terreno.fondoFijo = null;
     if (canvas.width === 1560 * escala) {
       return;
     }
-    terreno.fondoFeria = null;
+    terreno.fondoFijo = null;
     canvas.width = 1560 * escala;
     canvas.height = 1e3 * escala;
     g.setTransform(escala, 0, 0, escala, 0, 0);
@@ -11741,8 +11904,8 @@ body.tactil {
     g.restore();
   }
   function paisaje(n = partida.sala) {
-    if (n === 3 && terreno.fondoFeria) {
-      g.drawImage(terreno.fondoFeria, 0, 0, 1560, 1e3);
+    if (terreno.fondoFijo?.sala === n) {
+      g.drawImage(terreno.fondoFijo.lienzo, 0, 0, 1560, 1e3);
       return;
     }
     g.fillStyle = "#382947";
@@ -11802,13 +11965,15 @@ body.tactil {
       barra(1400 + i * 26, 128, 7, 89, tinta);
     }
     etiqueta("C\xC1RCEL", 1454, 133, 116, "#fff2a4");
-    if (n === 3) {
-      terreno.fondoFeria = document.createElement("canvas");
-      terreno.fondoFeria.width = canvas.width;
-      terreno.fondoFeria.height = canvas.height;
-      terreno.fondoFeria.getContext("2d", {
-        alpha: false
-      })?.drawImage(canvas, 0, 0);
+    if (n < 5) {
+      const lienzo = document.createElement("canvas");
+      lienzo.width = canvas.width;
+      lienzo.height = canvas.height;
+      const fondo = lienzo.getContext("2d", { alpha: false });
+      if (fondo) {
+        fondo.drawImage(canvas, 0, 0);
+        terreno.fondoFijo = { sala: n, lienzo };
+      }
     }
   }
 
@@ -11886,13 +12051,30 @@ body.tactil {
   }
 
   // src/red/diagnostico.ts
+  var previo = 0;
+  var p95 = 0;
+  var largos = 0;
+  var intervalos = [];
   function diagnostico() {
     const ahora = performance.now();
     const lapso = ahora - red.inicio;
     const canales = enlace.invitado ? [enlace.canal] : [...enlaces.keys()];
     sondear(canales, ahora);
+    if (enlace.mostrarRed && !document.hidden) {
+      if (previo && intervalos.length < 500) intervalos.push(ahora - previo);
+      previo = ahora;
+    } else {
+      previo = 0;
+      p95 = largos = intervalos.length = 0;
+    }
     red.cuadros++;
     if (lapso >= 1e3) {
+      if (intervalos.length) {
+        intervalos.sort((a, b) => a - b);
+        p95 = intervalos[Math.ceil(intervalos.length * 0.95) - 1];
+        largos = intervalos.filter((d) => d > 25).length;
+        intervalos.length = 0;
+      }
       red.fps = Math.round(red.cuadros * 1e3 / lapso);
       rendimientoFeria(red.fps, lapso);
       red.sube = red.salida / lapso;
@@ -11905,7 +12087,8 @@ body.tactil {
     }
     const lista = canales.filter((c) => !!c?.abierto);
     const lineas = [
-      "F3   \u2022   " + (enlace.invitado ? "Invitado" : enlace.codigo ? "Anfitri\xF3n" : "Individual") + "   \u2022   " + red.fps + " FPS" + (partida.sala === 3 ? "   \u2022   " + canvas.width + "\xD7" + canvas.height : ""),
+      "F3   \u2022   " + (enlace.invitado ? pilotoLocal() ? "Piloto" : "Invitado" : enlace.codigo ? "Anfitri\xF3n" : "Individual") + "   \u2022   " + red.fps + " FPS" + (partida.sala === 3 ? "   \u2022   " + canvas.width + "\xD7" + canvas.height : ""),
+      "p95   " + p95.toFixed(1) + " ms   \u2022   " + largos + " cuadros de m\xE1s de 25 ms",
       "Audio   " + estadoAudio() + "   \u2022   R para reiniciar",
       "JSON  \u2191 " + red.sube.toFixed(1) + "   \u2193 " + red.baja.toFixed(1) + " kB/s",
       enlace.invitado ? "\xDAltima foto hace " + Math.round(ahora - enlace.ultimoEstado) + " ms   \u2022   Suavizado " + intervaloVisual + " ms" : "Historial de posiciones   " + historial.length + " muestras",
