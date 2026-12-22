@@ -1,3 +1,4 @@
+import './binario.ts';
 import { ajustes } from '../src/base/parametros.ts';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

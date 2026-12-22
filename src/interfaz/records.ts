@@ -57,7 +57,11 @@ async function leerServidor(tipo: number) {
     .map((m: unknown) => ({ ...(typeof m === 'object' && m ? m : {}), modo: tipo }))
     .filter(esMarca);
 }
-if (elemento('pantalla') && location.protocol === 'https:') {
+if (
+  elemento('pantalla') &&
+  location.protocol === 'https:' &&
+  !document.documentElement?.dataset?.piloto
+) {
   leerServidor(0)
     .then(() => {
       interfazLocal.servidorListo = true;

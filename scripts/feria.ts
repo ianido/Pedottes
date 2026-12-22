@@ -1,3 +1,4 @@
+import { empaquetar, desempaquetar } from '../src/red/binario.ts';
 /** Nueve clientes sin dibujo para medir el décimo en el navegador del desarrollador. */
 import { WebSocket } from 'ws';
 import { iniciar } from '../src/juego/salas.ts';
@@ -20,7 +21,7 @@ export function ensayarFeria(server: ReturnType<typeof crearServidor>, url: stri
         c.on('error', () => c.terminate());
         c.once('open', () =>
           c.send(
-            JSON.stringify({
+            empaquetar({
               op: 'unir',
               codigo: partida.codigo,
               alta: { nombre, perfil: i % 4, versionSucesos },
@@ -28,9 +29,10 @@ export function ensayarFeria(server: ReturnType<typeof crearServidor>, url: stri
           ),
         );
         c.on('message', (bytes) => {
-          const m: unknown = JSON.parse(bytes.toString());
+          if (!Buffer.isBuffer(bytes)) return;
+          const m = desempaquetar(bytes);
           if (m && typeof m === 'object' && 'ping' in m && c.readyState === WebSocket.OPEN)
-            c.send(JSON.stringify({ pong: m.ping }));
+            c.send(empaquetar({ pong: m.ping }));
         });
         return c;
       });
@@ -43,7 +45,7 @@ export function ensayarFeria(server: ReturnType<typeof crearServidor>, url: stri
         ) {
           clearInterval(mover);
           for (const c of bots) {
-            if (c.readyState === WebSocket.OPEN) c.send(JSON.stringify({ op: 'salir' }));
+            if (c.readyState === WebSocket.OPEN) c.send(empaquetar({ op: 'salir' }));
             c.close();
           }
           return;
@@ -54,14 +56,14 @@ export function ensayarFeria(server: ReturnType<typeof crearServidor>, url: stri
           const p = s.extras.find((p) => p.nombre === nombres[i]);
           if (!p) continue;
           if (p.reto) {
-            if (seq % 30 === 0) c.send(JSON.stringify({ resultado: solucion(p.reto) }));
+            if (seq % 30 === 0) c.send(empaquetar({ resultado: solucion(p.reto) }));
             continue;
           }
           const a = seq / 65 + i * 1.8;
           const x = Math.cos(a),
             y = Math.sin(a);
-          c.send(JSON.stringify({ mov: [x, y, 65], seq }));
-          if (seq % 15 === i) c.send(JSON.stringify({ tiro: [x, y] }));
+          c.send(empaquetar({ mov: [x, y, 65], seq }));
+          if (seq % 15 === i) c.send(empaquetar({ tiro: [x, y] }));
         }
       }, 1000 / 30);
       mover.unref();

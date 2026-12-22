@@ -6,7 +6,7 @@ import { canvas } from '../base/pantalla.ts';
 import { estadoAudio } from '../audio/efectos.ts';
 import { intervaloVisual, compensacion } from './latencia.ts';
 import { barra, texto } from '../vista/lienzo.ts';
-import { pilotoLocal } from './piloto.ts';
+import { enPiloto } from './piloto.ts';
 import { medidas, red, sondear } from './medidas.ts';
 
 // Tomar muestras solo con F3 visible y acotar el trabajo en pantallas rápidas.
@@ -48,7 +48,7 @@ export function diagnostico() {
   const lineas = [
     'F3   •   ' +
       (enlace.invitado
-        ? pilotoLocal()
+        ? enPiloto()
           ? 'Piloto'
           : 'Invitado'
         : enlace.codigo
@@ -60,7 +60,12 @@ export function diagnostico() {
       (partida.sala === 3 ? '   •   ' + canvas.width + '×' + canvas.height : ''),
     'p95   ' + p95.toFixed(1) + ' ms   •   ' + largos + ' cuadros de más de 25 ms',
     'Audio   ' + estadoAudio() + '   •   R para reiniciar',
-    'JSON  ↑ ' + red.sube.toFixed(1) + '   ↓ ' + red.baja.toFixed(1) + ' kB/s',
+    (enlace.invitado && enPiloto() ? 'PD1' : 'JSON') +
+      '  ↑ ' +
+      red.sube.toFixed(1) +
+      '   ↓ ' +
+      red.baja.toFixed(1) +
+      ' kB/s',
     enlace.invitado
       ? 'Última foto hace ' +
         Math.round(ahora - enlace.ultimoEstado) +

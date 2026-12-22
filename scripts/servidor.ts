@@ -1,4 +1,6 @@
-/** Piloto de un solo proceso. Sirve exclusivamente la copia autónoma en loopback. */
+import { empaquetar, desempaquetar } from '../src/red/binario.ts';
+import type { accesoPrivado } from './acceso.ts';
+/** Un proceso por piloto. Sin configuración explícita solo escucha en loopback. */
 import { createServer } from 'node:http';
 import { randomInt, randomUUID } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -13,6 +15,7 @@ import { sondear } from '../src/red/medidas.ts';
 
 const plazo = 15000;
 class Plaza extends Canal {
+  readonly tamanoMensaje = { entrada: 0, salida: 0 };
   readonly llave = randomUUID();
   socket?: WebSocket;
   vence = Infinity;
@@ -24,7 +27,9 @@ class Plaza extends Canal {
   }
   enviar(m: unknown) {
     if (!this.socket || !this.abierto) return false;
-    this.socket.send(JSON.stringify(m));
+    const bytes = empaquetar(m);
+    this.tamanoMensaje.salida = bytes.length;
+    this.socket.send(bytes);
     return true;
   }
   asociar(socket: WebSocket, codigo: string) {
@@ -94,7 +99,11 @@ class Partida {
   }
 }
 
-export function crearServidor(pagina: string) {
+export function crearServidor(pagina: string, privado?: ReturnType<typeof accesoPrivado>) {
+  const juego = pagina.replace(
+    '<html lang="es">',
+    '<html lang="es" data-piloto="' + (privado ? 'privado' : 'local') + '">',
+  );
   const salas = new Map<string, Partida>();
   const local = () => {
     const direccion = http.address();
@@ -102,23 +111,35 @@ export function crearServidor(pagina: string) {
     return '127.0.0.1:' + direccion.port;
   };
   const http = createServer((req, res) => {
-    if (req.headers.host !== local() || req.method !== 'GET' || req.url !== '/') {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    if (req.method === 'GET' && req.url === '/salud') {
+      res.writeHead(200).end('OK');
+      return;
+    }
+    if (req.headers.host !== (privado?.host ?? local())) {
+      res.writeHead(403).end();
+      return;
+    }
+    if (privado && req.method === 'POST' && req.url === '/entrar') {
+      privado.entrar(req, res);
+      return;
+    }
+    if (req.method !== 'GET' || req.url !== '/') {
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Frame-Options': 'DENY',
-    });
-    res.end(pagina.replace('<html lang="es">', '<html lang="es" data-piloto="local">'));
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(privado && !privado.autorizado(req) ? privado.formulario : juego);
   });
   const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
   http.on('upgrade', (req, socket, head) => {
     if (
       req.url !== '/partida' ||
-      req.headers.host !== local() ||
-      req.headers.origin !== 'http://' + local() ||
+      req.headers.host !== (privado?.host ?? local()) ||
+      req.headers.origin !== (privado?.origen ?? 'http://' + local()) ||
+      (privado && !privado.autorizado(req)) ||
       ws.clients.size >= 64
     ) {
       socket.destroy();
@@ -132,7 +153,7 @@ export function crearServidor(pagina: string) {
       cantidad = 0;
     const espera = setTimeout(() => socket.terminate(), 5000);
     const rechazar = (motivo: string) => {
-      socket.send(JSON.stringify({ error: motivo }));
+      socket.send(empaquetar({ error: motivo }));
       socket.close(1008);
     };
     socket.on('error', () => socket.terminate());
@@ -146,17 +167,20 @@ export function crearServidor(pagina: string) {
         ventana = performance.now();
         cantidad = 0;
       }
-      if (binario || ++cantidad > 150) return socket.close(1008);
+      if (!binario || !Buffer.isBuffer(bytes) || ++cantidad > 150) return socket.close(1008);
       let m: unknown;
       try {
-        m = JSON.parse(bytes.toString());
+        m = desempaquetar(bytes);
       } catch {
         return socket.close(1007);
       }
       if (!m || typeof m !== 'object' || Array.isArray(m)) return socket.close(1008);
       if (plaza) {
         if ('op' in m && m.op === 'salir') plaza.cerrar();
-        else plaza.procesar(m);
+        else {
+          plaza.tamanoMensaje.entrada = bytes.length;
+          plaza.procesar(m);
+        }
         return;
       }
       if (!('op' in m)) return rechazar('Falta el alta.');
@@ -212,10 +236,12 @@ export function crearServidor(pagina: string) {
   });
   return {
     salas,
-    async abrir(puerto = 0) {
+    async abrir(puerto = 0, interfaz: '127.0.0.1' | '0.0.0.0' = '127.0.0.1') {
+      if (interfaz === '0.0.0.0' && !privado)
+        throw Error('La escucha externa requiere acceso privado');
       await new Promise<void>((resolver, rechazar) => {
         http.once('error', rechazar);
-        http.listen(puerto, '127.0.0.1', resolver);
+        http.listen(puerto, interfaz, resolver);
       });
       return 'http://' + local();
     },

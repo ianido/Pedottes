@@ -2,7 +2,11 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const nombre = process.argv.includes('--medir') ? 'infraestructura' : 'red';
+const nombre = process.argv.includes('--trafico')
+  ? 'trafico'
+  : process.argv.includes('--medir')
+    ? 'infraestructura'
+    : 'red';
 const salida = resolve('obj', nombre + '.mjs');
 const { metafile } = await build({
   entryPoints: ['tests/' + nombre + '.ts'],

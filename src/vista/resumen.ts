@@ -1,4 +1,4 @@
-import { pilotoLocal } from '../red/piloto.ts';
+import { enPiloto } from '../red/piloto.ts';
 import type { Jugador } from '../motor/entidades.ts';
 import { equipo } from '../juego/equipo.ts';
 import { medalla, tareas } from '../juego/eventos.ts';
@@ -161,7 +161,7 @@ function botones(fase: ReturnType<typeof faseResumen>) {
       ? 'Sumando puntos…'
       : fase.segundos
         ? 'Siguiente sala en ' + fase.segundos + ' s'
-        : pilotoLocal()
+        : enPiloto()
           ? 'Pasando de sala…'
           : 'Espera al anfitrión'
     : accion + (tactil ? '' : '   ·   Enter');

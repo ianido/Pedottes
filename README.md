@@ -8,7 +8,9 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.2.2
+## Versión 3.3.0
+
+**[Prueba por Internet con diez jugadores](doc/17-piloto-internet.md)**. El servidor usa WebSocket binario PD1. Incluye una plantilla de Render con acceso privado. Para comparar el tráfico con JSON usa `npm run medir:trafico`.
 
 **[Piloto local para diez jugadores](doc/16-piloto.md)**. Con Node 24 y las dependencias instaladas, usa `npm run piloto:feria` para jugar contra nueve bots o `npm run piloto` para crear partidas entre pestañas. La web pública y el archivo autónomo mantienen el límite de cuatro por WebRTC. F3 muestra también el p95 del tiempo entre cuadros y los cuadros de más de 25 ms.
 
@@ -182,7 +184,7 @@ El invitado envía dirección, distancia máxima y número de orden al cambiar d
 
 En la feria, cada equipo reutiliza el fondo y adapta el detalle al tamaño de la ventana. Tras dos mediciones consecutivas por debajo de 40 FPS baja la resolución interna hasta un mínimo de 936 × 600. Se recupera por pasos tras ocho segundos a 55 FPS o más. Los controles, las colisiones y la velocidad del juego conservan sus coordenadas originales.
 
-F3 muestra FPS, resolución interna en la feria, tráfico JSON aproximado en kB/s y ping por conexión. El anfitrión ve la compensación y las muestras de posición. El invitado ve cuánto tiempo pasó desde la última actualización recibida y los bytes pendientes de envío.
+F3 muestra FPS, resolución interna en la feria, tráfico en kB/s (JSON en WebRTC o PD1 en el piloto) y ping por conexión. El anfitrión ve la compensación y las muestras de posición. El invitado ve cuánto tiempo pasó desde la última actualización recibida y los bytes pendientes de envío.
 
 En el canal fiable y ordenado de PeerJS, cada invitado tiene su propia copia de referencia. El anfitrión envía los campos modificados, renueva la foto completa aproximadamente cada segundo y al cambiar de sala o fase, y omite envíos cuando la cola supera 8 KiB. Las coordenadas de red se redondean a tres decimales. Las pruebas comparan 200 mensajes JSON con una aproximación al formato anterior sobre el mismo recorrido. Se excluyen cabeceras y tráfico de transporte. La reducción de bytes no mide el tiempo de ida y vuelta.
 

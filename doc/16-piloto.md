@@ -13,18 +13,19 @@ En la raíz del repositorio usa Node 24 y ejecuta `npm ci` al preparar el proyec
 
 El ensayo de feria sirve para medir una sala. Los bots no planifican el camino a la puerta. Para la campaña usa el piloto sin bots. En ambos pilotos el servidor pasa automáticamente de sala cuando termina la animación y la espera del resumen. En competitivo los jugadores todavía deben reunirse en la puerta. Al salir el creador de la prueba de feria se retiran los bots.
 
-El archivo autónomo y Vercel mantienen las salas WebRTC para cuatro personas. Solo la página servida desde el proceso local activa el piloto. Los códigos de ambos sistemas son independientes. El servidor escucha únicamente en la dirección de bucle local y solo sirve la página y su WebSocket. No expongas el puerto a Internet.
+El archivo autónomo y Vercel mantienen las salas WebRTC para cuatro personas. El piloto se activa al entrar en la página de Node, localmente o mediante el [servicio privado de Render](17-piloto-internet.md). Los códigos de ambos sistemas son independientes. En los dos comandos locales el servidor escucha únicamente en la dirección de bucle local y solo sirve la página y su WebSocket. No expongas el puerto a Internet.
 
 ## Qué se reutilizó
 
 La versión 3.2.1 ya tenía un motor por sesión independiente de la interfaz, simulación sin pantalla, pruebas de cuatro bots, repeticiones, transporte en memoria, instantáneas con diferencias, predicción, compensación y el panel F3. El [laboratorio](15-laboratorio.md) sigue siendo la herramienta para editar salas y reproducir entradas.
 
-El [servidor](../scripts/servidor.ts) crea una sesión y una [SalaRed](../src/red/sala.ts) por código. El reloj avanza unas 60 veces por segundo, en pasos de física de hasta 10 ms. El servidor decide posiciones, colisiones, tiros, premios y transiciones. Todos los navegadores envían órdenes, incluido el creador. Se conservan el protocolo JSON incremental y el intervalo mínimo de 50 ms entre estados. Si varias conexiones comparten la misma base se calcula la diferencia una vez. Cada una mantiene su confirmación de movimiento, cola de eventos y base tras el envío.
+El [servidor](../scripts/servidor.ts) crea una sesión y una [SalaRed](../src/red/sala.ts) por código. El reloj avanza unas 60 veces por segundo, en pasos de física de hasta 10 ms. El servidor decide posiciones, colisiones, tiros, premios y transiciones. Todos los navegadores envían órdenes, incluido el creador. El protocolo binario PD1 conserva la actualización incremental y el intervalo mínimo de 50 ms entre estados. Si varias conexiones comparten la misma base se calcula la diferencia una vez. Cada una mantiene su confirmación de movimiento, cola de eventos y base tras el envío.
 
 La capacidad experimental es diez por sala y cinco salas por proceso. Son topes del piloto, no una estimación de capacidad comercial. El [cliente](../src/red/piloto.ts) conserva en memoria una clave aleatoria por plaza. Tras una desconexión inesperada intenta volver durante 12 segundos. El servidor reserva la plaza durante 15 segundos tras detectar el corte. Al volver se entrega un estado completo. El reloj sigue corriendo y el jugador puede recibir impactos. Salir explícitamente libera la plaza. El primer participante conectado puede relevar al creador sin cambiar su propio número. Recargar la página pierde la clave. Detener el proceso pierde todas las salas.
 
 ## Pruebas y medidas
 
+- `npm run medir:trafico` compara [JSON con PD1](17-piloto-internet.md) sobre los mismos mensajes con diez clientes.
 - `npm run prueba:piloto` abre un puerto efímero, comprueba el origen, diez conexiones WebSocket, el rechazo de la undécima, aislamiento, reconexión, relevo, cárcel, puerta, intermedio, limpieza y bots.
 - `npm run medir:infraestructura` compara 1, 2, 4 y 10 jugadores en la casa, la feria y el parque durante 90 segundos simulados por combinación.
 - `npm run prueba:hora` recorre 40 tandas de 90 segundos con diez jugadores en una sesión y rota por los once escenarios. Conserva los canales y toma muestras del heap después de solicitar recolección de basura. Las transiciones son forzadas y la simulación va tan rápido como permite Node.
@@ -44,4 +45,4 @@ En otro ensayo de 15 segundos, un Chrome sin interfaz ni aceleración gráfica d
 
 ## Próximas decisiones
 
-Validar en equipos modestos y con sesiones largas, medir memoria y tráfico del proceso de partidas y comparar la codificación binaria con JSON. Antes de abrir el servidor a Internet hacen falta transporte cifrado, control de acceso, límites por origen, supervisión, pruebas de capacidad y recuperación tras reinicios. Los perfiles persistentes y los récords verificados por el servidor siguen pendientes. El piloto no usa credenciales ni cambia la API pública de récords.
+Validar en equipos modestos y con sesiones largas. Para la prueba privada usa la [guía de Render](17-piloto-internet.md). Antes de abrir al público faltan supervisión, pruebas de capacidad y recuperación tras reinicios. Los perfiles persistentes y los récords verificados por el servidor siguen pendientes.

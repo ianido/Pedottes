@@ -1,0 +1,13 @@
+# Una sola instancia. Reiniciar o redesplegar termina las partidas en memoria.
+services:
+  - type: web
+    name: pedottes-piloto
+    runtime: node
+    plan: free
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run piloto:internet
+    healthCheckPath: /salud
+    envVars:
+      - key: PILOTO_CLAVE
+        generateValue: true

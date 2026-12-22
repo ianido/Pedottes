@@ -14,12 +14,12 @@ const red = {
 
 export function transmitir(canal: Transporte, mensaje: unknown) {
   if (!canal.enviar(mensaje)) return false;
-  red.salida += codificador.encode(JSON.stringify(mensaje)).length;
+  red.salida += canal.tamanoMensaje?.salida ?? codificador.encode(JSON.stringify(mensaje)).length;
   return true;
 }
 
 export function medir(canal: Transporte, mensaje: unknown, ahora = performance.now()) {
-  red.entrada += codificador.encode(JSON.stringify(mensaje)).length;
+  red.entrada += canal.tamanoMensaje?.entrada ?? codificador.encode(JSON.stringify(mensaje)).length;
   if (!mensaje || typeof mensaje !== 'object') return false;
   if ('ping' in mensaje && Number.isFinite(mensaje.ping)) {
     transmitir(canal, {

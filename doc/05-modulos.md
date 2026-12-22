@@ -2,7 +2,7 @@
 
 [← Parámetros y configuración](04-parametros.md) · [Índice](README.md) · [Multijugador y sincronización →](06-red.md)
 
-Los enlaces abren los **106 archivos de src** (100 módulos TypeScript, un archivo de declaraciones, cuatro estilos y una configuración JSON) y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
+Los enlaces abren los **114 archivos de src** (108 módulos TypeScript, un archivo de declaraciones, cuatro estilos y una configuración JSON) y las piezas externas que los acompañan. Busca el símbolo indicado dentro del archivo. Algunos son auxiliares internos. Para leer un caso de extremo a extremo sigue [el recorrido de un disparo](03-simulacion.md).
 
 [Base](#entrada-y-estado) · [Interfaz](#interfaz-y-estilos) · [Juego](#reglas-de-la-partida) · [Mundo](#espacio-y-entorno) · [Red](#red) · [Vista y audio](#dibujo-y-sonido) · [C#](#generador-en-c) · [Herramientas](#herramientas-y-servicios)
 
@@ -105,10 +105,11 @@ Los enlaces abren los **106 archivos de src** (100 módulos TypeScript, un archi
 | [red/transporte.ts](../src/red/transporte.ts) | `Transporte`, `Canal` | Envío, recepción, suscripciones, bytes pendientes y cierre. |
 | [red/webrtc.ts](../src/red/webrtc.ts) | `CanalWebRTC` | Adaptador del canal de datos de PeerJS para navegador. |
 | [red/memoria.ts](../src/red/memoria.ts) | `EnlaceMemoria` | Dos extremos, colas FIFO, latencia, corte y reanudación con reloj virtual. |
+| [red/binario.ts](../src/red/binario.ts) | `empaquetar`, `desempaquetar` | Protocolo [PD1](17-piloto-internet.md) para el piloto WebSocket. |
 | [red/piloto.ts](../src/red/piloto.ts) | `CanalPiloto` | Transporte WebSocket y reanudación del [piloto local](16-piloto.md). |
 | [red/sala.ts](../src/red/sala.ts) | `SalaRed` | Admisión, identificación del emisor, publicación y retirada. |
 | [red/replica.ts](../src/red/replica.ts) | `leerInstantanea`, `aplicarInstantanea` | Reconstrucción y actualización del mundo del invitado. |
-| [red/medidas.ts](../src/red/medidas.ts) | `medir`, `transmitir` | Medición de tráfico JSON, ping y pong. |
+| [red/medidas.ts](../src/red/medidas.ts) | `medir`, `transmitir` | Medición de tráfico JSON o PD1, ping y pong. |
 | [red/canal.ts](../src/red/canal.ts) | `enlaces`, `salir`, `enviar` | Canales abiertos, envío de órdenes y salida. |
 | [red/conexion.ts](../src/red/conexion.ts) | `comenzar`, `conectar` | Carga PeerJS, negocia el canal y conecta el adaptador. |
 | [red/anfitrion.ts](../src/red/anfitrion.ts) | `sincronizar` | Distribuye cambios por conexión y controla la vigencia de la réplica. |

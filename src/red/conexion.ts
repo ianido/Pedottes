@@ -1,5 +1,5 @@
 /** PeerJS descubre la sala. El transporte gestiona los datos de cada participante. */
-import { CanalPiloto, pilotoLocal } from './piloto.ts';
+import { CanalPiloto, enPiloto } from './piloto.ts';
 import { versionSucesos } from './sucesos.ts';
 import { salir, enviar, enlaces, salaRed } from './canal.ts';
 import { sesion, partida, enlace } from '../interfaz/sesion.ts';
@@ -142,7 +142,7 @@ export function comenzar() {
   if (enlace.peer) {
     return;
   }
-  if (pilotoLocal()) return conectarPiloto();
+  if (enPiloto()) return conectarPiloto();
   if (window.Peer) {
     return conectar();
   }

@@ -2,7 +2,7 @@
 
 [← Catálogo de módulos](05-modulos.md) · [Índice](README.md) · [Datos y récords →](07-records.md)
 
-**Actualización 3.2.2.** El [piloto local de diez participantes](16-piloto.md) permite comparar el proceso Node y las salas WebRTC. El sitio público sigue usando el navegador anfitrión con un máximo de cuatro participantes.
+**Actualización 3.3.0.** El servidor del piloto usa [PD1 y admite pruebas por Internet](17-piloto-internet.md). El [piloto local de diez participantes](16-piloto.md) permite comparar el proceso Node y las salas WebRTC. El sitio público sigue usando el navegador anfitrión con un máximo de cuatro participantes.
 
 ## Quién tiene la última palabra
 
@@ -130,7 +130,7 @@ Cada canal mantiene su propia base. [`sincronizar`](../src/red/anfitrion.ts) int
 
 El invitado intenta renovar movimiento a los 32 ms, también al empezar, parar o cambiar de dirección de forma apreciable. Guarda hasta diez órdenes. El anfitrión deja de aplicar movimiento ordinario sin renovar tras 0,3 s. Los cambios de fase, captura o reaparición invalidan la predicción pendiente.
 
-[Diagnóstico](../src/red/diagnostico.ts) usa [medidas](../src/red/medidas.ts) y toma muestras de ping aproximadamente cada segundo y suaviza el RTT. La compensación es el menor entre medio RTT y 150 ms. Se conservan unos 220 ms de posiciones válidas. F3 muestra caudal de JSON, sin cabeceras ni coste del transporte. [Cómo interpretar una caída de FPS](10-escalabilidad.md).
+[Diagnóstico](../src/red/diagnostico.ts) usa [medidas](../src/red/medidas.ts) y toma muestras de ping aproximadamente cada segundo y suaviza el RTT. La compensación es el menor entre medio RTT y 150 ms. Se conservan unos 220 ms de posiciones válidas. F3 muestra caudal de JSON en WebRTC o de PD1 en el piloto, sin cabeceras ni coste del transporte. [Cómo interpretar una caída de FPS](10-escalabilidad.md).
 
 **Si añades un campo**, sigue [la receta de sincronización](08-cambios.md). Ten en cuenta que ocultar un reto en la interfaz del compañero no impide que sus datos formen parte de la foto compartida.
 

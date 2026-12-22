@@ -10,6 +10,7 @@
 | Editar JSON de configuración, TypeScript, HTML, CSS o probar | Node.js 24.x y npm | Compilación desde los recursos guardados en Git |
 | Editar planos C# o arte | Lo anterior más Windows y SDK .NET 10 | Recursos portátiles regenerados |
 | Probar el [servidor local](16-piloto.md) | Node 24, npm y WebSocket local | `npm run piloto` o `npm run piloto:feria`. El servidor queda fuera del sitio estático. |
+| Probar desde [diez equipos](17-piloto-internet.md) | Un servicio web en Render | Plantilla [render.yaml](../render.yaml) con clave y una instancia. |
 | Publicar | Repositorio vinculado a Vercel y cambio en `main` | Sitio estático y función de récords |
 
 Desde la raíz del repositorio, instala las dependencias de desarrollo al comenzar y cuando cambie [package-lock.json](../package-lock.json).

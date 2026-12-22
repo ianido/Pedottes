@@ -179,6 +179,8 @@ export class EstadoRiesgos {
 
 // El protocolo exige mensajes JSON fiables y ordenados durante cada tramo conectado.
 export interface Transporte {
+  /** Tamaño del último mensaje de aplicación para transportes que ya tienen los bytes. */
+  readonly tamanoMensaje?: { entrada: number; salida: number };
   readonly abierto: boolean;
   readonly pendientes: number;
   enviar(mensaje: unknown): boolean;

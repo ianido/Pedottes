@@ -2276,9 +2276,9 @@ body.tactil {
     return q !== p && q !== objetivo && !("reto" in q && q.reto) && (x - q.x) ** 2 + (y - q.y) ** 2 < separacion ** 2;
   }
   function bloqueador(sesion2, p, x, y, objetivo) {
-    const primero = sesion2.partida.heroe;
-    if (invade(primero, p, x, y, objetivo)) {
-      return primero;
+    const primero2 = sesion2.partida.heroe;
+    if (invade(primero2, p, x, y, objetivo)) {
+      return primero2;
     }
     for (let i = 0; i < sesion2.extras.length; i++) {
       if (invade(sesion2.extras[i], p, x, y, objetivo)) {
@@ -2424,7 +2424,7 @@ body.tactil {
   function masCercano(sesion2, p) {
     return equipo(sesion2).filter((q) => !q.reto && (!policia(q) || equipo(sesion2).length === 1)).sort((a, b) => distancia(a, p) - distancia(b, p))[0];
   }
-  var crearVecinos = (sesion2, lista) => lista.map(([x, y], tipo) => ({
+  var crearVecinos = (sesion2, lista2) => lista2.map(([x, y], tipo) => ({
     x,
     y,
     tipo,
@@ -2659,17 +2659,17 @@ body.tactil {
   function vigente(efecto, ahora) {
     return efecto && efecto.fin > ahora + 1e-8 ? efecto : null;
   }
-  function depurar(lista, ahora) {
-    for (let i = lista.length - 1; i >= 0; i--) if (!vigente(lista[i], ahora)) lista.splice(i, 1);
+  function depurar(lista2, ahora) {
+    for (let i = lista2.length - 1; i >= 0; i--) if (!vigente(lista2[i], ahora)) lista2.splice(i, 1);
   }
-  function aplicar(lista, nuevo, duracion, ahora, politica = "reemplazar") {
+  function aplicar(lista2, nuevo, duracion, ahora, politica = "reemplazar") {
     if (!Number.isFinite(duracion) || duracion <= 0) throw new RangeError("Duraci\xF3n inv\xE1lida");
     if (!Number.isFinite(ahora) || nuevo.factor !== void 0 && (!Number.isFinite(nuevo.factor) || nuevo.factor < 0))
       throw new RangeError("Efecto inv\xE1lido");
-    depurar(lista, ahora);
+    depurar(lista2, ahora);
     const misma = (e) => (e.grupo ?? e.tipo) === (nuevo.grupo ?? nuevo.tipo);
     const intensidad2 = (e) => Math.abs((e.factor ?? 1) - 1);
-    const previo2 = politica === "mayor" ? lista.filter(misma).sort((a, b) => intensidad2(b) - intensidad2(a))[0] : lista.find(misma);
+    const previo2 = politica === "mayor" ? lista2.filter(misma).sort((a, b) => intensidad2(b) - intensidad2(a))[0] : lista2.find(misma);
     const efecto = { ...nuevo, fin: ahora + duracion };
     if (previo2 && politica !== "acumular") {
       switch (politica) {
@@ -2684,16 +2684,16 @@ body.tactil {
         case "mayor":
           if (intensidad2(previo2) > intensidad2(efecto)) return previo2;
       }
-      for (let i = lista.length - 1; i >= 0; i--) if (misma(lista[i])) lista.splice(i, 1);
+      for (let i = lista2.length - 1; i >= 0; i--) if (misma(lista2[i])) lista2.splice(i, 1);
     }
-    lista.push(efecto);
+    lista2.push(efecto);
     return efecto;
   }
-  function velocidadModificada(base, agua, lluvia, lista, ahora) {
+  function velocidadModificada(base, agua, lluvia, lista2, ahora) {
     let valor = base * (agua ? 0.6 : 1) * (lluvia ? 0.7 : 1);
-    if (lista) {
-      depurar(lista, ahora);
-      for (const efecto of lista) valor *= efecto.factor ?? 1;
+    if (lista2) {
+      depurar(lista2, ahora);
+      for (const efecto of lista2) valor *= efecto.factor ?? 1;
     }
     return valor;
   }
@@ -2711,14 +2711,14 @@ body.tactil {
     const min = sesion2.azar() < 0.5 ? 10 : 100;
     const numero = () => min + Math.floor(sesion2.azar() * 9 * min);
     const suma = sesion2.azar() < 0.5;
-    let primero;
+    let primero2;
     let segundo;
     do {
-      primero = numero();
+      primero2 = numero();
       segundo = numero();
-    } while (suma ? primero % 10 + segundo % 10 < 10 : primero <= segundo || primero % 10 >= segundo % 10);
+    } while (suma ? primero2 % 10 + segundo % 10 < 10 : primero2 <= segundo || primero2 % 10 >= segundo % 10);
     return {
-      a: primero,
+      a: primero2,
       b: segundo,
       suma
     };
@@ -2789,11 +2789,11 @@ body.tactil {
     if (!q) {
       return false;
     }
-    const real = ((sesion2.limitesReto.get(q) ?? Infinity) - sesion2.ahora()) / 1e3;
-    if (real < q.vence - sesion2.partida.tiempo - 0.1) {
-      q.vence = sesion2.partida.tiempo + real;
+    const real2 = ((sesion2.limitesReto.get(q) ?? Infinity) - sesion2.ahora()) / 1e3;
+    if (real2 < q.vence - sesion2.partida.tiempo - 0.1) {
+      q.vence = sesion2.partida.tiempo + real2;
     }
-    if (q.vence - sesion2.partida.tiempo <= 1e-8 || real <= 0) {
+    if (q.vence - sesion2.partida.tiempo <= 1e-8 || real2 <= 0) {
       cerrarReto(sesion2, jugador);
       return false;
     }
@@ -2906,9 +2906,9 @@ body.tactil {
       [980, 620, -1],
       [1122, 389, -1]
     ] : datos.Sitios[nivelActual(sesion2).plano ?? 0];
-    const primero = opciones2[Math.floor(sesion2.azar() * opciones2.length)];
-    const otros = opciones2.filter((a) => Math.hypot(a[0] - primero[0], a[1] - primero[1]) >= 290);
-    const sitios = [primero];
+    const primero2 = opciones2[Math.floor(sesion2.azar() * opciones2.length)];
+    const otros = opciones2.filter((a) => Math.hypot(a[0] - primero2[0], a[1] - primero2[1]) >= 290);
+    const sitios = [primero2];
     if (otros.length && sesion2.azar() < 0.6) {
       sitios.push(otros[Math.floor(sesion2.azar() * otros.length)]);
     }
@@ -4088,7 +4088,7 @@ body.tactil {
     }
     for (let i = sesion2.premios.botines.length - 1; i >= 0; i--) {
       const c = sesion2.premios.botines[i];
-      let primero = Infinity;
+      let primero2 = Infinity;
       let ganador = null;
       for (const [jugador, a] of antes) {
         if (jugador.d || jugador.reto || !visible(sesion2, jugador, c)) {
@@ -4098,8 +4098,8 @@ body.tactil {
         if (instante === Infinity) {
           continue;
         }
-        if (instante < primero || instante === primero && sesion2.azar() < 0.5) {
-          primero = instante;
+        if (instante < primero2 || instante === primero2 && sesion2.azar() < 0.5) {
+          primero2 = instante;
           ganador = jugador;
         }
       }
@@ -4718,10 +4718,10 @@ body.tactil {
     cancelarVoz();
     respaldo?.();
   }
-  function reproducirClip(texto2, i) {
+  function reproducirClip(texto3, i) {
     if (sonidoLocal.mudo || !sonidoLocal.bus || reproduccion) return;
     const marcasPorFrase = voces_default2;
-    const marca = marcasPorFrase[texto2];
+    const marca = marcasPorFrase[texto3];
     const carga = marca && precargarVoces();
     if (!carga) return balbuceo(i);
     const salida = sonidoLocal.bus;
@@ -5169,11 +5169,11 @@ body.tactil {
   };
   function transmitir(canal, mensaje) {
     if (!canal.enviar(mensaje)) return false;
-    red.salida += codificador.encode(JSON.stringify(mensaje)).length;
+    red.salida += canal.tamanoMensaje?.salida ?? codificador.encode(JSON.stringify(mensaje)).length;
     return true;
   }
   function medir(canal, mensaje, ahora = performance.now()) {
-    red.entrada += codificador.encode(JSON.stringify(mensaje)).length;
+    red.entrada += canal.tamanoMensaje?.entrada ?? codificador.encode(JSON.stringify(mensaje)).length;
     if (!mensaje || typeof mensaje !== "object") return false;
     if ("ping" in mensaje && Number.isFinite(mensaje.ping)) {
       transmitir(canal, {
@@ -5808,14 +5808,14 @@ body.tactil {
       premios.saldo = Number(localStorage.getItem("pedottes.estrellas")) || premios.saldo;
     } catch {
     }
-    const lista = elemento("disfraz");
-    if (!lista) {
+    const lista2 = elemento("disfraz");
+    if (!lista2) {
       return;
     }
     const moverTraje = (paso) => {
       const libres = precios.filter((p) => p <= premios.saldo).length;
-      const i = (Number(lista.value) + paso + libres) % libres;
-      lista.value = String(i);
+      const i = (Number(lista2.value) + paso + libres) % libres;
+      lista2.value = String(i);
       elemento("trajeActual").textContent = trajes[i];
     };
     moverTraje(0);
@@ -5930,6 +5930,181 @@ body.tactil {
     });
   }
 
+  // src/red/binario.ts
+  var palabras = `x y u v t d idEntidad numero tipo jugadores vecinos nubes ventiladores delta filas estado
+aplicado sucesos versionSucesos mov seq tiro tocar especial resultado ping pong sala tiempo
+restante modo juego puerta mini resumen inicioResumen impactos puntos caidas competitivo fiesta
+personas pendientes anuncio ola aventura wc cofre fin fiestero proximo abuela evento proximoHipo
+esparcir estallidos explosiones corazones botines plano intocableDesde viento vida autor
+vientoUsado turno traje vertical aciertos escudo preguntas capturas rescates aciertoPrevio
+perros ficha tiros gente gatos angulo inicio recuperando tantosMini cofreListo poder aparicion
+bono causante mordisco superFin duracion proximoRayo proximoGiro dir tantos objetivo nombre
+perfil alerta mision atrapados sacudidas direccion aviso nado entrada vidas rebotes arranque
+quitados carga racha mordida hecha curso patin volando crecida brillo vence reto fuerza lanzar
+enojo hielo pelea clima reloj mitad ciclo caza donacion mira esperaJabon deltaVida foco rayo
+rival id cocodrilos recarga sale activo abducido grupo largo chancleta charco rastro actor giro
+hipo indice jefe radio acerto semilla lanza proxima cae aerosol cayo tema agente rosa intruso
+explosion previo op error codigo llave alta crear unir volver salir duelo estrella cambio titulo
+correcta suma opciones portador pase ganadores ultimoCentro accion rol patines efecto refresco
+modificadores sonoro`.split(/\s+/);
+  var version = 209;
+  var primero = 42;
+  var codigos = new Map(palabras.map((p, i) => [p, i + primero]));
+  if (palabras.length + primero > 256 || codigos.size !== palabras.length)
+    throw Error("Diccionario PD1 incorrecto");
+  var utf8 = new TextEncoder();
+  var texto2 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  var maximo = 512 * 1024;
+  var invalido = () => new RangeError("Paquete PD1 inv\xE1lido");
+  var nulo = 0;
+  var no = 1;
+  var si = 2;
+  var real = 3;
+  var entero = 4;
+  var milesimas = 5;
+  var cadena = 6;
+  var lista = 7;
+  var objeto = 8;
+  var corta = 9;
+  function empaquetar(m) {
+    let bytes = new Uint8Array(512), pos = 0;
+    function reservar(n) {
+      if (pos + n <= bytes.length) return;
+      if (pos + n > maximo) throw invalido();
+      const otro = new Uint8Array(Math.min(maximo, Math.max(bytes.length * 2, pos + n)));
+      otro.set(bytes);
+      bytes = otro;
+    }
+    function byte(n) {
+      reservar(1);
+      bytes[pos++] = n;
+    }
+    function natural(n) {
+      while (n >= 128) {
+        byte(n & 127 | 128);
+        n >>>= 7;
+      }
+      byte(n);
+    }
+    function escribirTexto(s) {
+      const codigo = codigos.get(s);
+      if (codigo !== void 0) {
+        byte(codigo);
+        return;
+      }
+      const b = utf8.encode(s);
+      byte(cadena);
+      natural(b.length);
+      reservar(b.length);
+      bytes.set(b, pos);
+      pos += b.length;
+    }
+    function escribir(v, nivel) {
+      if (nivel > 32) throw invalido();
+      if (v == null) return byte(nulo);
+      if (typeof v === "boolean") return byte(v ? si : no);
+      if (typeof v === "string") return escribirTexto(v);
+      if (typeof v === "number") {
+        if (!Number.isFinite(v)) return byte(nulo);
+        if (Number.isInteger(v) && v >= -1 && v <= 31) return byte(corta + v + 1);
+        const integral = Number.isInteger(v);
+        const n = integral ? v : Math.round(v * 1e3);
+        if (n >= -2147483648 && n <= 2147483647 && (integral || n / 1e3 === v)) {
+          byte(integral ? entero : milesimas);
+          natural((n << 1 ^ n >> 31) >>> 0);
+          return;
+        }
+        byte(real);
+        reservar(8);
+        new DataView(bytes.buffer).setFloat64(pos, v, true);
+        pos += 8;
+        return;
+      }
+      if (Array.isArray(v)) {
+        byte(lista);
+        natural(v.length);
+        for (const item of v) escribir(item, nivel + 1);
+        return;
+      }
+      if (typeof v !== "object") throw invalido();
+      byte(objeto);
+      for (const [k, dato] of Object.entries(v)) {
+        if (dato === void 0) continue;
+        escribirTexto(k);
+        escribir(dato, nivel + 1);
+      }
+      byte(nulo);
+    }
+    byte(version);
+    escribir(m, 0);
+    return bytes.subarray(0, pos);
+  }
+  function desempaquetar(bytes) {
+    if (bytes.length > maximo) throw invalido();
+    let pos = 0;
+    const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    function byte() {
+      if (pos >= bytes.length) throw invalido();
+      return bytes[pos++];
+    }
+    function natural() {
+      let n = 0;
+      for (let shift = 0; shift <= 28; shift += 7) {
+        const b = byte();
+        if (shift === 28 && b > 15) throw invalido();
+        n |= (b & 127) << shift;
+        if (b < 128) return n >>> 0;
+      }
+      throw invalido();
+    }
+    function leerTexto(tag) {
+      if (tag >= primero && tag < primero + palabras.length) return palabras[tag - primero];
+      if (tag !== cadena) throw invalido();
+      const n = natural();
+      if (n > bytes.length - pos) throw invalido();
+      pos += n;
+      return texto2.decode(bytes.subarray(pos - n, pos));
+    }
+    function leer(nivel) {
+      if (nivel > 32) throw invalido();
+      const tag = byte();
+      if (tag >= primero || tag === cadena) return leerTexto(tag);
+      if (tag >= corta) return tag - corta - 1;
+      if (tag === nulo) return null;
+      if (tag === si || tag === no) return tag === si;
+      if (tag === real) {
+        const n = vista.getFloat64(pos, true);
+        pos += 8;
+        if (!Number.isFinite(n)) throw invalido();
+        return n;
+      }
+      if (tag === entero || tag === milesimas) {
+        const u = natural(), n = u >>> 1 ^ -(u & 1);
+        return tag === entero ? n : n / 1e3;
+      }
+      if (tag === lista) {
+        const n = natural();
+        if (n > bytes.length - pos) throw invalido();
+        const a = [];
+        for (let i = 0; i < n; i++) a.push(leer(nivel + 1));
+        return a;
+      }
+      if (tag !== objeto) throw invalido();
+      const o = {};
+      for (let k = byte(); k !== nulo; k = byte()) {
+        const clave = leerTexto(k);
+        if (clave === "__proto__" || clave === "prototype" || clave === "constructor" || Object.hasOwn(o, clave))
+          throw invalido();
+        o[clave] = leer(nivel + 1);
+      }
+      return o;
+    }
+    if (byte() !== version) throw invalido();
+    const m = leer(0);
+    if (pos !== bytes.length) throw invalido();
+    return m;
+  }
+
   // src/red/transporte.ts
   var Senal = class {
     oyentes = /* @__PURE__ */ new Set();
@@ -5974,10 +6149,11 @@ body.tactil {
   };
 
   // src/red/piloto.ts
-  function pilotoLocal() {
-    return typeof document !== "undefined" && document.documentElement?.dataset?.piloto === "local" && location.hostname === "127.0.0.1";
+  function enPiloto() {
+    return typeof document !== "undefined" && (document.documentElement?.dataset?.piloto === "local" && location.hostname === "127.0.0.1" || document.documentElement?.dataset?.piloto === "privado" && location.protocol === "https:");
   }
   var CanalPiloto = class extends Canal {
+    tamanoMensaje = { entrada: 0, salida: 0 };
     socket;
     llave = "";
     codigo = "";
@@ -5993,23 +6169,37 @@ body.tactil {
     enviar(m) {
       if (!this.abierto) return false;
       if (!this.socket || this.pendientes > juego_default2.red.limiteColaBytes) return false;
-      this.socket.send(JSON.stringify(m));
+      const bytes = empaquetar(m);
+      this.tamanoMensaje.salida = bytes.length;
+      this.socket.send(bytes);
       return true;
     }
     iniciar(datos3, confirmar) {
       const abrir = () => {
         if (this.terminado) return;
-        const socket = this.socket = new WebSocket("ws://" + location.host + "/partida");
+        const protocolo = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = this.socket = new WebSocket(protocolo + "//" + location.host + "/partida");
+        socket.binaryType = "arraybuffer";
         socket.onopen = () => {
           socket.send(
-            JSON.stringify(
-              this.llave ? { op: "volver", codigo: this.codigo, llave: this.llave } : datos3
-            )
+            empaquetar(this.llave ? { op: "volver", codigo: this.codigo, llave: this.llave } : datos3)
           );
         };
         socket.onmessage = (e) => {
           if (this.terminado || socket !== this.socket) return;
-          const m = JSON.parse(e.data);
+          if (!(e.data instanceof ArrayBuffer)) {
+            this.cerrar();
+            return;
+          }
+          this.tamanoMensaje.entrada = e.data.byteLength;
+          let m;
+          try {
+            m = desempaquetar(new Uint8Array(e.data));
+          } catch {
+            this.fallo = "Formato de partida incompatible. Recarga la p\xE1gina.";
+            this.cerrar();
+            return;
+          }
           if (!m || typeof m !== "object") return;
           if ("error" in m) {
             this.fallo = String(m.error);
@@ -6131,7 +6321,7 @@ body.tactil {
     }
     return a.map((m) => ({ ...typeof m === "object" && m ? m : {}, modo: tipo })).filter(esMarca);
   }
-  if (elemento("pantalla") && location.protocol === "https:") {
+  if (elemento("pantalla") && location.protocol === "https:" && !document.documentElement?.dataset?.piloto) {
     leerServidor(0).then(() => {
       interfazLocal.servidorListo = true;
     }).catch(() => {
@@ -6158,14 +6348,14 @@ body.tactil {
       return;
     }
     marcaAnterior = json;
-    const lista = marcasLocales();
-    const prev = lista.find((m) => m.modo === id && m.apodo === partida.jugador);
+    const lista2 = marcasLocales();
+    const prev = lista2.find((m) => m.modo === id && m.apodo === partida.jugador);
     if (!prev || prev.pts < marca.pts) {
-      const grupo = lista.filter((m) => m.modo === id && m !== prev).concat(marca).sort((a, b) => b.pts - a.pts).slice(0, 10);
+      const grupo = lista2.filter((m) => m.modo === id && m !== prev).concat(marca).sort((a, b) => b.pts - a.pts).slice(0, 10);
       try {
         localStorage.setItem(
           claveMarcas,
-          JSON.stringify([...lista.filter((m) => m.modo !== id), ...grupo])
+          JSON.stringify([...lista2.filter((m) => m.modo !== id), ...grupo])
         );
       } catch {
       }
@@ -6186,10 +6376,10 @@ body.tactil {
     const turno = ++consulta;
     const filas = elemento("filasTabla");
     const nota = elemento("notaTabla");
-    function tabs(id, lista2, valor, cambio) {
+    function tabs(id, lista3, valor, cambio) {
       const grupo = elemento(id);
       grupo.replaceChildren();
-      lista2.forEach((s, i) => {
+      lista3.forEach((s, i) => {
         const b = document.createElement("button");
         b.textContent = s;
         b.setAttribute("aria-pressed", String(i === valor));
@@ -6209,9 +6399,9 @@ body.tactil {
     );
     filas.textContent = "Cargando\u2026";
     nota.textContent = "Mejor puntuaci\xF3n de cada apodo \xB7 Top 5";
-    let lista;
+    let lista2;
     try {
-      lista = remota ? await leerServidor(tipoTabla) : marcasLocales().filter((m) => m.modo === tipoTabla);
+      lista2 = remota ? await leerServidor(tipoTabla) : marcasLocales().filter((m) => m.modo === tipoTabla);
     } catch {
       if (turno === consulta) {
         filas.textContent = "Sin conexi\xF3n. Consulta tus r\xE9cords locales.";
@@ -6222,10 +6412,10 @@ body.tactil {
       return;
     }
     filas.replaceChildren();
-    if (!lista.length) {
+    if (!lista2.length) {
       filas.textContent = "\xA1Juega para conseguir el primer r\xE9cord!";
     }
-    lista.slice(0, 5).forEach((m, i) => {
+    lista2.slice(0, 5).forEach((m, i) => {
       const row = document.createElement("div");
       row.className = "line" + (i ? "" : " first");
       row.innerHTML = "<i>0" + (i + 1) + "</i>" + img(order[m.perfil], 46) + "<span><b></b><small></small></span><strong></strong>";
@@ -6250,7 +6440,7 @@ body.tactil {
     accion: [
       "Amigos",
       "Multijugador",
-      pilotoLocal() ? "Piloto local \xB7 Hasta diez jugadores por partida." : "Hasta cuatro jugadores por partida.",
+      enPiloto() ? "Piloto \xB7 Hasta diez jugadores por partida." : "Hasta cuatro jugadores por partida.",
       [
         ["crear", "flag", "Crear partida", "Recibe un c\xF3digo y comp\xE1rtelo con tus amigos."],
         ["unir", "multi", "Unirse", "Entra con el c\xF3digo de cinco cifras."]
@@ -6302,8 +6492,8 @@ body.tactil {
     ];
   }
   function montarInicio() {
-    if (pilotoLocal())
-      elemento("ayudaGrupo").textContent = "Piloto local para diez. Abre otra pesta\xF1a en este equipo y comparte las cinco cifras. La sala sigue si sale el creador. Tras el resumen pasar\xE1n juntos autom\xE1ticamente.";
+    if (enPiloto())
+      elemento("ayudaGrupo").textContent = "Piloto para diez. Entren a la misma web y compartan las cinco cifras. La sala sigue si sale el creador. Tras el resumen pasar\xE1n juntos autom\xE1ticamente.";
     formulario.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target instanceof Element && e.target.classList.contains("pick") && e.target.getAttribute("aria-pressed") === "true") {
         e.preventDefault();
@@ -6315,7 +6505,7 @@ body.tactil {
     window.addEventListener("resize", ajustar);
     elemento("casa").innerHTML = park() + '<div class="bHome"><button type="button" id="musicaInicio" aria-pressed="false"><span aria-hidden="true">\u266B</span><b>Activar m\xFAsica</b><i aria-hidden="true"></i></button><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
       (k, i) => '<button class="road" id="' + (i === 3 ? "abrirManual" : k) + '" style="--c:' + colors[i] + '">' + art(k, 69) + "<span><b>" + labels[i] + "</b><small>" + descs[i] + "</small></span><i>\u203A</i></button>"
-    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.2.2</span></footer></div>';
+    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.3.0</span></footer></div>';
     for (const id of ["solo", "multi"]) {
       elemento(id).onclick = () => {
         elemento("tipo").value = id;
@@ -6366,7 +6556,7 @@ body.tactil {
   function mostrarPaso() {
     const ruta2 = rutaMenu();
     const id = ruta2[etapaMenu];
-    const [, pregunta2, detalle, lista] = pasosMenu[id];
+    const [, pregunta2, detalle, lista2] = pasosMenu[id];
     avisoNombre.textContent = "";
     elemento("pasos").innerHTML = ruta2.map(
       (k, i) => '<span class="' + (i === etapaMenu ? "current" : "") + '">' + (i + 1) + "\u3000" + pasosMenu[k][0] + "</span>"
@@ -6378,10 +6568,10 @@ body.tactil {
     elemento("consentir").hidden = id !== "curso" || !interfazLocal.servidorListo;
     elemento("siguientePaso").textContent = id === "curso" ? "\xA1A jugar!" : "Siguiente\u3000\u203A";
     const grupo = elemento("tarjetas");
-    grupo.hidden = !lista;
+    grupo.hidden = !lista2;
     grupo.replaceChildren();
-    if (lista) {
-      for (const [valor, dibujo, etiqueta2, info] of lista) {
+    if (lista2) {
+      for (const [valor, dibujo, etiqueta2, info] of lista2) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "pick";
@@ -7052,15 +7242,15 @@ body.tactil {
     const efecto = habilidad(sesion2, poder);
     for (const angulo of efecto?.angulos ?? [0]) {
       const co = Math.cos(angulo);
-      const si = Math.sin(angulo);
+      const si2 = Math.sin(angulo);
       const nube = {
         traje: jugador.traje,
         turno: jugador.ficha.tiros + 1,
         autor: jugador.numero,
         x: jugador.x,
         y: jugador.y,
-        u: direccionX * co - direccionY * si,
-        v: direccionX * si + direccionY * co,
+        u: direccionX * co - direccionY * si2,
+        v: direccionX * si2 + direccionY * co,
         viento: 0,
         vida: 2.5
       };
@@ -8233,7 +8423,7 @@ body.tactil {
   function estadisticas(fase, cifras) {
     const orden2 = clasificacion(equipo(sesion), false);
     const mejor = orden2[0].puntos;
-    const lista = orden2.map((p) => p.jugador);
+    const lista2 = orden2.map((p) => p.jugador);
     const columnas = [273, 447, 555, 648, 749, 852, 953, 1068, 1190, 1320];
     [
       "Jugador",
@@ -8247,11 +8437,11 @@ body.tactil {
       "Bono",
       "Puntos"
     ].forEach((v, i) => texto(v, columnas[i], 294, 21, "#ded3fb"));
-    lista.forEach((p, i) => {
+    lista2.forEach((p, i) => {
       const f = p.ficha;
       const total = f.puntos + f.bono;
       const lider = total === mejor && total > 0 && fase.bonus === 1;
-      const compacto = lista.length > 4;
+      const compacto = lista2.length > 4;
       const y = compacto ? 330 + i * 35 : 353 + i * 84;
       barra(
         149,
@@ -8307,7 +8497,7 @@ body.tactil {
     const { modo } = partida;
     const espera = modo === "resumen" && !puedeAvanzar(sesion);
     const accion2 = modo === "resumen" ? "Ir a la sala " + (partida.sala + 2) : modo === "reintento" ? "Reintentar sala" : "Volver al inicio";
-    const mensaje = espera ? fase.contando ? "Sumando puntos\u2026" : fase.segundos ? "Siguiente sala en " + fase.segundos + " s" : pilotoLocal() ? "Pasando de sala\u2026" : "Espera al anfitri\xF3n" : accion2 + (tactil ? "" : "   \xB7   Enter");
+    const mensaje = espera ? fase.contando ? "Sumando puntos\u2026" : fase.segundos ? "Siguiente sala en " + fase.segundos + " s" : enPiloto() ? "Pasando de sala\u2026" : "Espera al anfitri\xF3n" : accion2 + (tactil ? "" : "   \xB7   Enter");
     barra(383, 729, 794, 80, "#1c143e", 32);
     barra(389, 735, 782, 62, espera ? "#66589b" : "#bdfa67", 26);
     texto(mensaje, 780, 766, 30, espera ? "#fff9df" : tinta);
@@ -8464,11 +8654,11 @@ body.tactil {
       }
       g.save();
       g.translate(x + w / 2 + u, y + h / 2 + v);
-      objeto(k, w, h);
+      objeto2(k, w, h);
       g.restore();
     });
   }
-  function objeto(k, w, h) {
+  function objeto2(k, w, h) {
     const x = -w / 2;
     const y = -h / 2;
     oval(2, h / 2, w * 0.61, 12, "#38275841");
@@ -8746,7 +8936,7 @@ body.tactil {
         }
         const escala = ["arbol", "pino", "palma", "farol"].includes(o.tipo) ? 0.32 : 0.55;
         g.scale(escala, escala);
-        objeto(o.tipo, 90, 64);
+        objeto2(o.tipo, 90, 64);
         g.restore();
       }
       const r = c.rayo;
@@ -8924,9 +9114,9 @@ body.tactil {
       19
     );
     if (partida.competitivo) {
-      const lista = equipo(sesion).sort((a, b) => a.numero - b.numero);
-      lista.forEach((p, i) => {
-        if (lista.length > 4) {
+      const lista2 = equipo(sesion).sort((a, b) => a.numero - b.numero);
+      lista2.forEach((p, i) => {
+        if (lista2.length > 4) {
           const nombre = p.nombre.length > 7 ? p.nombre.slice(0, 6) + "\u2026" : p.nombre;
           texto(
             nombre + " " + p.vidas + "\u2665 " + p.tantos,
@@ -9215,17 +9405,17 @@ body.tactil {
 
   // src/red/protocolo.ts
   var listas = ["jugadores", "vecinos", "nubes", "ventiladores"];
-  function objeto2(dato) {
+  function objeto3(dato) {
     return !!dato && typeof dato === "object" && !Array.isArray(dato);
   }
   function esAlta(o) {
-    return objeto2(o) && nombreValido(o.nombre) && typeof o.perfil === "number" && Number.isInteger(o.perfil) && o.perfil >= 0 && o.perfil <= 4 && (o.traje === void 0 || Number.isInteger(o.traje)) && (o.curso === void 0 || typeof o.curso === "string") && (o.versionSucesos === void 0 || Number.isInteger(o.versionSucesos));
+    return objeto3(o) && nombreValido(o.nombre) && typeof o.perfil === "number" && Number.isInteger(o.perfil) && o.perfil >= 0 && o.perfil <= 4 && (o.traje === void 0 || Number.isInteger(o.traje)) && (o.curso === void 0 || typeof o.curso === "string") && (o.versionSucesos === void 0 || Number.isInteger(o.versionSucesos));
   }
   function esMensaje(m) {
-    if (!objeto2(m)) return false;
+    if (!objeto3(m)) return false;
     if (m.entrada !== void 0) return esAlta(m.entrada);
     if (m.error !== void 0) return typeof m.error === "string";
-    return Number.isInteger(m.numero) && (m.aplicado === void 0 || Number.isFinite(m.aplicado)) && (objeto2(m.estado) || objeto2(m.delta) && Array.isArray(m.filas)) && (m.sucesos === void 0 || Array.isArray(m.sucesos));
+    return Number.isInteger(m.numero) && (m.aplicado === void 0 || Number.isFinite(m.aplicado)) && (objeto3(m.estado) || objeto3(m.delta) && Array.isArray(m.filas)) && (m.sucesos === void 0 || Array.isArray(m.sucesos));
   }
 
   // src/red/sucesos.ts
@@ -10817,7 +11007,7 @@ body.tactil {
     if (enlace.peer) {
       return;
     }
-    if (pilotoLocal()) return conectarPiloto();
+    if (enPiloto()) return conectarPiloto();
     if (window.Peer) {
       return conectar();
     }
@@ -12085,14 +12275,14 @@ body.tactil {
     if (!enlace.mostrarRed) {
       return;
     }
-    const lista = canales.filter((c) => !!c?.abierto);
+    const lista2 = canales.filter((c) => !!c?.abierto);
     const lineas = [
-      "F3   \u2022   " + (enlace.invitado ? pilotoLocal() ? "Piloto" : "Invitado" : enlace.codigo ? "Anfitri\xF3n" : "Individual") + "   \u2022   " + red.fps + " FPS" + (partida.sala === 3 ? "   \u2022   " + canvas.width + "\xD7" + canvas.height : ""),
+      "F3   \u2022   " + (enlace.invitado ? enPiloto() ? "Piloto" : "Invitado" : enlace.codigo ? "Anfitri\xF3n" : "Individual") + "   \u2022   " + red.fps + " FPS" + (partida.sala === 3 ? "   \u2022   " + canvas.width + "\xD7" + canvas.height : ""),
       "p95   " + p95.toFixed(1) + " ms   \u2022   " + largos + " cuadros de m\xE1s de 25 ms",
       "Audio   " + estadoAudio() + "   \u2022   R para reiniciar",
-      "JSON  \u2191 " + red.sube.toFixed(1) + "   \u2193 " + red.baja.toFixed(1) + " kB/s",
+      (enlace.invitado && enPiloto() ? "PD1" : "JSON") + "  \u2191 " + red.sube.toFixed(1) + "   \u2193 " + red.baja.toFixed(1) + " kB/s",
       enlace.invitado ? "\xDAltima foto hace " + Math.round(ahora - enlace.ultimoEstado) + " ms   \u2022   Suavizado " + intervaloVisual + " ms" : "Historial de posiciones   " + historial.length + " muestras",
-      ...lista.map((c) => {
+      ...lista2.map((c) => {
         const ms = medidas.get(c)?.rtt;
         return (enlace.invitado ? "Host" : "J" + enlaces.get(c)?.numero) + "   Ping " + (ms == null ? "\u2026" : Math.round(ms) + " ms") + "   \u2022   " + (enlace.invitado ? "Cola " + c.pendientes + " B" : "Compensa " + Math.round(compensacion(c)) + " ms");
       })

@@ -1,4 +1,4 @@
-import { pilotoLocal } from '../red/piloto.ts';
+import { enPiloto } from '../red/piloto.ts';
 /** Navegación por las tarjetas de configuración y validación del perfil. */
 
 import { ajustes, niveles } from '../base/parametros.ts';
@@ -28,8 +28,8 @@ const pasosMenu: Record<string, PasoMenu> = {
   accion: [
     'Amigos',
     'Multijugador',
-    pilotoLocal()
-      ? 'Piloto local · Hasta diez jugadores por partida.'
+    enPiloto()
+      ? 'Piloto · Hasta diez jugadores por partida.'
       : 'Hasta cuatro jugadores por partida.',
     [
       ['crear', 'flag', 'Crear partida', 'Recibe un código y compártelo con tus amigos.'],
@@ -88,9 +88,9 @@ function rutaMenu() {
 }
 
 export function montarInicio() {
-  if (pilotoLocal())
+  if (enPiloto())
     elemento('ayudaGrupo').textContent =
-      'Piloto local para diez. Abre otra pestaña en este equipo y comparte las cinco cifras. La sala sigue si sale el creador. Tras el resumen pasarán juntos automáticamente.';
+      'Piloto para diez. Entren a la misma web y compartan las cinco cifras. La sala sigue si sale el creador. Tras el resumen pasarán juntos automáticamente.';
   formulario.addEventListener('keydown', (e) => {
     if (
       e.key === 'Enter' &&
@@ -135,7 +135,7 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.2.2</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.3.0</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       elemento('tipo').value = id;

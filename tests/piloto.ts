@@ -1,4 +1,6 @@
+import { empaquetar, desempaquetar } from '../src/red/binario.ts';
 import assert from 'node:assert/strict';
+import { verificarAcceso } from './acceso.ts';
 import { once } from 'node:events';
 import { setTimeout as pausa } from 'node:timers/promises';
 import { WebSocket } from 'ws';
@@ -13,6 +15,7 @@ import { iniciar } from '../src/juego/salas.ts';
 import { versionSucesos } from '../src/red/sucesos.ts';
 import { distancia } from '../src/mundo/colisiones.ts';
 
+await verificarAcceso();
 const servidor = crearServidor('<html lang="es">');
 const nombres = ['Rojo', 'Azul', 'Sol', 'Luna', 'Mar', 'Nube', 'Luz', 'Oro', 'Cielo', 'Verde'];
 const alta = (i: number) => ({ nombre: nombres[i], perfil: i % 4, versionSucesos });
@@ -30,6 +33,18 @@ try {
   assert.equal((await fetch(url + '/package.json')).status, 404);
   const ajeno = new WebSocket(direccion, { origin: 'https://ejemplo.invalid' });
   await once(ajeno, 'error');
+  for (const mensaje of [
+    '{}',
+    Buffer.from([0xd0, 0]),
+    Buffer.from([0xd1, 8]),
+    Buffer.alloc(1025),
+  ]) {
+    const c = new WebSocket(direccion, { origin: url });
+    await once(c, 'open');
+    c.send(mensaje);
+    await once(c, 'close');
+    assert.equal(servidor.salas.size, 0);
+  }
   async function entrar(m: unknown) {
     const socket = new WebSocket(direccion, { origin: url });
     const sesion = new SesionJuego();
@@ -43,19 +58,26 @@ try {
       deltas: 0,
       sesion,
     };
-    socket.on('message', (datos) => {
-      const m = JSON.parse(datos.toString());
-      if (m.error) {
+    socket.on('message', (datos, binario) => {
+      assert(binario && Buffer.isBuffer(datos));
+      const m = desempaquetar(datos);
+      assert(m && typeof m === 'object');
+      if ('error' in m) {
         cliente.error = true;
         return;
       }
-      if (m.llave) {
+      if (
+        'llave' in m &&
+        typeof m.llave === 'string' &&
+        'codigo' in m &&
+        typeof m.codigo === 'string'
+      ) {
         cliente.llave = m.llave;
         cliente.codigo = m.codigo;
         return;
       }
-      if (m.ping !== undefined) {
-        socket.send(JSON.stringify({ pong: m.ping }));
+      if ('ping' in m) {
+        socket.send(empaquetar({ pong: m.ping }));
         return;
       }
       assert(esMensaje(m));
@@ -67,7 +89,7 @@ try {
       else cliente.deltas++;
     });
     await once(socket, 'open');
-    socket.send(JSON.stringify(m));
+    socket.send(empaquetar(m));
     await esperar(() => !!cliente.llave || cliente.error);
     return cliente;
   }
@@ -90,7 +112,7 @@ try {
   assert((await entrar({ op: 'volver', codigo: otra.codigo, llave: primero.llave })).error);
   assert((await entrar({ op: 'volver', codigo, llave: primero.llave })).error);
   for (const c of clientes)
-    c.socket.send(JSON.stringify({ mov: [1, 0, 40], seq: 100 + c.numero, numero: 1, vidas: 999 }));
+    c.socket.send(empaquetar({ mov: [1, 0, 40], seq: 100 + c.numero, numero: 1, vidas: 999 }));
   await esperar(() => equipo(s).every((p) => p.seq === 100 + p.numero));
   assert(equipo(s).every((p) => p.vidas === 3));
   const previo = s.partida.tiempo;
@@ -123,7 +145,7 @@ try {
       (p) => p.x > 30 && p.x < 1530 && grupo.every((q) => p === q || distancia(p, q) > 43),
     ),
   );
-  primero.socket.send(JSON.stringify({ op: 'salir' }));
+  primero.socket.send(empaquetar({ op: 'salir' }));
   await esperar(() => equipo(s).length === 9);
   assert.equal(s.partida.heroe.numero, 2);
   iniciar(s, 1);
@@ -147,7 +169,7 @@ try {
     () => ensayo.sesion.extras.length === 9 && ensayo.sesion.extras.every((p) => p.ficha.tiros > 0),
   );
   assert.equal(ensayo.sesion.partida.sala, 3);
-  humano.socket.send(JSON.stringify({ op: 'salir' }));
+  humano.socket.send(empaquetar({ op: 'salir' }));
   await esperar(() => servidor.salas.size === 0);
   console.log(
     'OK piloto WebSocket · origen, 10 jugadores, rechazo del 11, órdenes, dos salas, reconexión, salida del creador, relevo, cárcel, puerta, intermedio y caducidad.',
