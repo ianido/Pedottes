@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { autoridades } from './supabase.ts';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 export type Consulta = (
@@ -48,7 +49,7 @@ async function abrir() {
     max: 2,
     connectionTimeoutMillis: 5000,
     idleTimeoutMillis: 10000,
-    ssl: { rejectUnauthorized: true, ca: process.env.PEDOTTES_CA?.replaceAll('\\n', '\n') },
+    ssl: { rejectUnauthorized: true, ca: autoridades(uri.hostname) },
   });
   pool.on('error', () => console.error('Se perdió una conexión a PostgreSQL.'));
   try {
