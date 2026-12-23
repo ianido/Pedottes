@@ -184,6 +184,8 @@ export interface Transporte {
   readonly abierto: boolean;
   readonly pendientes: number;
   enviar(mensaje: unknown): boolean;
+  /** Transporte que puede reutilizar los campos comunes de una publicación. */
+  enviarEstado?(comun: object, personal: object): boolean;
   alRecibir(accion: (mensaje: unknown) => void): () => void;
   alCerrar(accion: () => void): () => void;
   alReanudar(accion: () => void): () => void;

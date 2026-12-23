@@ -39,11 +39,17 @@ const nulo = 0,
 const corta = 9; // enteros de -1 a 31
 
 export function empaquetar(m: unknown) {
-  let bytes = new Uint8Array(512),
+  return codificar(m);
+}
+
+function codificar(m: unknown, prefijo?: Uint8Array) {
+  // Un prefijo PD1 es un objeto ya codificado, sin el terminador. La copia
+  // pertenece al envío: ws puede retenerla después de volver de send().
+  let bytes = new Uint8Array(prefijo ? Math.min(maximo, prefijo.length + 32) : 256),
     pos = 0;
   function reservar(n: number) {
-    if (pos + n <= bytes.length) return;
     if (pos + n > maximo) throw invalido();
+    if (pos + n <= bytes.length) return;
     const otro = new Uint8Array(Math.min(maximo, Math.max(bytes.length * 2, pos + n)));
     otro.set(bytes);
     bytes = otro;
@@ -102,16 +108,48 @@ export function empaquetar(m: unknown) {
     }
     if (typeof v !== 'object') throw invalido();
     byte(objeto);
-    for (const [k, dato] of Object.entries(v)) {
+    campos(v, nivel);
+    byte(nulo);
+  }
+  function campos(v: object, nivel: number) {
+    for (const k in v) {
+      if (!Object.hasOwn(v, k)) continue;
+      const dato = (v as Record<string, unknown>)[k];
       if (dato === undefined) continue;
       escribirTexto(k);
       escribir(dato, nivel + 1);
     }
-    byte(nulo);
   }
-  byte(version);
-  escribir(m, 0);
+  if (prefijo) {
+    if (
+      prefijo[0] !== version ||
+      prefijo[1] !== objeto ||
+      !m ||
+      typeof m !== 'object' ||
+      Array.isArray(m)
+    )
+      throw invalido();
+    bytes.set(prefijo);
+    pos = prefijo.length;
+    campos(m, 0);
+    byte(nulo);
+  } else {
+    byte(version);
+    escribir(m, 0);
+  }
   return bytes.subarray(0, pos);
+}
+
+// Cada publicación crea un objeto común inmutable por base. Las claves
+// personales no forman parte de esa caché. No se conserva un historial.
+const prefijos = new WeakMap<object, Uint8Array>();
+export function empaquetarEstado(comun: object, personal: object) {
+  let prefijo = prefijos.get(comun);
+  if (!prefijo) {
+    prefijo = empaquetar(comun).subarray(0, -1);
+    prefijos.set(comun, prefijo);
+  }
+  return codificar(personal, prefijo);
 }
 
 /** No reserva a partir de longitudes sin comprobar. Los comandos entrantes

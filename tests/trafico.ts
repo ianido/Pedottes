@@ -1,5 +1,5 @@
 /** Mismo estado para los dos formatos. Diez canales de salida, sin cabeceras de transporte. */
-import { empaquetar, desempaquetar } from '../src/red/binario.ts';
+import { empaquetar, desempaquetar, empaquetarEstado } from '../src/red/binario.ts';
 import assert from 'node:assert/strict';
 import { SesionJuego } from '../src/motor/sesion.ts';
 import { simularIntervalo } from '../src/motor/reloj.ts';
@@ -13,11 +13,10 @@ class Contador {
   json = 0;
   binario = 0;
   paquetes = 0;
-  medir(m: unknown) {
+  medir(m: unknown, bin = empaquetar(m)) {
     const texto = JSON.stringify(m);
     this.json += Buffer.byteLength(texto);
     this.paquetes++;
-    const bin = empaquetar(m);
     this.binario += bin.length;
     const copia = desempaquetar(bin);
     assert.equal(JSON.stringify(copia), texto);
@@ -56,6 +55,10 @@ function simular(nivel: number) {
     pendientes = 0;
     enviar(m: unknown) {
       salida.medir(m);
+      return true;
+    }
+    enviarEstado(comun: object, personal: object) {
+      salida.medir({ ...comun, ...personal }, empaquetarEstado(comun, personal));
       return true;
     }
     mandar(m: unknown) {

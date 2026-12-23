@@ -19,6 +19,7 @@
     "prueba:piloto": "node scripts/piloto.mts --probar",
     "prueba:red": "node scripts/probar-red.mts",
     "prueba:hora": "node --expose-gc scripts/probar-red.mts --medir --hora",
+    "medir:cadencia": "node scripts/piloto.mts --medir",
     "medir:trafico": "node scripts/probar-red.mts --trafico",
     "medir:infraestructura": "node scripts/probar-red.mts --medir",
     "prueba:partida": "node scripts/probar-motor.mts",

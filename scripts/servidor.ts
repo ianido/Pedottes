@@ -1,4 +1,4 @@
-import { empaquetar, desempaquetar } from '../src/red/binario.ts';
+import { empaquetar, desempaquetar, empaquetarEstado } from '../src/red/binario.ts';
 import type { accesoPrivado } from './acceso.ts';
 /** Un proceso por piloto. Sin configuración explícita solo escucha en loopback. */
 import { createServer } from 'node:http';
@@ -26,8 +26,13 @@ class Plaza extends Canal {
     return this.socket?.bufferedAmount ?? 0;
   }
   enviar(m: unknown) {
+    return this.escribir(empaquetar(m));
+  }
+  enviarEstado(comun: object, personal: object) {
+    return this.escribir(empaquetarEstado(comun, personal));
+  }
+  private escribir(bytes: Uint8Array) {
     if (!this.socket || !this.abierto) return false;
-    const bytes = empaquetar(m);
     this.tamanoMensaje.salida = bytes.length;
     this.socket.send(bytes);
     return true;
@@ -87,7 +92,7 @@ class Partida {
     p.enviar({ entrada: { nombre: alta.nombre, perfil: alta.perfil } });
     return p;
   }
-  avanzar(ahora: number) {
+  avanzar(ahora: number, marcaRed = ahora) {
     for (const p of this.plazas.values()) if (ahora >= p.vence) p.cerrar();
     if (!this.plazas.size) return;
     const dt = Math.min(0.1, (ahora - this.anterior) / 1000);
@@ -95,7 +100,7 @@ class Partida {
     simularIntervalo(this.sesion, dt);
     siguiente(this.sesion);
     sondear(this.red.enlaces.keys(), ahora);
-    this.red.publicar(ahora);
+    this.red.publicar(marcaRed);
   }
 }
 
@@ -133,7 +138,18 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(privado && !privado.autorizado(req) ? privado.formulario : juego);
   });
-  const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
+  // Comprimir estados grandes si el cliente lo negocia. Cada trama se
+  // comprime por separado. Órdenes y pings pequeños evitan el coste de zlib.
+  const ws = new WebSocketServer({
+    noServer: true,
+    maxPayload: 1024,
+    perMessageDeflate: {
+      serverNoContextTakeover: true,
+      clientNoContextTakeover: true,
+      threshold: 384,
+      zlibDeflateOptions: { level: 1, memLevel: 5 },
+    },
+  });
   http.on('upgrade', (req, socket, head) => {
     if (
       req.url !== '/partida' ||
@@ -216,13 +232,29 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
       if (!plaza) rechazar('Sala llena, en transición o con policía.');
     });
   });
-  const reloj = setInterval(() => {
+  // El reloj lógico no acumula el redondeo de los temporizadores del SO.
+  // La física y la caducidad usan tiempo real. Se omiten ciclos atrasados.
+  const inicio = performance.now();
+  let paso = 1;
+  let reloj: ReturnType<typeof setTimeout>;
+  function programar() {
+    const espera = inicio + (paso * 1000) / 60 - performance.now();
+    reloj = setTimeout(ciclo, Math.max(1, Math.ceil(espera)));
+  }
+  function ciclo() {
     const ahora = performance.now();
-    for (const [id, sala] of salas) {
-      sala.avanzar(ahora);
-      if (!sala.plazas.size) salas.delete(id);
+    const actual = Math.floor(((ahora - inicio) * 60) / 1000);
+    if (actual >= paso) {
+      paso = actual + 1;
+      const marca = Math.round((actual * 1000) / 60);
+      for (const [id, sala] of salas) {
+        sala.avanzar(ahora, marca);
+        if (!sala.plazas.size) salas.delete(id);
+      }
     }
-  }, 1000 / 60);
+    programar();
+  }
+  programar();
   const latidos = setInterval(() => {
     for (const c of ws.clients) {
       if (!vivos.delete(c)) c.terminate();
@@ -246,7 +278,7 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
       return 'http://' + local();
     },
     cerrar() {
-      clearInterval(reloj);
+      clearTimeout(reloj);
       clearInterval(latidos);
       for (const c of ws.clients) c.terminate();
       for (const p of salas.values()) p.red.cerrar();
