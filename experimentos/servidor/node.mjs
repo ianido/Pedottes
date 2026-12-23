@@ -19,7 +19,16 @@ if (process.argv.includes('--actual')) {
   console.log(url);
 } else {
   const http = createServer((req, res) => res.writeHead(404).end());
-  const ws = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
+  const ws = new WebSocketServer({
+    noServer: true,
+    maxPayload: 1024,
+    perMessageDeflate: {
+      threshold: 384,
+      serverNoContextTakeover: true,
+      clientNoContextTakeover: true,
+      zlibDeflateOptions: { level: 1, memLevel: 5 },
+    },
+  });
   const grupos = new Map();
   http.listen(0, '127.0.0.1', () => {
     const url = 'http://127.0.0.1:' + http.address().port;
@@ -93,24 +102,26 @@ if (process.argv.includes('--actual')) {
       }
     });
   });
-  let siguiente = performance.now();
+  const inicio = performance.now();
+  let ultimo = 0;
   function reloj() {
-    const ahora = performance.now();
-    let pasos = 0;
-    while (ahora >= siguiente && pasos++ < 6) {
+    const actual = Math.floor(((performance.now() - inicio) * 60) / 1000);
+    if (actual > ultimo) {
+      const pasos = Math.min(6, actual - ultimo);
+      ultimo = actual;
       for (const { s, clientes } of grupos.values()) {
-        s.avanzar();
-        if (s.paso % 3 === 0)
+        const anterior = Math.floor(s.paso / 3);
+        for (let i = 0; i < pasos; i++) s.avanzar();
+        if (Math.floor(s.paso / 3) !== anterior)
           s.publicar((i, b) => {
             const c = clientes[i];
             if (c.bufferedAmount > 256 * 1024) c.terminate();
             else if (c.readyState === 1) c.send(b);
           });
       }
-      siguiente += 1000 / 60;
     }
-    if (siguiente < ahora) siguiente = ahora + 1000 / 60;
-    setTimeout(reloj, Math.max(1, Math.floor(siguiente - performance.now())));
+    const siguiente = inicio + ((ultimo + 1) * 1000) / 60;
+    setTimeout(reloj, Math.max(1, Math.ceil(siguiente - performance.now())));
   }
   reloj();
 }

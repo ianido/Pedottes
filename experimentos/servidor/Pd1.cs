@@ -28,12 +28,23 @@ static class Pd1
         _ => e.GetBoolean()
     };
 
-    public static byte[] Emitir(Mapa m)
+    public static byte[] Emitir(Mapa m, ReadOnlySpan<byte> comun = default)
     {
-        var b = new ArrayBufferWriter<byte>(512);
+        var b = new ArrayBufferWriter<byte>(comun.IsEmpty ? 512 : 32);
         Byte(0xd1);
         Valor(m);
-        return b.WrittenSpan.ToArray();
+        if (comun.IsEmpty)
+            return b.WrittenSpan.ToArray();
+
+        // Un solo mapa PD1. Quitamos el cierre común y la cabecera PD1/mapa del sufijo.
+        // Cada envío asíncrono conserva su propio búfer.
+        var prefijo = comun[..^1];
+        var sufijo = b.WrittenSpan[2..];
+        var salida = GC.AllocateUninitializedArray<byte>(prefijo.Length + sufijo.Length);
+        prefijo.CopyTo(salida);
+        sufijo.CopyTo(salida.AsSpan(prefijo.Length));
+        return salida;
+
         void Byte(byte n)
         {
             b.GetSpan(1)[0] = n;

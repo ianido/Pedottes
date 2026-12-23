@@ -9,7 +9,16 @@ import { desempaquetar, empaquetar } from './obj/juego.mjs';
 import { ordenes } from './ensayo.mjs';
 
 const corto = process.argv.includes('--corto');
-const archivo = corto ? 'obj/corto.jsonl' : 'obj/carga.jsonl';
+const comprimir = !process.argv.includes('--sin-compresion');
+const repetir = process.argv.includes('--repetir-parque');
+if (repetir) assert(comprimir && !corto);
+const archivo = repetir
+  ? 'obj/repeticiones.jsonl'
+  : corto
+    ? 'obj/corto.jsonl'
+    : comprimir
+      ? 'obj/carga-opt.jsonl'
+      : 'obj/control-opt.jsonl';
 const duracion = corto ? 2000 : 6000;
 const muestras = Array.from({ length: 1000 }, (_, t) =>
   Array.from({ length: 10 }, (_, i) => ordenes(t, i)),
@@ -55,9 +64,16 @@ const comparar = async (motor, n, nivel, vuelta) => {
     async function conectar(id, codigo) {
       const c = new WebSocket(url.replace('http', 'ws') + '/partida', {
         origin: url,
-        perMessageDeflate: false,
+        perMessageDeflate: comprimir && {
+          clientNoContextTakeover: true,
+          serverNoContextTakeover: true,
+          threshold: 384,
+        },
       });
       const p = { c, id, prev: 0, total: 0, primera: false };
+      c.on('upgrade', (r) => {
+        p.flujo = r.socket;
+      });
       clientes.push(p);
       c.on('error', () => fallos++);
       c.on('close', () => fallos++);
@@ -95,6 +111,7 @@ const comparar = async (motor, n, nivel, vuelta) => {
         bytes += b.length;
       });
       await once(c, 'open', { signal: AbortSignal.timeout(7000) });
+      assert.equal(c.extensions.includes('permessage-deflate'), comprimir);
       c.send(
         empaquetar({
           op: codigo ? 'unir' : 'crear',
@@ -111,12 +128,15 @@ const comparar = async (motor, n, nivel, vuelta) => {
       const id = await conectar(0);
       await Promise.all(Array.from({ length: 9 }, (_, i) => conectar(i + 1, id)));
     }
+    const leidos = () => clientes.reduce((s, p) => s + p.flujo.bytesRead, 0);
+    let base = 0;
     let tick = 0;
     let objetivo = performance.now();
     const calentar = corto ? 1500 : 3000;
     const vueltas = Math.round(((duracion + calentar) * 30) / 1000);
     for (; tick < vueltas; tick++) {
       if (tick === (calentar * 30) / 1000) {
+        base = leidos();
         activo = true;
         inicio = performance.now();
       }
@@ -132,6 +152,7 @@ const comparar = async (motor, n, nivel, vuelta) => {
       await dormir(Math.max(0, objetivo - performance.now()));
     }
     fin = performance.now();
+    const recibidos = leidos() - base;
     activo = false;
     await dormir(250);
     assert.equal(fallos, 0, 'errores o cierres en ' + motor + ' ' + n + ' ' + nivel);
@@ -153,6 +174,8 @@ const comparar = async (motor, n, nivel, vuelta) => {
       cpu: redondear(((ultimo.cpu - primero.cpu) * 100) / (ultimo.t - primero.t)),
       rss: redondear(Math.max(...uso.map((u) => u.rss)) / 1048576),
       hz: redondear((clientes.reduce((r, c) => r + c.total, 0) * 1000) / (fin - inicio) / n),
+      comprimir,
+      wire: redondear(recibidos / (fin - inicio)),
       kb: redondear(bytes / (fin - inicio)),
       p95: redondear(pct(rtt, 0.95)),
       p99: redondear(pct(rtt, 0.99)),
@@ -179,12 +202,19 @@ const previos = process.argv.includes('--continuar')
       .map((l) => JSON.parse(l))
   : [];
 if (!previos.length) writeFileSync(archivo, '');
-for (const [vuelta, nivel] of (corto ? ['feria'] : ['feria', 'casa', 'parque']).entries()) {
-  for (const [indice, n] of (corto ? [10] : [10, 50, 100, 500]).entries()) {
+const mapas = repetir ? ['parque', 'parque'] : corto ? ['feria'] : ['feria', 'casa', 'parque'];
+const cargas = repetir ? [500] : corto ? [10] : [10, 50, 100, 500];
+for (const [vuelta, nivel] of mapas.entries()) {
+  for (const [indice, n] of cargas.entries()) {
     const orden = (vuelta + indice) % 2 ? ['cs', 'node'] : ['node', 'cs'];
-    if (n <= 50) orden.push('actual');
+    if (process.argv.includes('--actual') && n <= 50) orden.push('actual');
     for (const motor of orden) {
-      if (previos.some((p) => p.motor === motor && p.n === n && p.nivel === nivel)) continue;
+      if (
+        previos.some(
+          (p) => p.motor === motor && p.n === n && p.nivel === nivel && p.vuelta === vuelta,
+        )
+      )
+        continue;
       console.log('Prueba', motor, n, nivel);
       await comparar(motor, n, nivel, vuelta);
     }

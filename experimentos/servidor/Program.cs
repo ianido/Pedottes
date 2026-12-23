@@ -46,7 +46,11 @@ app.Run(async ctx =>
     }
     try
     {
-        using var ws = await ctx.WebSockets.AcceptWebSocketAsync();
+        using var ws = await ctx.WebSockets.AcceptWebSocketAsync(new WebSocketAcceptContext
+        {
+            DangerousEnableCompression = true,
+            DisableServerContextTakeover = true
+        });
         using var fin = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
         fin.CancelAfter(5000);
         var cola = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(16) { SingleReader = true });
@@ -60,7 +64,13 @@ app.Run(async ctx =>
             try
             {
                 await foreach (var paquete in cola.Reader.ReadAllAsync(fin.Token))
-                    await ws.SendAsync(paquete, WebSocketMessageType.Binary, true, fin.Token);
+                {
+                    // Alta y sondas son mensajes breves. Solo comprimimos estados grandes.
+                    var flags = WebSocketMessageFlags.EndOfMessage;
+                    if (paquete.Length < 384)
+                        flags |= WebSocketMessageFlags.DisableCompression;
+                    await ws.SendAsync(paquete.AsMemory(), WebSocketMessageType.Binary, flags, fin.Token);
+                }
             }
             finally { fin.Cancel(); }
         }
@@ -166,9 +176,10 @@ Console.WriteLine(url);
 var medir = args.Contains("--medir");
 // Recuperar pequeños retrasos sin entrar en un bucle ilimitado tras una pausa.
 var token = app.Lifetime.ApplicationStopping;
-var siguiente = reloj.Elapsed.TotalMilliseconds;
+var inicio = reloj.Elapsed.TotalMilliseconds;
+long ultimo = 0;
 using var proceso = Process.GetCurrentProcess();
-var informe = siguiente + 500;
+var informe = inicio + 500;
 try
 {
     while (!token.IsCancellationRequested)
@@ -184,19 +195,19 @@ try
             }));
             informe = ahora + 500;
         }
-        int pasos = 0;
-        while (ahora >= siguiente && pasos++ < 6)
+        long actual = (long)((ahora - inicio) * 60 / 1000);
+        if (actual > ultimo)
         {
+            int pasos = (int)Math.Min(6, actual - ultimo);
+            ultimo = actual;
             lock (salas)
             {
                 foreach (var g in salas.Values)
-                    g.Paso();
+                    g.Paso(pasos);
             }
-            siguiente += 1000d / 60;
         }
-        if (siguiente < ahora)
-            siguiente = ahora + 1000d / 60;
-        await Task.Delay(Math.Max(1, (int)(siguiente - reloj.Elapsed.TotalMilliseconds)), token);
+        double siguiente = inicio + (ultimo + 1) * 1000d / 60;
+        await Task.Delay(Math.Max(1, (int)Math.Ceiling(siguiente - reloj.Elapsed.TotalMilliseconds)), token);
     }
 }
 catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -208,10 +219,14 @@ sealed class Grupo(int nivel)
     public readonly Sala Sala = new(nivel);
     public readonly Action<byte[]>?[] Enviar = new Action<byte[]>?[10];
     int cuadro;
-    public void Paso()
+    public void Paso(int pasos)
     {
-        Sala.Avanzar();
-        if (++cuadro % 3 == 0)
+        int anterior = cuadro / 3;
+        for (int i = 0; i < pasos; i++)
+            Sala.Avanzar();
+        cuadro += pasos;
+        // Publicar solo el estado vigente aunque se hayan cruzado varios plazos.
+        if (cuadro / 3 != anterior)
             Sala.Publicar((i, bytes) => Enviar[i]!(bytes));
     }
 }

@@ -52,5 +52,18 @@ static class Comparar
                     disparos
                 }));
         }
+        // Retrasos controlados fuera del tramo cronometrado. El cliente comprueba
+        // que no haya ráfagas y que se renueve la base al cruzar el segundo.
+        var grupo = new Grupo(0);
+        var mensajes = new List<byte[]>();
+        grupo.Enviar[grupo.Sala.Alta("Bot", 0)] = mensajes.Add;
+        grupo.Paso(2);
+        grupo.Paso(1);
+        grupo.Paso(6);
+        for (int i = 0; i < 16; i++)
+            grupo.Paso(3);
+        grupo.Paso(5);
+        grupo.Paso(1);
+        File.WriteAllText("obj/plazos.json", JsonSerializer.Serialize(mensajes));
     }
 }

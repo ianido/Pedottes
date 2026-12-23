@@ -12,7 +12,7 @@ await build({
   export { leerInstantanea } from '../../src/red/replica.ts';
   export { SesionJuego } from '../../src/motor/sesion.ts';
   export { iniciar } from '../../src/juego/salas.ts';
-  export { empaquetar, desempaquetar } from '../../src/red/binario.ts';
+  export { empaquetar, empaquetarEstado, desempaquetar } from '../../src/red/binario.ts';
   `,
     resolveDir: process.cwd(),
   },

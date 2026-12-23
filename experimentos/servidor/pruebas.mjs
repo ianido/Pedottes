@@ -20,10 +20,11 @@ try {
   assert((await tablero.text()).includes('data-piloto="local"'));
   const ws = url.replace('http', 'ws') + '/partida';
   await once(new WebSocket(ws, { origin: 'https://otro.invalid' }), 'error', { signal: limite() });
-  async function conectar() {
-    const c = new WebSocket(ws, { origin: url });
+  async function conectar(comprimir = true) {
+    const c = new WebSocket(ws, { origin: url, perMessageDeflate: comprimir });
     sockets.push(c);
     await once(c, 'open', { signal: limite() });
+    assert.equal(c.extensions.includes('permessage-deflate'), comprimir);
     return c;
   }
   const alta = { nombre: 'Ángel', perfil: 2 };
@@ -40,8 +41,8 @@ try {
     c.send(b);
     await once(c, 'close', { signal: limite() });
   }
-  async function altaJugador(codigo) {
-    const c = await conectar();
+  async function altaJugador(codigo, comprimir = true) {
+    const c = await conectar(comprimir);
     const s = new SesionJuego();
     const p = { c };
     c.on('message', (b) => {
@@ -66,7 +67,7 @@ try {
     while (!cond()) await dormir(10, undefined, { signal });
   }
   const uno = await altaJugador();
-  const dos = await altaJugador(uno.codigo);
+  const dos = await altaJugador(uno.codigo, false);
   const otra = await altaJugador();
   assert.notEqual(uno.codigo, otra.codigo);
   await hasta(() => uno.estado?.jugadores.length === 2 && otra.j && dos.j);
@@ -92,7 +93,7 @@ try {
   assert.equal(nuevo.j.numero, 1);
   assert.equal(dos.j.numero, 2);
   console.log(
-    'OK Kestrel, navegador local, origen, PD1 inválido, cupo, identidad, movimiento, dos salas, salida y sustitución.',
+    'OK Kestrel, HTML local, sala con y sin compresión, origen, PD1 inválido, cupo, identidad, movimiento, dos salas, salida y sustitución.',
   );
 } finally {
   for (const c of sockets) c.terminate();

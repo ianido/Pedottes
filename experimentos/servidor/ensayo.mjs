@@ -27,6 +27,18 @@ if (process.argv[1].endsWith('ensayo.mjs')) {
     .trim()
     .split(/\r?\n/)
     .map((s) => JSON.parse(s));
+  const plazos = JSON.parse(readFileSync('obj/plazos.json', 'utf8')).map((b) =>
+    desempaquetar(Buffer.from(b, 'base64')),
+  );
+  const pasos = [3, 9, ...Array.from({ length: 16 }, (_, i) => 12 + i * 3), 62, 63];
+  assert.deepEqual(
+    plazos.map((m) => Math.round((m.estado ?? m.delta).t * 60)),
+    pasos,
+  );
+  assert.deepEqual(
+    plazos.filter((m) => m.estado).map((m) => Math.round(m.estado.t * 60)),
+    [3, 62],
+  );
   const archivo = readFileSync('obj/csharp.bin');
   let pos = 0,
     tramas = 0;

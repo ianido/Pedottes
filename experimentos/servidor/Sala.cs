@@ -13,6 +13,7 @@ sealed class Sala
     readonly Actor[] actores;
     readonly List<Nube> nubes = [];
     int paso;
+    int ultimoSegundo;
     bool completa = true;
     public int Cantidad
     {
@@ -184,7 +185,8 @@ sealed class Sala
     static double R(double x) => Math.Floor(x * 1000 + 0.5) / 1000;
     public void Publicar(Action<int, byte[]> enviar)
     {
-        bool total = completa || paso % 60 == 0;
+        bool total = completa || paso / 60 != ultimoSegundo;
+        ultimoSegundo = paso / 60;
         completa = false;
         var filas = new List<object?>();
         var jugadores = new List<Mapa>();
@@ -235,13 +237,16 @@ sealed class Sala
             msg["delta"] = datos;
             msg["filas"] = filas.ToArray();
         }
+        var comun = Pd1.Emitir(msg);
         for (int i = 0; i < 10; i++)
         {
             if (!actores[i].Activo)
                 continue;
-            msg["numero"] = i + 1;
-            msg["aplicado"] = 0;
-            enviar(i, Pd1.Emitir(msg));
+            enviar(i, Pd1.Emitir(new()
+            {
+                ["numero"] = i + 1,
+                ["aplicado"] = 0
+            }, comun));
         }
     }
 }

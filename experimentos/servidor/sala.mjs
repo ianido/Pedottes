@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { empaquetar } from './obj/juego.mjs';
+import { empaquetarEstado } from './obj/juego.mjs';
 const { planos, config } = JSON.parse(readFileSync('obj/datos.json'));
 const vel = config.balance.velocidadJugadorPxS / 120,
   rapidez = config.combate.velocidadNubePxS / 120;
@@ -11,6 +11,7 @@ const dist = (a, x, y) => (x - a.x) * (x - a.x) + (y - a.y) * (y - a.y);
 // Equivalente a Sala.cs. No incluir las reglas extra del motor completo en esta comparación.
 export class Sala {
   paso = 0;
+  ultimoSegundo = 0;
   nubes = [];
   completa = true;
   cantidad = 0;
@@ -143,7 +144,8 @@ export class Sala {
     this.paso++;
   }
   publicar(enviar) {
-    const total = this.completa || this.paso % 60 === 0;
+    const total = this.completa || Math.floor(this.paso / 60) !== this.ultimoSegundo;
+    this.ultimoSegundo = Math.floor(this.paso / 60);
     this.completa = false;
     const filas = [],
       jugadores = [],
@@ -187,9 +189,7 @@ export class Sala {
     }
     for (let i = 0; i < 10; i++) {
       if (!this.actores[i].activo) continue;
-      msg.numero = i + 1;
-      msg.aplicado = 0;
-      enviar(i, empaquetar(msg));
+      enviar(i, empaquetarEstado(msg, { numero: i + 1, aplicado: 0 }));
     }
   }
 }
