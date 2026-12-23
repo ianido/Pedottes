@@ -26,13 +26,15 @@ Cada mensaje comienza con `0xd1`. Un diccionario convierte campos y valores frec
 
 ## Medida reproducible
 
+A partir de la versión 3.3.1, F3 y `medir:trafico` contabilizan los bytes PD1 antes de la compresión WebSocket. Para observar los bytes reales recibidos por los sockets y la regularidad del envío, usa [la prueba de cadencia](18-cadencia.md).
+
 Ejecuta `npm run medir:trafico` con Node 24 tras `npm ci`. La [prueba](../tests/trafico.ts) codifica cada mensaje en ambos formatos y comprueba que la reconstrucción coincide. Diez jugadores simulados por escenario durante 90 segundos. Suma de los diez canales en kB/s decimales.
 
 | Dirección | JSON | PD1 | Ahorro |
 | --- | ---: | ---: | ---: |
-| Servidor a jugadores, casa | 378,83 | 118,59 | 68,7 % |
-| Servidor a jugadores, feria | 429,56 | 135,59 | 68,4 % |
-| Servidor a jugadores, parque | 625,14 | 188,95 | 69,8 % |
+| Servidor a jugadores, casa | 380,82 | 119,02 | 68,7 % |
+| Servidor a jugadores, feria | 433,48 | 136,27 | 68,6 % |
+| Servidor a jugadores, parque | 624,08 | 188,24 | 69,8 % |
 | Jugadores al servidor, cada escenario | 19,61 | 9,78 | 50,1 % |
 
 Quince minutos de juego con esos ritmos representan entre 107 y 170 MB de salida para la sala, más la carga de la página (unos 27 MB para diez descargas sin compresión), cabeceras y transporte. Esta comparación mide los datos del juego. El ping real y los FPS dependen de la red, de la región elegida y de los equipos.

@@ -18,6 +18,15 @@ export function transmitir(canal: Transporte, mensaje: unknown) {
   return true;
 }
 
+export function transmitirEstado(canal: Transporte, comun: object, personal: object) {
+  if (!canal.enviarEstado) return transmitir(canal, { ...comun, ...personal });
+  if (!canal.enviarEstado(comun, personal)) return false;
+  red.salida +=
+    canal.tamanoMensaje?.salida ??
+    codificador.encode(JSON.stringify({ ...comun, ...personal })).length;
+  return true;
+}
+
 export function medir(canal: Transporte, mensaje: unknown, ahora = performance.now()) {
   red.entrada += canal.tamanoMensaje?.entrada ?? codificador.encode(JSON.stringify(mensaje)).length;
   if (!mensaje || typeof mensaje !== 'object') return false;

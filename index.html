@@ -5172,6 +5172,12 @@ body.tactil {
     red.salida += canal.tamanoMensaje?.salida ?? codificador.encode(JSON.stringify(mensaje)).length;
     return true;
   }
+  function transmitirEstado(canal, comun, personal) {
+    if (!canal.enviarEstado) return transmitir(canal, { ...comun, ...personal });
+    if (!canal.enviarEstado(comun, personal)) return false;
+    red.salida += canal.tamanoMensaje?.salida ?? codificador.encode(JSON.stringify({ ...comun, ...personal })).length;
+    return true;
+  }
   function medir(canal, mensaje, ahora = performance.now()) {
     red.entrada += canal.tamanoMensaje?.entrada ?? codificador.encode(JSON.stringify(mensaje)).length;
     if (!mensaje || typeof mensaje !== "object") return false;
@@ -5967,10 +5973,13 @@ modificadores sonoro`.split(/\s+/);
   var objeto = 8;
   var corta = 9;
   function empaquetar(m) {
-    let bytes = new Uint8Array(512), pos = 0;
+    return codificar(m);
+  }
+  function codificar(m, prefijo) {
+    let bytes = new Uint8Array(prefijo ? Math.min(maximo, prefijo.length + 32) : 256), pos = 0;
     function reservar(n) {
-      if (pos + n <= bytes.length) return;
       if (pos + n > maximo) throw invalido();
+      if (pos + n <= bytes.length) return;
       const otro = new Uint8Array(Math.min(maximo, Math.max(bytes.length * 2, pos + n)));
       otro.set(bytes);
       bytes = otro;
@@ -6028,15 +6037,29 @@ modificadores sonoro`.split(/\s+/);
       }
       if (typeof v !== "object") throw invalido();
       byte(objeto);
-      for (const [k, dato] of Object.entries(v)) {
+      campos(v, nivel);
+      byte(nulo);
+    }
+    function campos(v, nivel) {
+      for (const k in v) {
+        if (!Object.hasOwn(v, k)) continue;
+        const dato = v[k];
         if (dato === void 0) continue;
         escribirTexto(k);
         escribir(dato, nivel + 1);
       }
-      byte(nulo);
     }
-    byte(version);
-    escribir(m, 0);
+    if (prefijo) {
+      if (prefijo[0] !== version || prefijo[1] !== objeto || !m || typeof m !== "object" || Array.isArray(m))
+        throw invalido();
+      bytes.set(prefijo);
+      pos = prefijo.length;
+      campos(m, 0);
+      byte(nulo);
+    } else {
+      byte(version);
+      escribir(m, 0);
+    }
     return bytes.subarray(0, pos);
   }
   function desempaquetar(bytes) {
@@ -6505,7 +6528,7 @@ modificadores sonoro`.split(/\s+/);
     window.addEventListener("resize", ajustar);
     elemento("casa").innerHTML = park() + '<div class="bHome"><button type="button" id="musicaInicio" aria-pressed="false"><span aria-hidden="true">\u266B</span><b>Activar m\xFAsica</b><i aria-hidden="true"></i></button><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
       (k, i) => '<button class="road" id="' + (i === 3 ? "abrirManual" : k) + '" style="--c:' + colors[i] + '">' + art(k, 69) + "<span><b>" + labels[i] + "</b><small>" + descs[i] + "</small></span><i>\u203A</i></button>"
-    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.3.0</span></footer></div>';
+    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.3.1</span></footer></div>';
     for (const id of ["solo", "multi"]) {
       elemento(id).onclick = () => {
         elemento("tipo").value = id;
@@ -6678,7 +6701,7 @@ modificadores sonoro`.split(/\s+/);
   }
 
   // src/motor/comandos.ts
-  function codificar(c) {
+  function codificar2(c) {
     switch (c.tipo) {
       case "mover":
         return {
@@ -9644,7 +9667,7 @@ modificadores sonoro`.split(/\s+/);
     canales = /* @__PURE__ */ new Set();
     colas = /* @__PURE__ */ new Map();
     bases = /* @__PURE__ */ new WeakMap();
-    ultimoEnvio = -Infinity;
+    proximoEnvio = -Infinity;
     aceptar(canal, titular = false) {
       if (this.canales.has(canal)) return;
       this.canales.add(canal);
@@ -9677,8 +9700,10 @@ modificadores sonoro`.split(/\s+/);
       }
     }
     publicar(ahora = this.ahora()) {
-      if (!this.enlaces.size || ahora - this.ultimoEnvio < juego_default2.red.estadoMs) return;
-      this.ultimoEnvio = ahora;
+      if (!this.enlaces.size || ahora < this.proximoEnvio) return;
+      const periodo = juego_default2.red.estadoMs;
+      const tarde = ahora - this.proximoEnvio;
+      this.proximoEnvio = this.sesion.servidor && tarde < periodo ? this.proximoEnvio + periodo : ahora + periodo;
       const estado = foto(this.sesion);
       const paquetes = /* @__PURE__ */ new Map();
       for (const [canal, p] of this.enlaces) {
@@ -9693,10 +9718,10 @@ modificadores sonoro`.split(/\s+/);
           datos3 = paquete(base, estado);
           paquetes.set(base, datos3);
         }
-        const mensaje = { ...datos3, numero: p.numero, aplicado };
+        const mensaje = { numero: p.numero, aplicado };
         const cola = this.colas.get(canal);
         if (cola) Object.assign(mensaje, { versionSucesos, sucesos: cola.slice() });
-        if (transmitir(canal, mensaje)) {
+        if (transmitirEstado(canal, datos3, mensaje)) {
           this.bases.set(canal, estado);
           if (cola) cola.length = 0;
         }
@@ -9713,7 +9738,7 @@ modificadores sonoro`.split(/\s+/);
     }
     cerrar() {
       for (const canal of this.canales) canal.cerrar();
-      this.ultimoEnvio = -Infinity;
+      this.proximoEnvio = -Infinity;
     }
   };
 
@@ -9751,7 +9776,7 @@ modificadores sonoro`.split(/\s+/);
       if (!prepararDisparo(sesion)) return;
       sonidoDisparo(sesion, partida.heroe);
     }
-    enviar(codificar(comando));
+    enviar(codificar2(comando));
   }
 
   // src/entrada/respuestas.ts
@@ -10853,7 +10878,7 @@ modificadores sonoro`.split(/\s+/);
         dt: 0
       });
       enviar(
-        codificar({
+        codificar2({
           tipo: "mover",
           x: controlesLocales.direccionX,
           y: controlesLocales.direccionY,

@@ -1,6 +1,6 @@
 # Atlas de Pedottes
 
-**Versión 3.3.0** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
+**Versión 3.3.1** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
 
 **[Segundo plan · fases 9 a 18](../plans/evolucion-del-motor.md)** · [Arquitectura del motor](14-evolucion.md) · [Editor y laboratorio](15-laboratorio.md)
 
@@ -30,6 +30,7 @@ flowchart TD
 | ¿Cómo añado una sala o un poder? | [08 · Recetas](08-cambios.md) | Pasos y criterios de aceptación |
 | ¿Cómo pruebo y publico en Vercel? | [09 · Despliegue](09-despliegue.md) | Compilaciones, automatización y recuperación |
 | ¿Cómo pruebo diez jugadores? | [16 · Piloto local](16-piloto.md) | WebSocket, nueve bots, reconexión y pruebas de rendimiento |
+| ¿Cómo medimos los 20 Hz? | [18 · Cadencia y PD1](18-cadencia.md) | Piloto Node.js y comparativa con C# |
 | ¿Cómo jugamos desde diez equipos? | [17 · Piloto por Internet](17-piloto-internet.md) | Acceso privado en Render, protocolo binario y tráfico |
 | ¿Necesitamos un servidor de partidas? | [13 · Decisión de infraestructura](13-infraestructura.md) | Nueve mediciones, costes, límites y recuperación |
 | ¿Qué se rompería si crecemos? | [10 · Escalabilidad](10-escalabilidad.md) | Límites actuales, medición y evolución propuesta |

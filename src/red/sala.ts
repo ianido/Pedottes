@@ -9,7 +9,7 @@ import { admitir, retirar } from '../juego/participantes.ts';
 
 import { orden } from '../juego/ordenes.ts';
 import { foto, paquete } from './mensajes.ts';
-import { medir, transmitir } from './medidas.ts';
+import { medir, transmitir, transmitirEstado } from './medidas.ts';
 import { compensacion } from './latencia.ts';
 
 /** Autoridad de una sala. Incluye canales pendientes de alta para poder cerrarlos al salir. */
@@ -18,7 +18,7 @@ export class SalaRed {
   canales = new Set<Transporte>();
   colas = new Map<Transporte, Suceso[]>();
   bases = new WeakMap<Transporte, Instantanea>();
-  ultimoEnvio = -Infinity;
+  private proximoEnvio = -Infinity;
   constructor(
     private sesion: SesionJuego,
     private avisarEntrada: (p: Jugador) => void = () => {},
@@ -68,8 +68,13 @@ export class SalaRed {
   }
 
   publicar(ahora = this.ahora()) {
-    if (!this.enlaces.size || ahora - this.ultimoEnvio < ajustes.red.estadoMs) return;
-    this.ultimoEnvio = ahora;
+    if (!this.enlaces.size || ahora < this.proximoEnvio) return;
+    const periodo = ajustes.red.estadoMs;
+    // En Node el retraso de cada ciclo no se acumula. Si el proceso se
+    // detiene, se envía una sola foto actual y se descartan los plazos vencidos.
+    const tarde = ahora - this.proximoEnvio;
+    this.proximoEnvio =
+      this.sesion.servidor && tarde < periodo ? this.proximoEnvio + periodo : ahora + periodo;
     const estado = foto(this.sesion);
     // Los canales al día suelen compartir la misma base. Un canal con retraso
     // conserva su propia diferencia y el acuse y los sucesos son individuales.
@@ -87,10 +92,10 @@ export class SalaRed {
         datos = paquete(base, estado);
         paquetes.set(base, datos);
       }
-      const mensaje = { ...datos, numero: p.numero, aplicado };
+      const mensaje = { numero: p.numero, aplicado };
       const cola = this.colas.get(canal);
       if (cola) Object.assign(mensaje, { versionSucesos, sucesos: cola.slice() });
-      if (transmitir(canal, mensaje)) {
+      if (transmitirEstado(canal, datos, mensaje)) {
         this.bases.set(canal, estado);
         if (cola) cola.length = 0;
       }
@@ -108,6 +113,6 @@ export class SalaRed {
   }
   cerrar() {
     for (const canal of this.canales) canal.cerrar();
-    this.ultimoEnvio = -Infinity;
+    this.proximoEnvio = -Infinity;
   }
 }

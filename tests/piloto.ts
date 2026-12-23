@@ -45,8 +45,8 @@ try {
     await once(c, 'close');
     assert.equal(servidor.salas.size, 0);
   }
-  async function entrar(m: unknown) {
-    const socket = new WebSocket(direccion, { origin: url });
+  async function entrar(m: unknown, comprimir = true) {
+    const socket = new WebSocket(direccion, { origin: url, perMessageDeflate: comprimir });
     const sesion = new SesionJuego();
     const cliente = {
       socket,
@@ -89,6 +89,7 @@ try {
       else cliente.deltas++;
     });
     await once(socket, 'open');
+    assert.equal(socket.extensions.includes('permessage-deflate'), comprimir);
     socket.send(empaquetar(m));
     await esperar(() => !!cliente.llave || cliente.error);
     return cliente;
@@ -98,7 +99,8 @@ try {
   const codigo = primero.codigo;
   assert.match(codigo, /^\d{5}$/);
   const clientes = [primero];
-  for (let i = 1; i < 10; i++) clientes.push(await entrar({ op: 'unir', codigo, alta: alta(i) }));
+  for (let i = 1; i < 10; i++)
+    clientes.push(await entrar({ op: 'unir', codigo, alta: alta(i) }, i !== 1));
   const sala = servidor.salas.get(codigo)!;
   const s = sala.sesion;
   await esperar(() =>

@@ -8,7 +8,9 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.3.0
+## Versión 3.3.1
+
+El [piloto Node.js](doc/18-cadencia.md) apunta a 20 estados por segundo. Reutiliza los bytes comunes de PD1 y negocia compresión WebSocket. Para probar la cadencia local usa `npm run medir:cadencia` con Node 24.
 
 **[Prueba por Internet con diez jugadores](doc/17-piloto-internet.md)**. El servidor usa WebSocket binario PD1. Incluye una plantilla de Render con acceso privado. Para comparar el tráfico con JSON usa `npm run medir:trafico`.
 
