@@ -65,15 +65,13 @@ async function estado(n: Nodo) {
       kb: numero(d.kb),
       bytes: numero(d.bytes),
       segundos: numero(d.segundos),
-      partidas: d.partidas
-        .slice(0, 5)
-        .map((p: Mensaje) => ({
-          codigo: /^\d{5}$/.test(String(p.codigo)) ? String(p.codigo) : '—',
-          jugadores: numero(p.jugadores),
-          nivel: numero(p.nivel),
-          espera: p.espera === true,
-          duelo: p.duelo === true,
-        })),
+      partidas: d.partidas.slice(0, 5).map((p: Mensaje) => ({
+        codigo: /^\d{5}$/.test(String(p.codigo)) ? String(p.codigo) : '—',
+        jugadores: numero(p.jugadores),
+        nivel: numero(p.nivel),
+        espera: p.espera === true,
+        duelo: p.duelo === true,
+      })),
     };
   } catch {
     return null;

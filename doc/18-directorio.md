@@ -20,11 +20,11 @@ https://pedottes.vercel.app/api/admin
 node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))" | Set-Clipboard
 ```
 
-Guárdala en un gestor de secretos. Si la cambias deberás volver a introducir las claves de los nodos. Mantén las credenciales de producción fuera de Preview y del repositorio. [Despliega de nuevo](https://vercel.com/docs/environment-variables) para aplicar cambios. Si un proveedor necesita una autoridad certificadora privada se admite `PEDOTTES_CA` en PEM para validar TLS.
+Guárdala en un gestor de secretos. Si la cambias deberás volver a introducir las claves de los nodos. Mantén las credenciales de producción fuera de Preview y del repositorio. [Despliega de nuevo](https://vercel.com/docs/environment-variables) para aplicar cambios. La conexión a Supabase incluye su certificado raíz público y valida el nombre del servidor. Si un proveedor necesita una autoridad certificadora privada se admite `PEDOTTES_CA` en PEM para validar TLS.
 
 5. En [Render](https://dashboard.render.com/) abre el servicio existente y selecciona **Manual Deploy → Deploy latest commit** de `main` cuando no haya partidas en curso. Conserva `PILOTO_CLAVE`, el inicio `npm run piloto:internet` y el resto de [la configuración](../render.yaml). Verifica [/pulso](https://pedottes-piloto.onrender.com/pulso). Debe devolver JSON.
 6. Entra en [/admin](https://pedottes.vercel.app/admin). El número 1 y el host `pedottes-piloto.onrender.com` están sugeridos. Elige región, deja una sala inicialmente, introduce `PILOTO_CLAVE` y guarda. Un nodo dormido puede tardar en despertar. Espera un minuto y reintenta si falla la verificación. Para registrar otros nodos elige **Nuevo**, asigna un número libre y usa su propia clave. Cada nodo requiere un servicio real. El formulario registra instancias existentes.
-7. En [el directorio](https://pedottes.vercel.app/api/directorio), una respuesta `[]` significa que PostgreSQL respondió y aún no hay servidores activos. Tras el alta verás el nombre y host públicos. Si falla con `falta_conexion` revisa Production y redespliega. Si devuelve `directorio_no_disponible` revisa la conexión del pool y los permisos del esquema.
+7. En [el directorio](https://pedottes.vercel.app/api/directorio), una respuesta `[]` significa que PostgreSQL respondió y aún no hay servidores activos. Tras el alta verás el nombre y host públicos. Si falla con `falta_conexion` revisa Production y redespliega. Si devuelve `certificado_postgres` revisa [el certificado de Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement). Ante `permisos_esquema` revisa los permisos de creación. Para `directorio_no_disponible` revisa la conexión del pool y los registros de la función.
 
 ## Qué queda guardado
 

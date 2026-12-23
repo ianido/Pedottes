@@ -7,7 +7,7 @@ export async function atender(r: Request, obtener: () => Promise<Consulta> = dat
   try {
     if (r.method === 'POST') {
       const m = await entrada(r);
-      if (!m) return json({}, 403);
+      if (!m || !r.headers.get('cookie')?.includes('__Host-pedottes-admin=')) return json({}, 403);
       const q = await obtener();
       if (!(await tieneSesion(q, r))) return json({}, 403);
       if (m.op === 'salir') return await salir(q, r);

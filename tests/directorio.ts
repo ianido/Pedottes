@@ -33,6 +33,14 @@ async function accesos(q: Consulta) {
   const api = (r: Request) => atender(r, async () => q);
   assert(!(await (await api(get())).text()).includes('Añadir servidor'));
   assert.equal((await api(post())).status, 403);
+  assert.equal(
+    (
+      await atender(post(), async () => {
+        throw Error('Sin conexión');
+      })
+    ).status,
+    403,
+  );
   assert.equal((await api(new Request(url + '?state=falso&code=erroneo'))).status, 403);
   assert.equal((await q('select * from pedottes.admins')).rows.length, 2);
   const email = 'prueba@example.invalid',
