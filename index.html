@@ -1107,6 +1107,50 @@ canvas {
   width: 154px;
   height: auto;
 }
+#apodoAzar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin: 15px auto 0;
+}
+#inicio #apodoAzar #nombre {
+  margin: 0;
+}
+#inicio #otroApodo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #74e1ec;
+  border: 3px solid #243653;
+  border-radius: 16px;
+  box-shadow: 0 4px #243653;
+  font-size: 30px;
+  padding: 4px 16px;
+}
+#otroApodo span {
+  font-size: 18px;
+  font-weight: 900;
+}
+#avanzado {
+  font-size: 18px;
+  color: #573966;
+  margin: 8px auto;
+}
+#avanzado summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+#transporte {
+  margin: 8px;
+  padding: 8px 12px;
+  background: white;
+  color: #352249;
+  border: 2px solid #79519b;
+  border-radius: 10px;
+  font: inherit;
+  max-width: 450px;
+}
 
 /* src/estilos/movil.css */
 body.tactil {
@@ -1700,7 +1744,6 @@ body.tactil {
       <div id="fondoMenu" class="overlay" hidden>
         <form class="dialog" autocomplete="off" novalidate aria-label="Configurar partida">
           <button class="close" type="button" aria-label="Cerrar">×</button>
-          <input id="transporte" type="hidden" value="clasico" />
           <input id="tipo" type="hidden" value="solo" /><input
             id="accion"
             type="hidden"
@@ -1720,6 +1763,17 @@ body.tactil {
           <h2 id="tituloPaso"></h2>
           <small id="explica"></small>
           <div id="tarjetas" class="picks"></div>
+          <details id="avanzado" hidden>
+            <summary>Opciones avanzadas de conexión</summary>
+            <label
+              >Servidor
+              <select id="transporte">
+                <option value="auto">Automático · hasta 10</option>
+                <option value="clasico">Clásico · sin servidor de juego · hasta 4</option>
+                <option value="privado">Render privado · con clave</option>
+              </select></label
+            >
+          </details>
           <input
             id="codigo"
             enterkeyhint="next"
@@ -1757,16 +1811,26 @@ body.tactil {
             >
           </div>
           <div id="personajes" hidden>
-            <input
-              id="nombre"
-              enterkeyhint="next"
-              maxlength="16"
-              required
-              placeholder="Tu apodo"
-              aria-label="Apodo"
-              spellcheck="false"
-              aria-describedby="aviso"
-            />
+            <div id="apodoAzar">
+              <input
+                id="nombre"
+                enterkeyhint="next"
+                maxlength="16"
+                required
+                placeholder="Tu apodo"
+                aria-label="Apodo"
+                spellcheck="false"
+                aria-describedby="aviso"
+              />
+              <button
+                type="button"
+                id="otroApodo"
+                aria-label="Generar otro apodo"
+                title="Generar otro apodo"
+              >
+                ⚄ <span>Otro apodo</span>
+              </button>
+            </div>
             <div id="equipo" class="picks avatars" aria-label="Personaje"></div>
             <div class="costume">
               <button type="button" id="anteriorTraje" aria-label="Disfraz anterior">‹</button>
@@ -5079,9 +5143,9 @@ body.tactil {
     sonidoLocal.ultimaVoz = partida.tiempo;
     if (tactil || !voz || typeof SpeechSynthesisUtterance === "undefined") return respaldo();
     if (voz.speaking && sonidoLocal.fraseActiva) return;
-    let disponibles;
+    let disponibles2;
     try {
-      disponibles = voz.getVoices().filter((v) => /^es([-_]|$)/i.test(v.lang));
+      disponibles2 = voz.getVoices().filter((v) => /^es([-_]|$)/i.test(v.lang));
     } catch {
       return respaldo();
     }
@@ -5090,9 +5154,9 @@ body.tactil {
       "es-us": 1,
       "es-es": 2
     })[v.lang.toLowerCase()] ?? 3;
-    disponibles.sort((a, b) => preferencia(a) - preferencia(b));
-    const locales = disponibles.filter((v) => v.localService === true);
-    const remotas = disponibles.filter((v) => !v.localService);
+    disponibles2.sort((a, b) => preferencia(a) - preferencia(b));
+    const locales = disponibles2.filter((v) => v.localService === true);
+    const remotas = disponibles2.filter((v) => !v.localService);
     const elegida = locales[0] || window.navigator?.onLine && remotas[p.tipo % remotas.length];
     if (!elegida || voz.speaking) return respaldo();
     const frase = new SpeechSynthesisUtterance(elegida.localService === true ? p.frase : generica);
@@ -6249,6 +6313,52 @@ body.tactil {
     });
   }
 
+  // src/red/directorio.ts
+  async function disponibles(signal) {
+    const r = await fetch("/api/directorio", { signal, cache: "no-store" });
+    if (!r.ok) throw Error();
+    return (await r.json()).filter((n) => hostRender(n.host) === n.host && n.host);
+  }
+  async function costo(n, signal) {
+    const inicio4 = performance.now();
+    try {
+      const r = await fetch("https://" + n.host + "/pulso", {
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(2200)])
+      });
+      if (!r.ok) throw Error();
+      const p = await r.json();
+      return performance.now() - inicio4 + p.salas / n.limite * 200 + p.jugadores * 4 + p.cpu + Math.max(0, 58 - p.hz) * 12 + (p.salas >= n.limite ? 1e4 : 0);
+    } catch {
+      return 5e3;
+    }
+  }
+  async function solicitar(op, codigo, modo, signal) {
+    let orden2 = [];
+    if (op === "crear") {
+      if (modo === "auto") {
+        const nodos = await disponibles(signal);
+        const opciones2 = await Promise.all(
+          nodos.map(async (n) => ({ id: n.id, costo: await costo(n, signal) }))
+        );
+        orden2 = opciones2.sort((a, b) => a.costo - b.costo).map((n) => n.id);
+      } else orden2 = [Number(modo)];
+    }
+    const r = await fetch("/api/directorio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body: JSON.stringify({ op, codigo, orden: orden2 })
+    });
+    if (!r.ok) throw Error(String(r.status));
+    const d = await r.json();
+    if (!d.host || hostRender(d.host) !== d.host || !/^\d{5}$/.test(d.codigo) || !d.boleto)
+      throw Error();
+    return d;
+  }
+
   // src/red/binario.ts
   var palabras = `x y u v t d idEntidad numero tipo jugadores vecinos nubes ventiladores delta filas estado
 aplicado sucesos versionSucesos mov seq tiro tocar especial resultado ping pong sala tiempo
@@ -6780,6 +6890,142 @@ modificadores sonoro`.split(/\s+/);
     });
   }
 
+  // src/interfaz/apodos.ts
+  var rasgos = [
+    ["nico", "flequillo", "copete", "petardo", "remolino"],
+    ["luna", "chispa", "trenza", "estrella", "cometa"],
+    ["leo", "rizo", "cohete", "bigote", "trueno"],
+    ["rosa", "peca", "flor", "melena", "burbuja"],
+    ["agente", "sargento", "silbato", "pat\xEDn", "casco"]
+  ];
+  var finales = [
+    "bell#",
+    "brinc\xF3n",
+    "veloz",
+    "conmocos",
+    "conhipo",
+    "dechicle",
+    "risue\xF1#",
+    "picante",
+    "bailar\xEDn",
+    "feliz",
+    "a\xFAlla",
+    "conqueso",
+    "saltar\xEDn",
+    "enfuga",
+    "sinfrijol",
+    "volador",
+    "enrollad#",
+    "pelud#",
+    "cosquillas",
+    "despeinad#",
+    "depl\xE1tano",
+    "venenos#",
+    "contodo",
+    "degelatina",
+    "conruedas",
+    "aer\xF3bic#",
+    "conalas",
+    "enpijama",
+    "detaco",
+    "depepino"
+  ];
+  var femeninos = [
+    "cara",
+    "cabeza",
+    "nariz",
+    "panza",
+    "oreja",
+    "ceja",
+    "nube",
+    "patata",
+    "chancla"
+  ];
+  var masculinos = [
+    "pedo",
+    "eructo",
+    "ombligo",
+    "sobaco",
+    "moco",
+    "calcet\xEDn",
+    "trompo",
+    "donut",
+    "pepino"
+  ];
+  var comidas2 = [
+    "papaya",
+    "frijoles",
+    "churros",
+    "queso",
+    "br\xF3coli",
+    "sand\xEDa",
+    "tacos",
+    "lentejas",
+    "chicle",
+    "tortillas",
+    "palomitas"
+  ];
+  var formas = {
+    brinc\u00F3n: "brincona",
+    bailar\u00EDn: "bailarina",
+    saltar\u00EDn: "saltarina",
+    volador: "voladora"
+  };
+  var elegir2 = (a) => a[Math.floor(Math.random() * a.length)];
+  function nuevoApodo(perfil, anterior2 = "", personaje2 = false) {
+    const piezas = rasgos[perfil] ?? rasgos[0];
+    for (let intento = 0; intento < 15; intento++) {
+      const tipo = personaje2 ? 0 : Math.floor(Math.random() * 10);
+      let inicio4 = elegir2(piezas), final2 = elegir2(finales);
+      let femenina = perfil === 1 || perfil === 3;
+      if (tipo === 5) {
+        inicio4 = elegir2(femeninos);
+        femenina = true;
+        final2 = elegir2([...finales, "calva", "depalo", "peluda"]);
+      }
+      if (tipo === 6) {
+        inicio4 = elegir2(masculinos);
+        femenina = false;
+        final2 = elegir2([...finales, "fuerte", "mayor", "at\xF3mico"]);
+      }
+      if (tipo === 7) {
+        inicio4 = elegir2(["com\xED", "trago", "robo", "lanzo", "busco", "huelo", "pido"]);
+        final2 = elegir2(comidas2);
+      }
+      if (tipo === 8) {
+        inicio4 = elegir2(["vengo", "ando", "voy", "corro", "salto"]);
+        final2 = elegir2([
+          "contodo",
+          "sinpantal\xF3n",
+          "conhipo",
+          "sinruedas",
+          "enpatines",
+          "conmocos",
+          "enpijama",
+          "conhambre"
+        ]);
+      }
+      if (tipo === 9) {
+        inicio4 = elegir2(["ojos", "pelos", "pies", "mocos", "dedos", "pedos"]);
+        final2 = elegir2([
+          "brincones",
+          "peludos",
+          "voladores",
+          "traviesos",
+          "apestosos",
+          "dechicle",
+          "conqueso",
+          "bailarines"
+        ]);
+      }
+      final2 = (femenina ? formas[final2] ?? final2 : final2).replace("#", femenina ? "a" : "o");
+      const nombre = inicio4 + "-" + final2;
+      if (nombre.length <= 16 && nombre !== anterior2) return nombre;
+    }
+    const base = piezas[0] + "-";
+    return base + (anterior2 === base + "feliz" ? "veloz" : "feliz");
+  }
+
   // src/interfaz/menu.ts
   var keys = ["solo", "multi", "cup", "book"];
   var labels = ["Un jugador", "Multijugador", "R\xE9cords", "C\xF3mo jugar"];
@@ -6791,20 +7037,6 @@ modificadores sonoro`.split(/\s+/);
   ];
   var colors = ["#bef767", "#68dff6", "#ffcc56", "#ff99c1"];
   var pasosMenu = {
-    transporte: [
-      "Red",
-      "\xBFC\xF3mo quieren jugar?",
-      "Elige la misma opci\xF3n que tus amigos.",
-      [
-        ["clasico", "multi", "Cl\xE1sico \xB7 4", "Crea una partida r\xE1pida o \xFAnete con cinco cifras."],
-        [
-          "privado",
-          "party",
-          "Sala privada \xB7 10",
-          "Con tu servidor de Render. Invita con un enlace o c\xF3digo QR."
-        ]
-      ]
-    ],
     acceso: [
       "Servidor",
       "Conecta tu servidor",
@@ -6843,7 +7075,11 @@ modificadores sonoro`.split(/\s+/);
       ]
     ],
     codigo: ["C\xF3digo", "\xBFCu\xE1l es el c\xF3digo?", "Escribe las cinco cifras que comparte el anfitri\xF3n."],
-    personajes: ["Personaje", "\xBFQui\xE9n vas a ser?", "Elige un apodo. Evita poner tu nombre real."],
+    personajes: [
+      "Personaje",
+      "\xBFQui\xE9n vas a ser?",
+      "Cambia el apodo con el dado o escribe el tuyo. Evita tu nombre real."
+    ],
     curso: [
       "Preguntas",
       "\xBFQu\xE9 preguntas quieres?",
@@ -6856,19 +7092,47 @@ modificadores sonoro`.split(/\s+/);
     ]
   };
   var etapaMenu = 0;
+  var sugerido = "";
+  function sortear(personaje2 = false) {
+    sugerido = nuevoApodo(partida.perfil, campo.value, personaje2);
+    campo.value = sugerido;
+    avisoNombre.textContent = "";
+  }
   function rutaMenu() {
     const varios = elemento("tipo").value === "multi";
     if (varios && invitacionActual()) return ["personajes", "curso"];
     return [
-      ...varios && desdeVercel() ? elemento("transporte").value === "privado" ? ["transporte", "acceso"] : ["transporte"] : [],
-      ...varios ? elemento("accion").value === "crear" ? ["accion", "reglas", "fiestero"] : ["accion", "codigo"] : ["fiestero"],
+      ...varios ? ["accion"] : [],
+      ...varios && desdeVercel() && elemento("transporte").value === "privado" ? ["acceso"] : [],
+      ...varios ? elemento("accion").value === "crear" ? ["reglas", "fiestero"] : ["codigo"] : ["fiestero"],
       "personajes",
       "curso"
     ];
   }
+  var sinServidores = false;
+  async function cargarServidores() {
+    const red2 = elemento("transporte");
+    const actual = red2.value;
+    const lista2 = await disponibles().catch(() => []);
+    if (red2.value !== actual || elemento("tipo").value !== "multi" || etapaMenu !== 0) return;
+    red2.length = 3;
+    for (const n of lista2)
+      red2.add(new Option(n.nombre + (n.region ? " \xB7 " + n.region : ""), String(n.id)));
+    if (lista2.some((n) => String(n.id) === actual)) red2.value = actual;
+    sinServidores = !lista2.length;
+    if (sinServidores && red2.value === "auto") {
+      elemento("avanzado").open = true;
+      elemento("explica").textContent = "Sin servidores activos. Puedes elegir Cl\xE1sico o tu Render privado.";
+    }
+  }
   function montarInicio() {
+    elemento("otroApodo").onclick = () => sortear();
+    if (desdeVercel()) {
+      const red2 = elemento("transporte");
+      red2.onchange = mostrarPaso;
+    }
     if (servidorPropio() || desdeVercel())
-      elemento("ayudaGrupo").textContent = "Cl\xE1sico para cuatro o sala privada de 2 a 10. El organizador elige el modo y el cupo y comparte el enlace o QR. Pulsa \xA1Listo! para comenzar juntos. En la sala privada la partida contin\xFAa si sale el creador. El organizador puede retirar jugadores desde Esc y ver los FPS y el ping de cada uno con F3.";
+      elemento("ayudaGrupo").textContent = "De 2 a 10 por servidor. En opciones avanzadas puedes jugar en modo cl\xE1sico hasta cuatro. El organizador elige el modo y el cupo y comparte el enlace o QR. Pulsa \xA1Listo! para comenzar juntos. En la sala privada la partida contin\xFAa si sale el creador. El organizador puede retirar jugadores desde Esc y ver los FPS y el ping de cada uno con F3.";
     formulario.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target instanceof Element && e.target.classList.contains("pick") && e.target.getAttribute("aria-pressed") === "true") {
         e.preventDefault();
@@ -6880,7 +7144,7 @@ modificadores sonoro`.split(/\s+/);
     window.addEventListener("resize", ajustar);
     elemento("casa").innerHTML = park() + '<div class="bHome"><button type="button" id="musicaInicio" aria-pressed="false"><span aria-hidden="true">\u266B</span><b>Activar m\xFAsica</b><i aria-hidden="true"></i></button><h1>PEDOTTES!</h1><div class="group">' + img(5, 119) + img(2, 220) + img(0, 254) + img(1, 213) + img(4, 126) + '</div><button class="ribbon" id="marcaPortada">' + icon("cup", 38) + '<span></span></button><div class="sign"><h2>\xBFC\xF3mo quieres jugar?</h2>' + keys.map(
       (k, i) => '<button class="road" id="' + (i === 3 ? "abrirManual" : k) + '" style="--c:' + colors[i] + '">' + art(k, 69) + "<span><b>" + labels[i] + "</b><small>" + descs[i] + "</small></span><i>\u203A</i></button>"
-    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.4.0</span></footer></div>';
+    ).join("") + '</div><footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub \u2197</a><span>Pedottes \xB7 3.4.2</span></footer></div>';
     for (const id of ["solo", "multi"]) {
       elemento(id).onclick = () => {
         if (id === "multi" && document.documentElement.dataset.piloto === "invitado" && !invitacionActual()) {
@@ -6894,6 +7158,10 @@ modificadores sonoro`.split(/\s+/);
           elemento("codigo").value = invitacion.codigo;
         }
         etapaMenu = 0;
+        if (id === "multi" && desdeVercel()) {
+          sinServidores = false;
+          void cargarServidores();
+        }
         opciones();
         abrirMenu(false);
         mostrarPaso();
@@ -6956,10 +7224,12 @@ modificadores sonoro`.split(/\s+/);
       (k, i) => '<span class="' + (i === etapaMenu ? "current" : "") + '">' + (i + 1) + "\u3000" + pasosMenu[k][0] + "</span>"
     ).join("");
     elemento("tituloPaso").textContent = pregunta2;
-    const privada = servidorPropio() || desdeVercel() && elemento("transporte").value === "privado";
-    elemento("explica").textContent = id === "accion" && privada ? "Hasta diez personas. El organizador comparte el enlace desde la sala." : id === "personajes" && invitacionActual() && elemento("tipo").value === "multi" ? "Invitaci\xF3n a la sala " + elemento("codigo").value + " \xB7 Usa un apodo." : detalle;
+    elemento("avanzado").hidden = id !== "accion" || !desdeVercel();
+    const privada = servidorPropio() || desdeVercel() && elemento("transporte").value !== "clasico";
+    elemento("explica").textContent = id === "accion" && privada ? sinServidores && elemento("transporte").value === "auto" ? "Sin servidores activos. Puedes elegir Cl\xE1sico o tu Render privado." : "Hasta diez personas. El organizador comparte el enlace desde la sala." : id === "personajes" && invitacionActual() && elemento("tipo").value === "multi" ? "Invitaci\xF3n a la sala " + elemento("codigo").value + " \xB7 Usa un apodo." : detalle;
     elemento("accesoSala").hidden = id !== "acceso";
     elemento("personajes").hidden = id !== "personajes";
+    if (id === "personajes" && !campo.value) sortear(true);
     elemento("codigo").hidden = id !== "codigo";
     elemento("consentir").hidden = id !== "curso" || !interfazLocal.servidorListo || privada && elemento("tipo").value === "multi";
     elemento("siguientePaso").textContent = id === "curso" ? privada && elemento("tipo").value === "multi" ? "Ir a la sala" : "\xA1A jugar!" : "Siguiente\u3000\u203A";
@@ -6987,6 +7257,7 @@ modificadores sonoro`.split(/\s+/);
       elemento("codigo").focus();
     } else if (id === "personajes") {
       campo.focus();
+      campo.select();
     } else {
       grupo.querySelector("[aria-pressed=true]")?.focus({
         preventScroll: true
@@ -6995,6 +7266,10 @@ modificadores sonoro`.split(/\s+/);
   }
   function continuarMenu() {
     const id = rutaMenu()[etapaMenu];
+    if (id === "accion" && elemento("accion").value === "crear" && sinServidores && elemento("transporte").value === "auto") {
+      avisoNombre.textContent = "Elige una opci\xF3n avanzada o vuelve a entrar en Multijugador.";
+      return false;
+    }
     if (id === "acceso") {
       if (!hostRender(elemento("destino").value)) {
         avisoNombre.textContent = "Usa la URL https:// de tu servicio .onrender.com";
@@ -7018,7 +7293,8 @@ modificadores sonoro`.split(/\s+/);
     if (id === "curso") {
       const remoto2 = elemento("tipo").value === "multi" && desdeVercel() && elemento("transporte").value === "privado";
       elegirDestino(remoto2 ? hostRender(elemento("destino").value) : "");
-      if (remoto2) elemento("publicar").checked = false;
+      if (desdeVercel() && elemento("tipo").value === "multi" && elemento("transporte").value !== "clasico")
+        elemento("publicar").checked = false;
       return true;
     }
     etapaMenu++;
@@ -7053,6 +7329,8 @@ modificadores sonoro`.split(/\s+/);
       grupo.append(b);
       b.onclick = () => {
         partida.perfil = i;
+        if (!elemento("personajes")?.hidden && (!campo.value || sugerido === campo.value))
+          sortear(true);
         Array.from(grupo.children).forEach((c, k) => c.setAttribute("aria-pressed", String(k === i)));
         opciones();
       };
@@ -13149,7 +13427,29 @@ modificadores sonoro`.split(/\s+/);
       });
     });
   }
-  function conectarPiloto() {
+  async function buscarSala() {
+    const cancelar = new AbortController();
+    const actual = { open: false, destroy: () => cancelar.abort() };
+    enlace.peer = actual;
+    avisoNombre.textContent = "Buscando sala\u2026 Esc para cancelar.";
+    try {
+      const reserva = await solicitar(
+        elemento("accion").value,
+        elemento("codigo").value,
+        elemento("transporte").value,
+        AbortSignal.any([cancelar.signal, AbortSignal.timeout(26e3)])
+      );
+      if (enlace.peer !== actual) return;
+      elegirDestino(reserva.host);
+      conectarPiloto(reserva);
+    } catch (e) {
+      if (enlace.peer === actual)
+        salir(
+          e instanceof Error && e.message === "429" ? "Demasiados intentos. Espera un minuto." : elemento("accion").value === "unir" ? "Sala no disponible. Revisa el c\xF3digo o pide un enlace." : "Sin servidores libres. Reintenta en un minuto o elige Cl\xE1sico en Opciones avanzadas."
+        );
+    }
+  }
+  function conectarPiloto(reserva) {
     const unir = elemento("accion").value === "unir";
     const canal = new CanalPiloto();
     enlace.canal = canal;
@@ -13185,9 +13485,10 @@ modificadores sonoro`.split(/\s+/);
         op: unir ? "unir" : "crear",
         espera: !document.querySelector('meta[name="feria"]'),
         invitacion: invitacionActual()?.invitacion,
-        clave: remoto ? elemento("claveSala").value.trim() : void 0,
+        boleto: reserva?.boleto,
+        clave: remoto && !reserva ? elemento("claveSala").value.trim() : void 0,
         alta: { nombre: partida.jugador, perfil: partida.perfil, versionSucesos, ...preferencias() },
-        codigo: unir ? elemento("codigo").value : "",
+        codigo: reserva?.codigo ?? (unir ? elemento("codigo").value : ""),
         duelo: elemento("reglas").value === "duelo",
         fiesta: elemento("fiestero").value === "si"
       },
@@ -13215,6 +13516,10 @@ modificadores sonoro`.split(/\s+/);
       return;
     }
     if (enPiloto()) return conectarPiloto();
+    if (desdeVercel() && elemento("transporte").value !== "clasico") {
+      void buscarSala();
+      return;
+    }
     if (window.Peer) {
       return conectar();
     }
@@ -13591,12 +13896,12 @@ modificadores sonoro`.split(/\s+/);
       perseguidor.alerta = Math.max(0, perseguidor.alerta - dt);
       return;
     }
-    const rasgos = capacidades(perseguidor);
-    if (blanco.d || blanco.escudo || blanco.reto || !rasgos.natacion && enLago(sesion2, blanco)) {
+    const rasgos2 = capacidades(perseguidor);
+    if (blanco.d || blanco.escudo || blanco.reto || !rasgos2.natacion && enLago(sesion2, blanco)) {
       return;
     }
     if (distancia(perseguidor, blanco) <= separacion + 2) {
-      if (rasgos.captura === "carcel") {
+      if (rasgos2.captura === "carcel") {
         encerrar(sesion2, blanco);
         huir(sesion2, perseguidor);
         return;
@@ -13616,7 +13921,7 @@ modificadores sonoro`.split(/\s+/);
       perseguidor,
       blanco,
       dt,
-      velocidadPersecucion(perseguidor) * (rasgos.natacion && enLago(sesion2, perseguidor) ? rasgos.natacion : 1)
+      velocidadPersecucion(perseguidor) * (rasgos2.natacion && enLago(sesion2, perseguidor) ? rasgos2.natacion : 1)
     );
   }
   function abuela(sesion2, p, dt, blanco = sesion2.partida.heroe) {

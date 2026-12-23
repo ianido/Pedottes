@@ -1,7 +1,8 @@
 /** PeerJS descubre la sala. El transporte gestiona los datos de cada participante. */
 import { mostrarEspera } from '../interfaz/espera.ts';
 import { invitacionActual } from './privada.ts';
-import { CanalPiloto, enPiloto, remoto } from './piloto.ts';
+import { solicitar, type Reserva } from './directorio.ts';
+import { CanalPiloto, enPiloto, remoto, desdeVercel, elegirDestino } from './piloto.ts';
 import { versionSucesos } from './sucesos.ts';
 import { salir, enviar, enlaces, salaRed } from './canal.ts';
 import { sesion, partida, enlace } from '../interfaz/sesion.ts';
@@ -96,7 +97,33 @@ function conectar(intentos = 0) {
   });
 }
 
-function conectarPiloto() {
+async function buscarSala() {
+  const cancelar = new AbortController();
+  const actual = { open: false, destroy: () => cancelar.abort() };
+  enlace.peer = actual;
+  avisoNombre.textContent = 'Buscando sala… Esc para cancelar.';
+  try {
+    const reserva = await solicitar(
+      elemento('accion').value,
+      elemento('codigo').value,
+      elemento('transporte').value,
+      AbortSignal.any([cancelar.signal, AbortSignal.timeout(26000)]),
+    );
+    if (enlace.peer !== actual) return;
+    elegirDestino(reserva.host);
+    conectarPiloto(reserva);
+  } catch (e) {
+    if (enlace.peer === actual)
+      salir(
+        e instanceof Error && e.message === '429'
+          ? 'Demasiados intentos. Espera un minuto.'
+          : elemento('accion').value === 'unir'
+            ? 'Sala no disponible. Revisa el código o pide un enlace.'
+            : 'Sin servidores libres. Reintenta en un minuto o elige Clásico en Opciones avanzadas.',
+      );
+  }
+}
+function conectarPiloto(reserva?: Reserva) {
   const unir = elemento('accion').value === 'unir';
   const canal = new CanalPiloto();
   enlace.canal = canal;
@@ -148,9 +175,10 @@ function conectarPiloto() {
       op: unir ? 'unir' : 'crear',
       espera: !document.querySelector('meta[name="feria"]'),
       invitacion: invitacionActual()?.invitacion,
-      clave: remoto ? elemento('claveSala').value.trim() : undefined,
+      boleto: reserva?.boleto,
+      clave: remoto && !reserva ? elemento('claveSala').value.trim() : undefined,
       alta: { nombre: partida.jugador, perfil: partida.perfil, versionSucesos, ...preferencias() },
-      codigo: unir ? elemento('codigo').value : '',
+      codigo: reserva?.codigo ?? (unir ? elemento('codigo').value : ''),
       duelo: elemento('reglas').value === 'duelo',
       fiesta: elemento('fiestero').value === 'si',
     },
@@ -181,6 +209,10 @@ export function comenzar() {
     return;
   }
   if (enPiloto()) return conectarPiloto();
+  if (desdeVercel() && elemento('transporte').value !== 'clasico') {
+    void buscarSala();
+    return;
+  }
   if (window.Peer) {
     return conectar();
   }

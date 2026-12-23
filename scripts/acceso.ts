@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const formulario = `<!doctype html><html lang="es"><meta charset="utf-8">
@@ -78,5 +78,9 @@ export function accesoPrivado(host: string, clave: string) {
         .end();
     });
   }
-  return { host, origen, autorizado, comprobar, entrar, formulario };
+  const firmar = (datos: string) =>
+    createHmac('sha256', secreto)
+      .update(host + '.' + datos)
+      .digest();
+  return { host, origen, autorizado, comprobar, entrar, formulario, firmar };
 }

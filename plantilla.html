@@ -248,7 +248,6 @@
       <div id="fondoMenu" class="overlay" hidden>
         <form class="dialog" autocomplete="off" novalidate aria-label="Configurar partida">
           <button class="close" type="button" aria-label="Cerrar">×</button>
-          <input id="transporte" type="hidden" value="clasico" />
           <input id="tipo" type="hidden" value="solo" /><input
             id="accion"
             type="hidden"
@@ -268,6 +267,17 @@
           <h2 id="tituloPaso"></h2>
           <small id="explica"></small>
           <div id="tarjetas" class="picks"></div>
+          <details id="avanzado" hidden>
+            <summary>Opciones avanzadas de conexión</summary>
+            <label
+              >Servidor
+              <select id="transporte">
+                <option value="auto">Automático · hasta 10</option>
+                <option value="clasico">Clásico · sin servidor de juego · hasta 4</option>
+                <option value="privado">Render privado · con clave</option>
+              </select></label
+            >
+          </details>
           <input
             id="codigo"
             enterkeyhint="next"
@@ -305,16 +315,26 @@
             >
           </div>
           <div id="personajes" hidden>
-            <input
-              id="nombre"
-              enterkeyhint="next"
-              maxlength="16"
-              required
-              placeholder="Tu apodo"
-              aria-label="Apodo"
-              spellcheck="false"
-              aria-describedby="aviso"
-            />
+            <div id="apodoAzar">
+              <input
+                id="nombre"
+                enterkeyhint="next"
+                maxlength="16"
+                required
+                placeholder="Tu apodo"
+                aria-label="Apodo"
+                spellcheck="false"
+                aria-describedby="aviso"
+              />
+              <button
+                type="button"
+                id="otroApodo"
+                aria-label="Generar otro apodo"
+                title="Generar otro apodo"
+              >
+                ⚄ <span>Otro apodo</span>
+              </button>
+            </div>
             <div id="equipo" class="picks avatars" aria-label="Personaje"></div>
             <div class="costume">
               <button type="button" id="anteriorTraje" aria-label="Disfraz anterior">‹</button>

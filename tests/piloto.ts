@@ -15,6 +15,8 @@ import { iniciar } from '../src/juego/salas.ts';
 import { versionSucesos } from '../src/red/sucesos.ts';
 import { distancia } from '../src/mundo/colisiones.ts';
 
+import { verificarDirectorio } from './directorio.ts';
+await verificarDirectorio();
 await verificarAcceso();
 const servidor = crearServidor('<html lang="es">');
 const nombres = ['Rojo', 'Azul', 'Sol', 'Luna', 'Mar', 'Nube', 'Luz', 'Oro', 'Cielo', 'Verde'];

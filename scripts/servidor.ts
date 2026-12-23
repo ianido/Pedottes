@@ -11,6 +11,7 @@ import { siguiente } from '../src/juego/minijuegos.ts';
 import { Canal } from '../src/red/transporte.ts';
 import { SalaRed } from '../src/red/sala.ts';
 import { esAlta, type Alta } from '../src/red/protocolo.ts';
+import { ControlNodo } from './directorio.ts';
 import { medidas, sondear, medir } from '../src/red/medidas.ts';
 
 const plazo = 15000;
@@ -74,6 +75,7 @@ class Partida {
     duelo: boolean,
     readonly fiesta: boolean,
     readonly conEspera = false,
+    readonly directorio = false,
   ) {
     this.espera = conEspera;
     const s = this.sesion;
@@ -86,6 +88,8 @@ class Partida {
     s.entrada.preferencias = () => s.partida.heroe;
   }
   espera: boolean;
+  soloEnlace = false;
+  private readonly creada = performance.now();
   invitacion = randomUUID();
   private cupo = 10;
   private informe = 0;
@@ -136,6 +140,7 @@ class Partida {
         if (!otro || otro === p) return;
         // Un enlace anterior deja de servir incluso para una nueva conexión.
         this.invitacion = randomUUID();
+        this.soloEnlace = true;
         otro.enviar({ error: 'El organizador te retiró de la sala.' });
         otro.cerrar();
         return;
@@ -210,6 +215,13 @@ class Partida {
   avanzar(ahora: number, marcaRed = ahora) {
     for (const p of this.plazas.values()) if (ahora >= p.vence) p.cerrar();
     if (!this.plazas.size) return;
+    if (this.directorio && this.espera && ahora - this.creada > 900000) {
+      for (const p of this.plazas.values()) {
+        p.enviar({ error: 'La espera terminó después de 15 minutos. Crea otra sala.' });
+        p.cerrar();
+      }
+      return;
+    }
     if (this.espera) return;
     if (this.conEspera && ahora >= this.informe) {
       this.informe = ahora + 1000;
@@ -237,6 +249,13 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     '<html lang="es" data-piloto="' + (privado ? 'privado' : 'local') + '">',
   );
   const salas = new Map<string, Partida>();
+  let cerrado = 0;
+  const conexiones = new Set<import('node:net').Socket>();
+  const control = privado
+    ? new ControlNodo(salas, privado, () =>
+        [...conexiones].reduce((total, s) => total + s.bytesWritten, cerrado),
+      )
+    : undefined;
   const local = () => {
     const direccion = http.address();
     if (!direccion || typeof direccion === 'string') throw Error('Falta puerto');
@@ -252,6 +271,10 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     }
     if (req.headers.host !== (privado?.host ?? local())) {
       res.writeHead(403).end();
+      return;
+    }
+    if (control && (req.url === '/pulso' || req.url === '/directorio')) {
+      control.atender(req, res);
       return;
     }
     if (privado && req.method === 'POST' && req.url === '/entrar') {
@@ -272,6 +295,14 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(privado && !privado.autorizado(req) ? privado.formulario : juego);
   });
+  if (control)
+    http.on('connection', (s) => {
+      conexiones.add(s);
+      s.once('close', () => {
+        cerrado += s.bytesWritten;
+        conexiones.delete(s);
+      });
+    });
   // Comprimir estados grandes si el cliente lo negocia. Cada trama se
   // comprime por separado. Órdenes y pings pequeños evitan el coste de zlib.
   const ws = new WebSocketServer({
@@ -357,7 +388,15 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
       }
       if (!('alta' in m) || !esAlta(m.alta)) return rechazar('Datos de jugador incorrectos.');
       const invitado = 'invitacion' in m && typeof m.invitacion === 'string' ? m.invitacion : '';
-      if (invitado) {
+      const boleto = 'boleto' in m ? m.boleto : undefined;
+      const porDirectorio = externo && boleto !== undefined;
+      if (porDirectorio) {
+        if (
+          req.headers.origin !== 'https://pedottes.vercel.app' ||
+          !control?.ocupar(boleto, m.op, codigo)
+        )
+          return rechazar('El permiso venció. Vuelve a entrar.');
+      } else if (invitado) {
         if (m.op !== 'unir' || !partida?.espera || invitado !== partida.invitacion)
           return rechazar('Invitación cerrada o renovada. Pide un enlace nuevo.');
       } else if (externo && (!privado || !('clave' in m) || privado.comprobar(m.clave) !== 200)) {
@@ -365,16 +404,19 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
       }
       if (m.op === 'crear') {
         if (salas.size >= 5) return rechazar('Sin salas disponibles.');
-        let id: string;
-        do {
-          id = String(randomInt(10000, 100000));
-        } while (salas.has(id));
+        let id = codigo;
+        if (!porDirectorio) {
+          do {
+            id = String(randomInt(10000, 100000));
+          } while (salas.has(id) || control?.reservado(id));
+        }
         partida = new Partida(
           id,
           m.alta,
           'duelo' in m && m.duelo === true,
           'fiesta' in m && m.fiesta === true,
           externo || ('espera' in m && m.espera === true),
+          porDirectorio,
         );
         salas.set(id, partida);
       } else if (m.op !== 'unir' || !partida || !partida.plazas.size)
@@ -399,6 +441,7 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     const actual = Math.floor(((ahora - inicio) * 60) / 1000);
     if (actual >= paso) {
       paso = actual + 1;
+      control?.ciclo(ahora);
       const marca = Math.round((actual * 1000) / 60);
       for (const [id, sala] of salas) {
         sala.avanzar(ahora, marca);

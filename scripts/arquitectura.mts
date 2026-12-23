@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 
 // Los artefactos JavaScript pertenecen a obj y publicacion, fuera del árbol de fuentes.
-for (const carpeta of ['src', 'herramientas', 'scripts', 'api', 'tests', '.']) {
+for (const carpeta of ['src', 'herramientas', 'scripts', 'servicios', 'api', 'tests', '.']) {
   const archivos = await readdir(carpeta, { recursive: carpeta !== '.' });
   for (const archivo of archivos) {
     if (!/\.[cm]?[jt]sx?$/i.test(archivo)) continue;

@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Prueba local](16-piloto.md) · [Plantilla](../render.yaml)
 
-En **Pedottes 3.4.0** el organizador puede usar [la web de Vercel](https://pedottes.vercel.app/) o abrir la URL de Render. La partida se ejecuta en Node. El enlace y el QR llevan a cada invitado directamente al juego de Render. El modo clásico de cuatro personas en Vercel sigue usando WebRTC por separado.
+Desde la versión 3.4.2 se recomienda el [directorio automático](18-directorio.md). Para una sala privada con clave, el organizador puede usar [la web de Vercel](https://pedottes.vercel.app/) o abrir la URL de Render. La partida se ejecuta en Node. El enlace y el QR llevan a cada invitado directamente al juego de Render. El modo clásico de cuatro personas en Vercel sigue usando WebRTC por separado.
 
 ## Configurar Render
 
@@ -13,7 +13,7 @@ En **Pedottes 3.4.0** el organizador puede usar [la web de Vercel](https://pedot
 
 ## Invitar al grupo
 
-1. En [Pedottes](https://pedottes.vercel.app/) abre **Multijugador → Sala privada · 10**. Escribe únicamente la URL de tu propio servicio y su clave. Alternativamente, abre la raíz de tu servicio de Render e introduce la clave allí. En ambos casos elige **Crear partida**, las reglas, el personaje y las preguntas.
+1. En [Pedottes](https://pedottes.vercel.app/) abre **Multijugador → Opciones avanzadas de conexión → Render privado**. Escribe únicamente la URL de tu propio servicio y su clave. Alternativamente, abre la raíz de tu servicio de Render e introduce la clave allí. En ambos casos elige **Crear partida**, las reglas, el personaje y las preguntas.
 2. La sala admite de 2 a 10 personas, incluido el organizador. Ajusta el cupo con **−** y **+**. Usa **Copiar enlace** o muestra el QR solo al grupo de confianza. Cada invitado abre el enlace, elige apodo y personaje y pulsa **¡Listo!**. Solo cabe un policía. El número de cinco cifras sirve para personas que ya tienen acceso al servidor.
 3. El organizador pulsa **¡Empezar!** cuando todos estén listos. El reloj permanece detenido hasta ese momento. Al iniciar se cierra la entrada a nuevos jugadores, aunque haya plazas libres. Se permite recuperar una conexión interrumpida sin recargar la página.
 4. Para retirar a un jugador usa **×** en su ficha o **Esc → Administrar jugadores** durante la partida. Al expulsarlo se renueva la invitación. Quienes ya están dentro conservan su plaza. Al salir el organizador toma el relevo el siguiente jugador. Una desconexión imprevista reserva la plaza unos 15 segundos antes de liberar el puesto.

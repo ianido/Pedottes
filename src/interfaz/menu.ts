@@ -1,3 +1,4 @@
+import { disponibles } from '../red/directorio.ts';
 import { servidorPropio, elegirDestino, desdeVercel } from '../red/piloto.ts';
 import { hostRender, invitacionActual } from '../red/privada.ts';
 /** Navegación por las tarjetas de configuración y validación del perfil. */
@@ -8,6 +9,7 @@ import { park, img, icon, art } from './ilustraciones.ts';
 import { verTabla, marcasLocales } from './records.ts';
 import { interfazLocal, partida } from './sesion.ts';
 import { tactil } from '../base/pantalla.ts';
+import { nuevoApodo } from './apodos.ts';
 import { perfiles } from '../juego/equipo.ts';
 
 const keys = ['solo', 'multi', 'cup', 'book'];
@@ -26,20 +28,6 @@ type PasoMenu = [
   tarjetas?: [string, string, string, string][],
 ];
 const pasosMenu: Record<string, PasoMenu> = {
-  transporte: [
-    'Red',
-    '¿Cómo quieren jugar?',
-    'Elige la misma opción que tus amigos.',
-    [
-      ['clasico', 'multi', 'Clásico · 4', 'Crea una partida rápida o únete con cinco cifras.'],
-      [
-        'privado',
-        'party',
-        'Sala privada · 10',
-        'Con tu servidor de Render. Invita con un enlace o código QR.',
-      ],
-    ],
-  ],
   acceso: [
     'Servidor',
     'Conecta tu servidor',
@@ -80,7 +68,11 @@ const pasosMenu: Record<string, PasoMenu> = {
     ],
   ],
   codigo: ['Código', '¿Cuál es el código?', 'Escribe las cinco cifras que comparte el anfitrión.'],
-  personajes: ['Personaje', '¿Quién vas a ser?', 'Elige un apodo. Evita poner tu nombre real.'],
+  personajes: [
+    'Personaje',
+    '¿Quién vas a ser?',
+    'Cambia el apodo con el dado o escribe el tuyo. Evita tu nombre real.',
+  ],
   curso: [
     'Preguntas',
     '¿Qué preguntas quieres?',
@@ -93,30 +85,56 @@ const pasosMenu: Record<string, PasoMenu> = {
   ],
 };
 let etapaMenu = 0;
+let sugerido = '';
+function sortear(personaje = false) {
+  sugerido = nuevoApodo(partida.perfil, campo.value, personaje);
+  campo.value = sugerido;
+  avisoNombre.textContent = '';
+}
 
 function rutaMenu() {
   const varios = elemento('tipo').value === 'multi';
   if (varios && invitacionActual()) return ['personajes', 'curso'];
   return [
-    ...(varios && desdeVercel()
-      ? elemento('transporte').value === 'privado'
-        ? ['transporte', 'acceso']
-        : ['transporte']
-      : []),
+    ...(varios ? ['accion'] : []),
+    ...(varios && desdeVercel() && elemento('transporte').value === 'privado' ? ['acceso'] : []),
     ...(varios
       ? elemento('accion').value === 'crear'
-        ? ['accion', 'reglas', 'fiestero']
-        : ['accion', 'codigo']
+        ? ['reglas', 'fiestero']
+        : ['codigo']
       : ['fiestero']),
     'personajes',
     'curso',
   ];
 }
 
+let sinServidores = false;
+async function cargarServidores() {
+  const red = elemento('transporte');
+  const actual = red.value;
+  const lista = await disponibles().catch(() => []);
+  if (red.value !== actual || elemento('tipo').value !== 'multi' || etapaMenu !== 0) return;
+  red.length = 3;
+  for (const n of lista)
+    red.add(new Option(n.nombre + (n.region ? ' · ' + n.region : ''), String(n.id)));
+  if (lista.some((n) => String(n.id) === actual)) red.value = actual;
+  sinServidores = !lista.length;
+  if (sinServidores && red.value === 'auto') {
+    elemento<HTMLDetailsElement>('avanzado').open = true;
+    elemento('explica').textContent =
+      'Sin servidores activos. Puedes elegir Clásico o tu Render privado.';
+  }
+}
+
 export function montarInicio() {
+  elemento('otroApodo').onclick = () => sortear();
+  if (desdeVercel()) {
+    const red = elemento('transporte');
+    red.onchange = mostrarPaso;
+  }
   if (servidorPropio() || desdeVercel())
     elemento('ayudaGrupo').textContent =
-      'Clásico para cuatro o sala privada de 2 a 10. El organizador elige el modo y el cupo y comparte el enlace o QR. Pulsa ¡Listo! para comenzar juntos. En la sala privada la partida continúa si sale el creador. El organizador puede retirar jugadores desde Esc y ver los FPS y el ping de cada uno con F3.';
+      'De 2 a 10 por servidor. En opciones avanzadas puedes jugar en modo clásico hasta cuatro. El organizador elige el modo y el cupo y comparte el enlace o QR. Pulsa ¡Listo! para comenzar juntos. En la sala privada la partida continúa si sale el creador. El organizador puede retirar jugadores desde Esc y ver los FPS y el ping de cada uno con F3.';
   formulario.addEventListener('keydown', (e) => {
     if (
       e.key === 'Enter' &&
@@ -161,7 +179,7 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.4.0</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.4.2</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
       if (
@@ -179,6 +197,10 @@ export function montarInicio() {
         elemento('codigo').value = invitacion.codigo;
       }
       etapaMenu = 0;
+      if (id === 'multi' && desdeVercel()) {
+        sinServidores = false;
+        void cargarServidores();
+      }
       opciones();
       abrirMenu(false);
       mostrarPaso();
@@ -255,15 +277,19 @@ function mostrarPaso() {
     )
     .join('');
   elemento('tituloPaso').textContent = pregunta;
-  const privada = servidorPropio() || (desdeVercel() && elemento('transporte').value === 'privado');
+  elemento('avanzado').hidden = id !== 'accion' || !desdeVercel();
+  const privada = servidorPropio() || (desdeVercel() && elemento('transporte').value !== 'clasico');
   elemento('explica').textContent =
     id === 'accion' && privada
-      ? 'Hasta diez personas. El organizador comparte el enlace desde la sala.'
+      ? sinServidores && elemento('transporte').value === 'auto'
+        ? 'Sin servidores activos. Puedes elegir Clásico o tu Render privado.'
+        : 'Hasta diez personas. El organizador comparte el enlace desde la sala.'
       : id === 'personajes' && invitacionActual() && elemento('tipo').value === 'multi'
         ? 'Invitación a la sala ' + elemento('codigo').value + ' · Usa un apodo.'
         : detalle;
   elemento('accesoSala').hidden = id !== 'acceso';
   elemento('personajes').hidden = id !== 'personajes';
+  if (id === 'personajes' && !campo.value) sortear(true);
   elemento('codigo').hidden = id !== 'codigo';
   elemento('consentir').hidden =
     id !== 'curso' ||
@@ -299,6 +325,7 @@ function mostrarPaso() {
     elemento('codigo').focus();
   } else if (id === 'personajes') {
     campo.focus();
+    campo.select();
   } else {
     grupo.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({
       preventScroll: true,
@@ -308,6 +335,15 @@ function mostrarPaso() {
 
 export function continuarMenu() {
   const id = rutaMenu()[etapaMenu];
+  if (
+    id === 'accion' &&
+    elemento('accion').value === 'crear' &&
+    sinServidores &&
+    elemento('transporte').value === 'auto'
+  ) {
+    avisoNombre.textContent = 'Elige una opción avanzada o vuelve a entrar en Multijugador.';
+    return false;
+  }
   if (id === 'acceso') {
     if (!hostRender(elemento('destino').value)) {
       avisoNombre.textContent = 'Usa la URL https:// de tu servicio .onrender.com';
@@ -337,7 +373,12 @@ export function continuarMenu() {
       desdeVercel() &&
       elemento('transporte').value === 'privado';
     elegirDestino(remoto ? hostRender(elemento('destino').value) : '');
-    if (remoto) elemento('publicar').checked = false;
+    if (
+      desdeVercel() &&
+      elemento('tipo').value === 'multi' &&
+      elemento('transporte').value !== 'clasico'
+    )
+      elemento('publicar').checked = false;
     return true;
   }
   etapaMenu++;
@@ -384,6 +425,8 @@ export function elegirPerfil() {
     grupo.append(b);
     b.onclick = () => {
       partida.perfil = i;
+      if (!elemento('personajes')?.hidden && (!campo.value || sugerido === campo.value))
+        sortear(true);
       Array.from(grupo.children).forEach((c, k) => c.setAttribute('aria-pressed', String(k === i)));
       opciones();
     };

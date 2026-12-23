@@ -8,9 +8,9 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.4.0
+## Versión 3.4.2
 
-**Multijugador → Sala privada · 10** en [Vercel](https://pedottes.vercel.app/) conecta al servidor de Render que indique el organizador. También se puede crear la sala desde la propia URL del servicio. Los invitados solo necesitan el enlace o QR. Consulta la [guía paso a paso para Render](doc/17-piloto-internet.md).
+**Multijugador → Crear partida o Unirse** usa servidores registrados para grupos de hasta diez. Comparte el código, el enlace o el QR. El dado propone nuevos apodos. En **Opciones avanzadas** se conservan WebRTC clásico y el acceso privado con clave. [Guía del directorio, Supabase y administración](doc/18-directorio.md).
 
 El [piloto Node.js](doc/18-cadencia.md) apunta a 20 estados por segundo. Reutiliza los bytes comunes de PD1 y negocia compresión WebSocket. Para probar la cadencia local usa `npm run medir:cadencia` con Node 24.
 
@@ -182,7 +182,7 @@ Ejecuta `dotnet run --project Pedottes.csproj` después de `npm ci` para regener
 
 Vercel sigue `main` y ejecuta `npm run build:vercel`. El script `scripts/compilar.mts` usa las mismas fuentes y recursos que la versión local. En producción minifica JavaScript y CSS, compacta el HTML y separa imágenes y sonidos. Los nombres de los recursos llevan una huella de su contenido para que el navegador pueda reutilizarlos durante un año sin confundir versiones.
 
-Solo `publicacion/web/` se sirve como sitio estático. Vercel publica [api/records.ts](api/records.ts) como función en `/api/records`. La compilación de Vercel usa los recursos guardados en Git y no requiere Windows. Para jugar sin servidor usa el `index.html` de la raíz, que lleva los recursos integrados.
+Solo `publicacion/web/` se sirve como sitio estático. Vercel publica las [funciones](api/) de récords, directorio y administración por separado. La compilación de Vercel usa los recursos guardados en Git y no requiere Windows. Para jugar sin servidor usa el `index.html` de la raíz, que lleva los recursos integrados.
 
 ## Cómo se sincroniza la partida
 

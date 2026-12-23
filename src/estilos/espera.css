@@ -200,3 +200,49 @@
   width: 154px;
   height: auto;
 }
+
+#apodoAzar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  margin: 15px auto 0;
+}
+#inicio #apodoAzar #nombre {
+  margin: 0;
+}
+#inicio #otroApodo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #74e1ec;
+  border: 3px solid #243653;
+  border-radius: 16px;
+  box-shadow: 0 4px #243653;
+  font-size: 30px;
+  padding: 4px 16px;
+}
+#otroApodo span {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+#avanzado {
+  font-size: 18px;
+  color: #573966;
+  margin: 8px auto;
+}
+#avanzado summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+#transporte {
+  margin: 8px;
+  padding: 8px 12px;
+  background: white;
+  color: #352249;
+  border: 2px solid #79519b;
+  border-radius: 10px;
+  font: inherit;
+  max-width: 450px;
+}

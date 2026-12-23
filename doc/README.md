@@ -32,6 +32,7 @@ flowchart TD
 | ¿Cómo pruebo diez jugadores? | [16 · Piloto local](16-piloto.md) | WebSocket, nueve bots, reconexión y pruebas de rendimiento |
 | ¿Cómo medimos los 20 Hz? | [18 · Cadencia y PD1](18-cadencia.md) | Piloto Node.js y comparativa con C# |
 | ¿Cómo jugamos desde diez equipos? | [17 · Piloto por Internet](17-piloto-internet.md) | Acceso privado en Render, protocolo binario y tráfico |
+| ¿Cómo registro un servidor? | [18 · Directorio y administración](18-directorio.md) | Supabase, Google, Entra y servidores automáticos |
 | ¿Necesitamos un servidor de partidas? | [13 · Decisión de infraestructura](13-infraestructura.md) | Nueve mediciones, costes, límites y recuperación |
 | ¿Qué se rompería si crecemos? | [10 · Escalabilidad](10-escalabilidad.md) | Límites actuales, medición y evolución propuesta |
 | ¿Cómo añado comandos, poderes o niveles? | [12 · Extensiones](12-extensiones.md) | Estados compatibles, catálogos y un ejemplo ejecutable |

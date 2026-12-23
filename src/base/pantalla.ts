@@ -14,7 +14,6 @@ const figuras = datos.figuras.map((f) => f.map(imagen));
 type Campo =
   | 'disfraz'
   | 'tipo'
-  | 'transporte'
   | 'destino'
   | 'claveSala'
   | 'reglas'
@@ -26,6 +25,7 @@ type Campo =
   | 'publicar'
   | 'perfil';
 type Dialogo = 'salida' | 'manual' | 'ayudaPantalla';
+function elemento(id: 'transporte'): HTMLSelectElement;
 function elemento(id: Campo): HTMLInputElement;
 function elemento(id: Dialogo): HTMLDialogElement;
 function elemento<T extends HTMLElement = HTMLElement>(id: string): T;

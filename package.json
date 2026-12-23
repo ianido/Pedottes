@@ -9,8 +9,8 @@
     "build": "node scripts/compilar.mts",
     "build:vercel": "npm test && node scripts/compilar.mts --web",
     "test": "node tests/configuracion.mts && npm run tipos && npm run arquitectura && node pruebas.mts && npm run prueba:red && npm run prueba:piloto && npm run prueba:partida && npm run prueba:laboratorio",
-    "format": "prettier --write config herramientas src tests scripts plantilla.html pruebas.mts api/records.ts",
-    "check": "prettier --check config herramientas src tests scripts plantilla.html pruebas.mts api/records.ts && npm test",
+    "format": "prettier --write config herramientas src tests scripts plantilla.html pruebas.mts api servicios",
+    "check": "prettier --check config herramientas src tests scripts plantilla.html pruebas.mts api servicios && npm test",
     "tipos": "tsc --noEmit",
     "arquitectura": "node scripts/arquitectura.mts",
     "piloto": "npm run build && node scripts/piloto.mts",
@@ -30,12 +30,18 @@
     "reproducir": "node scripts/laboratorio.mts --probar"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.16",
     "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
     "@types/ws": "8.18.2",
     "esbuild": "0.27.7",
     "prettier": "3.10.3",
     "qrcode-generator": "2.0.4",
     "typescript": "5.9.3",
     "ws": "8.23.4"
+  },
+  "dependencies": {
+    "jose": "6.3.1",
+    "pg": "8.23.1"
   }
 }

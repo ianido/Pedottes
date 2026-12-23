@@ -57,6 +57,7 @@ export class CanalPiloto extends Canal {
       fiesta: boolean;
       espera: boolean;
       clave?: string;
+      boleto?: string;
       invitacion?: string;
     },
     confirmar: (codigo: string) => void,

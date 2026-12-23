@@ -3,6 +3,7 @@
   "buildCommand": "npm run build:vercel",
   "outputDirectory": "publicacion/web",
   "rewrites": [
+    { "source": "/admin", "destination": "/api/admin" },
     { "source": "/miniPeddo", "destination": "/miniPeddo/index.html" },
     { "source": "/miniPeddo/docs", "destination": "/miniPeddo/docs/index.html" }
   ],

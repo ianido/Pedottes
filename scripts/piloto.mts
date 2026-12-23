@@ -14,6 +14,6 @@ await build({
   platform: 'node',
   format: 'esm',
   bundle: true,
-  external: ['ws'],
+  external: ['ws', 'pg', 'jose', '@electric-sql/pglite'],
 });
 await import(pathToFileURL(salida).href);
