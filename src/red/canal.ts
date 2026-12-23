@@ -2,7 +2,7 @@ import { sesion, partida, enlace, extras } from '../interfaz/sesion.ts';
 import { registrarMarca } from '../interfaz/records.ts';
 import { entradas, avisarEntrada } from '../vista/marcador.ts';
 import { pedirNombre } from '../interfaz/inicio.ts';
-import { avisoNombre } from '../base/pantalla.ts';
+import { avisoNombre, elemento } from '../base/pantalla.ts';
 import { transmitir } from './medidas.ts';
 import { SalaRed } from './sala.ts';
 export const salaRed = new SalaRed(sesion, avisarEntrada);
@@ -19,6 +19,7 @@ export function salir(mensaje = '') {
   previo?.destroy();
   enlace.canal = null;
 
+  elemento('retirarJugadores')?.replaceChildren();
   entradas.length = 0;
   partida.competitivo = false;
   enlace.codigo = '';

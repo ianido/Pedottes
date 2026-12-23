@@ -34,6 +34,7 @@
     "@types/ws": "8.18.2",
     "esbuild": "0.27.7",
     "prettier": "3.10.3",
+    "qrcode-generator": "2.0.4",
     "typescript": "5.9.3",
     "ws": "8.23.4"
   }

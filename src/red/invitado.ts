@@ -20,6 +20,7 @@ import {
 import { Paso } from '../base/recursos.ts';
 import { mover } from '../mundo/colisiones.ts';
 import { avisarEntrada } from '../vista/marcador.ts';
+import { red } from './medidas.ts';
 import { salir, enviar } from './canal.ts';
 import { leerInstantanea, aplicarInstantanea } from './replica.ts';
 
@@ -29,7 +30,7 @@ import { reproducirAviso } from '../vista/avisos.ts';
 import { interpolar } from './latencia.ts';
 import { reiniciarMusica } from '../audio/musica.ts';
 
-import { portada, campo, avisoNombre } from '../base/pantalla.ts';
+import { portada, campo, avisoNombre, elemento } from '../base/pantalla.ts';
 import { sonidoComida, victoriaJefe, avisoRescate } from '../audio/premios.ts';
 
 import { orientar } from '../entrada/escritorio.ts';
@@ -214,7 +215,10 @@ function prepararTransicion(estado: Instantanea, jugadorLocal: Jugador) {
     }
   }
   if (!enlace.ultimoEstado) {
+    red.inicio = performance.now();
+    red.cuadros = red.entrada = red.salida = 0;
     portada.hidden = true;
+    if (elemento('espera')) elemento('espera').hidden = true;
     campo.blur();
     avisoNombre.textContent = '';
   }

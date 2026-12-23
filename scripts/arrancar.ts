@@ -5,7 +5,13 @@ import { accesoPrivado } from './acceso.ts';
 const privado = process.argv.includes('--internet')
   ? accesoPrivado(process.env.RENDER_EXTERNAL_HOSTNAME ?? '', process.env.PILOTO_CLAVE ?? '')
   : undefined;
-const server = crearServidor(await readFile('index.html', 'utf8'), privado);
+const pagina = await readFile('index.html', 'utf8');
+const server = crearServidor(
+  process.argv.includes('--feria')
+    ? pagina.replace('<title>', '<meta name="feria" content="bots"><title>')
+    : pagina,
+  privado,
+);
 try {
   const feria = process.argv.includes('--feria');
   const puerto = privado ? Number(process.env.PORT) : feria ? 3211 : 3210;

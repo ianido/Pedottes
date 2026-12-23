@@ -11,6 +11,7 @@ import {
   teclas,
 } from '../interfaz/sesion.ts';
 
+import { CanalPiloto } from '../red/piloto.ts';
 import { salir } from '../red/canal.ts';
 import { dialogoSalida, elemento, botonSalir, manual, canvas } from '../base/pantalla.ts';
 import { soltarMandos, marcha } from './palancas.ts';
@@ -43,13 +44,38 @@ function solicitarSalida() {
     : enlace.invitado
       ? 'La partida continúa mientras decides. Si sales, los demás podrán seguir jugando.'
       : 'Eres el anfitrión. Si sales, la partida terminará para todos. El juego sigue mientras decides.';
+  const moderar = elemento<HTMLDetailsElement>('moderar');
+  if (moderar) {
+    moderar.open = false;
+    moderar.hidden = true;
+    const canal = enlace.canal;
+    const lista = elemento('retirarJugadores');
+    lista.replaceChildren();
+    if (canal instanceof CanalPiloto && canal.informe.length) {
+      moderar.hidden = !sesion.extras.length;
+      for (const p of sesion.extras) {
+        const b = document.createElement('button');
+        b.textContent = 'Retirar a ' + p.nombre + ' · J' + p.numero;
+        b.onclick = () => {
+          if (window.confirm('¿Retirar a ' + p.nombre + ' de la partida?')) {
+            canal.enviar({ op: 'expulsar', numero: p.numero });
+            dialogoSalida.close();
+          }
+        };
+        lista.append(b);
+      }
+    }
+  }
   dialogoSalida.showModal();
 }
 if (botonSalir) {
   botonSalir.onclick = solicitarSalida;
   elemento('volver').onclick = () => dialogoSalida.close();
   elemento('confirmarSalida').onclick = () => salir();
-  dialogoSalida.onclose = () => botonSalir.blur();
+  dialogoSalida.onclose = () => {
+    elemento('retirarJugadores')?.replaceChildren();
+    botonSalir.blur();
+  };
 }
 window.onkeydown = (e) => {
   if (dialogoSalida?.open || manual?.open || elemento('ayudaPantalla')?.open) {

@@ -1,5 +1,7 @@
 /** PeerJS descubre la sala. El transporte gestiona los datos de cada participante. */
-import { CanalPiloto, enPiloto } from './piloto.ts';
+import { mostrarEspera } from '../interfaz/espera.ts';
+import { invitacionActual } from './privada.ts';
+import { CanalPiloto, enPiloto, remoto } from './piloto.ts';
 import { versionSucesos } from './sucesos.ts';
 import { salir, enviar, enlaces, salaRed } from './canal.ts';
 import { sesion, partida, enlace } from '../interfaz/sesion.ts';
@@ -106,7 +108,37 @@ function conectarPiloto() {
   };
   enlace.peer = actual;
   canal.alRecibir((m) => {
-    if (enlace.peer === actual && !medir(canal, m)) recibir(m);
+    if (enlace.peer !== actual || medir(canal, m)) return;
+    if (m && typeof m === 'object' && 'entrada' in m && !elemento('espera').hidden) return;
+    if (m && typeof m === 'object' && 'espera' in m) {
+      mostrarEspera(canal, enlace.codigo, m.espera);
+      return;
+    }
+    if (
+      m &&
+      typeof m === 'object' &&
+      'rendimiento' in m &&
+      Array.isArray(m.rendimiento) &&
+      m.rendimiento.every(
+        (p) => p && [p.numero, p.ping, p.fps, p.porcentaje].every(Number.isSafeInteger),
+      )
+    ) {
+      canal.informe = m.rendimiento
+        .slice(0, 10)
+        .map(
+          (p) =>
+            'J' +
+            p.numero +
+            '    ' +
+            (p.fps < 0 ? '—' : p.fps) +
+            ' FPS    ' +
+            (p.ping < 0 ? '—' : p.ping) +
+            ' ms    ' +
+            (p.porcentaje < 0 ? '—' : p.porcentaje + ' %'),
+        );
+      return;
+    }
+    recibir(m);
   });
   canal.alCerrar(() => {
     if (enlace.peer === actual) salir(canal.fallo);
@@ -114,6 +146,9 @@ function conectarPiloto() {
   canal.iniciar(
     {
       op: unir ? 'unir' : 'crear',
+      espera: !document.querySelector('meta[name="feria"]'),
+      invitacion: invitacionActual()?.invitacion,
+      clave: remoto ? elemento('claveSala').value.trim() : undefined,
       alta: { nombre: partida.jugador, perfil: partida.perfil, versionSucesos, ...preferencias() },
       codigo: unir ? elemento('codigo').value : '',
       duelo: elemento('reglas').value === 'duelo',
@@ -128,6 +163,7 @@ function conectarPiloto() {
       enlace.andando = false;
     },
   );
+  elemento('claveSala').value = '';
 }
 
 export function comenzar() {
@@ -138,7 +174,9 @@ export function comenzar() {
   portada.hidden = false;
   elemento('fondoMenu').hidden = true;
   elemento('casa').inert = true;
-  avisoNombre.textContent = 'Conectando…';
+  avisoNombre.textContent = remoto
+    ? 'Conectando… Render puede tardar un minuto en despertar. Esc para cancelar.'
+    : 'Conectando…';
   if (enlace.peer) {
     return;
   }

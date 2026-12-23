@@ -9,11 +9,11 @@ En la raíz del repositorio usa Node 24 y ejecuta `npm ci` al preparar el proyec
 | Comando | Dirección | Qué probar |
 | --- | --- | --- |
 | `npm run piloto:feria` | http://127.0.0.1:3211/ | Multijugador → Crear partida → Competitivo. Nueve bots entran en la feria, giran, disparan y contestan preguntas. Pulsa F3. |
-| `npm run piloto` | http://127.0.0.1:3210/ | Crea una sala. Desde otras pestañas de este equipo elige Unirse y escribe las cinco cifras. También admite colaborativo. |
+| `npm run piloto` | http://127.0.0.1:3210/ | Crea una sala. Comparte el enlace local entre pestañas de este equipo o usa las cinco cifras. Los invitados pulsan ¡Listo! y el organizador empieza. También admite colaborativo. |
 
 El ensayo de feria sirve para medir una sala. Los bots no planifican el camino a la puerta. Para la campaña usa el piloto sin bots. En ambos pilotos el servidor pasa automáticamente de sala cuando termina la animación y la espera del resumen. En competitivo los jugadores todavía deben reunirse en la puerta. Al salir el creador de la prueba de feria se retiran los bots.
 
-El archivo autónomo y Vercel mantienen las salas WebRTC para cuatro personas. El piloto se activa al entrar en la página de Node, localmente o mediante el [servicio privado de Render](17-piloto-internet.md). Los códigos de ambos sistemas son independientes. En los dos comandos locales el servidor escucha únicamente en la dirección de bucle local y solo sirve la página y su WebSocket. No expongas el puerto a Internet.
+El archivo autónomo y Vercel mantienen las salas WebRTC para cuatro personas. También se puede entrar desde la opción Sala privada en Vercel o desde la página de Node, localmente o mediante el [servicio privado de Render](17-piloto-internet.md). Los códigos de ambos sistemas son independientes. En los dos comandos locales el servidor escucha únicamente en la dirección de bucle local y solo sirve la página y su WebSocket. No expongas el puerto a Internet.
 
 ## Qué se reutilizó
 

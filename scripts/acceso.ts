@@ -31,20 +31,22 @@ export function accesoPrivado(host: string, clave: string) {
   function autorizado(req: IncomingMessage) {
     return req.headers.cookie?.split(';').some((c) => c.trim() === cookie) === true;
   }
+  function comprobar(dato: unknown) {
+    if (performance.now() - desde > 60000) {
+      intentos = 0;
+      desde = performance.now();
+    }
+    if (++intentos > 60) return 429;
+    if (typeof dato !== 'string') return 403;
+    const valor = Buffer.from(dato);
+    return valor.length === secreto.length && timingSafeEqual(valor, secreto) ? 200 : 403;
+  }
   function entrar(req: IncomingMessage, res: ServerResponse) {
     if (
       req.headers.origin !== origen ||
       req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded'
     ) {
       res.writeHead(403).end();
-      return;
-    }
-    if (performance.now() - desde > 60000) {
-      intentos = 0;
-      desde = performance.now();
-    }
-    if (++intentos > 60) {
-      res.writeHead(429, { 'Retry-After': '60' }).end();
       return;
     }
     if (!req.headers['content-length'] || Number(req.headers['content-length']) > 2048) {
@@ -57,8 +59,12 @@ export function accesoPrivado(host: string, clave: string) {
       cuerpo += parte;
     });
     req.on('end', () => {
-      const valor = Buffer.from(new URLSearchParams(cuerpo).get('clave') ?? '');
-      if (valor.length !== secreto.length || !timingSafeEqual(valor, secreto)) {
+      const estado = comprobar(new URLSearchParams(cuerpo).get('clave'));
+      if (estado === 429) {
+        res.writeHead(429, { 'Retry-After': '60' }).end();
+        return;
+      }
+      if (estado !== 200) {
         res
           .writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' })
           .end(formulario.replace('<!-- ERROR -->', '<strong>La clave no coincide.</strong>'));
@@ -72,5 +78,5 @@ export function accesoPrivado(host: string, clave: string) {
         .end();
     });
   }
-  return { host, origen, autorizado, entrar, formulario };
+  return { host, origen, autorizado, comprobar, entrar, formulario };
 }

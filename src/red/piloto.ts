@@ -3,12 +3,25 @@ import { Canal } from './transporte.ts';
 import { ajustes } from '../base/parametros.ts';
 import type { Alta } from './protocolo.ts';
 
-// El servidor marca la copia que sirve. Se usa exclusivamente el origen de esa página.
+// El modo clásico nunca utiliza el destino de una partida privada anterior.
+export function servidorPropio() {
+  return typeof document !== 'undefined' && !!document.documentElement?.dataset?.piloto;
+}
+export function desdeVercel() {
+  return typeof location !== 'undefined' && location.origin === 'https://pedottes.vercel.app';
+}
+export let remoto = '';
+export function elegirDestino(host: string) {
+  remoto = host;
+}
 export function enPiloto() {
   return (
-    typeof document !== 'undefined' &&
-    ((document.documentElement?.dataset?.piloto === 'local' && location.hostname === '127.0.0.1') ||
-      (document.documentElement?.dataset?.piloto === 'privado' && location.protocol === 'https:'))
+    !!remoto ||
+    (typeof document !== 'undefined' &&
+      ((document.documentElement?.dataset?.piloto === 'local' &&
+        location.hostname === '127.0.0.1') ||
+        (['privado', 'invitado'].includes(document.documentElement?.dataset?.piloto ?? '') &&
+          location.protocol === 'https:')))
   );
 }
 
@@ -19,7 +32,8 @@ export class CanalPiloto extends Canal {
   private codigo = '';
   private limite = 0;
   private reintento = 0;
-  fallo = 'Se perdió la conexión al piloto.';
+  fallo = 'No se pudo conectar. Verifica el servidor y vuelve a intentarlo.';
+  informe: string[] = [];
   get abierto() {
     return !this.terminado && this.socket?.readyState === WebSocket.OPEN && !!this.llave;
   }
@@ -35,18 +49,33 @@ export class CanalPiloto extends Canal {
     return true;
   }
   iniciar(
-    datos: { op: 'crear' | 'unir'; alta: Alta; codigo: string; duelo: boolean; fiesta: boolean },
+    datos: {
+      op: 'crear' | 'unir';
+      alta: Alta;
+      codigo: string;
+      duelo: boolean;
+      fiesta: boolean;
+      espera: boolean;
+      clave?: string;
+      invitacion?: string;
+    },
     confirmar: (codigo: string) => void,
   ) {
+    const externo = !!remoto || document.documentElement.dataset.piloto === 'invitado';
+    const host = remoto || location.host;
     const abrir = () => {
       if (this.terminado) return;
       const protocolo = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const socket = (this.socket = new WebSocket(protocolo + '//' + location.host + '/partida'));
+      const socket = (this.socket = new WebSocket(
+        protocolo + '//' + host + (externo ? '/sala' : '/partida'),
+      ));
       socket.binaryType = 'arraybuffer';
       socket.onopen = () => {
+        if (this.terminado || socket !== this.socket) return;
         socket.send(
           empaquetar(this.llave ? { op: 'volver', codigo: this.codigo, llave: this.llave } : datos),
         );
+        delete datos.clave;
       };
       socket.onmessage = (e) => {
         if (this.terminado || socket !== this.socket) return;
@@ -77,6 +106,7 @@ export class CanalPiloto extends Canal {
         ) {
           clearTimeout(this.limite);
           this.limite = 0;
+          this.fallo = 'No se pudo recuperar la conexión con la sala.';
           this.llave = m.llave;
           this.codigo = m.codigo;
           confirmar(this.codigo);
@@ -95,7 +125,7 @@ export class CanalPiloto extends Canal {
         this.reintento = window.setTimeout(abrir, 500);
       };
     };
-    this.limite = window.setTimeout(() => this.cerrar(), 6000);
+    this.limite = window.setTimeout(() => this.cerrar(), externo ? 90000 : 8000);
     abrir();
   }
   cerrar() {

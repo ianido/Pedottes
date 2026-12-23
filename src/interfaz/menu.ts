@@ -1,4 +1,5 @@
-import { enPiloto } from '../red/piloto.ts';
+import { servidorPropio, elegirDestino, desdeVercel } from '../red/piloto.ts';
+import { hostRender, invitacionActual } from '../red/privada.ts';
 /** Navegación por las tarjetas de configuración y validación del perfil. */
 
 import { ajustes, niveles } from '../base/parametros.ts';
@@ -25,10 +26,29 @@ type PasoMenu = [
   tarjetas?: [string, string, string, string][],
 ];
 const pasosMenu: Record<string, PasoMenu> = {
+  transporte: [
+    'Red',
+    '¿Cómo quieren jugar?',
+    'Elige la misma opción que tus amigos.',
+    [
+      ['clasico', 'multi', 'Clásico · 4', 'Crea una partida rápida o únete con cinco cifras.'],
+      [
+        'privado',
+        'party',
+        'Sala privada · 10',
+        'Con tu servidor de Render. Invita con un enlace o código QR.',
+      ],
+    ],
+  ],
+  acceso: [
+    'Servidor',
+    'Conecta tu servidor',
+    '¿Recibiste una invitación? Abre el enlace para entrar directamente.',
+  ],
   accion: [
     'Amigos',
     'Multijugador',
-    enPiloto()
+    servidorPropio()
       ? 'Piloto · Hasta diez jugadores por partida.'
       : 'Hasta cuatro jugadores por partida.',
     [
@@ -76,7 +96,13 @@ let etapaMenu = 0;
 
 function rutaMenu() {
   const varios = elemento('tipo').value === 'multi';
+  if (varios && invitacionActual()) return ['personajes', 'curso'];
   return [
+    ...(varios && desdeVercel()
+      ? elemento('transporte').value === 'privado'
+        ? ['transporte', 'acceso']
+        : ['transporte']
+      : []),
     ...(varios
       ? elemento('accion').value === 'crear'
         ? ['accion', 'reglas', 'fiestero']
@@ -88,9 +114,9 @@ function rutaMenu() {
 }
 
 export function montarInicio() {
-  if (enPiloto())
+  if (servidorPropio() || desdeVercel())
     elemento('ayudaGrupo').textContent =
-      'Piloto para diez. Entren a la misma web y compartan las cinco cifras. La sala sigue si sale el creador. Tras el resumen pasarán juntos automáticamente.';
+      'Clásico para cuatro o sala privada de 2 a 10. El organizador elige el modo y el cupo y comparte el enlace o QR. Pulsa ¡Listo! para comenzar juntos. En la sala privada la partida continúa si sale el creador. El organizador puede retirar jugadores desde Esc y ver los FPS y el ping de cada uno con F3.';
   formulario.addEventListener('keydown', (e) => {
     if (
       e.key === 'Enter' &&
@@ -135,10 +161,23 @@ export function montarInicio() {
       )
       .join('') +
     '</div>' +
-    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.3.1</span></footer></div>';
+    '<footer id="version">por Israel G. <a href="https://github.com/ianido/Pedottes" target="_blank" rel="noopener noreferrer">GitHub ↗</a><span>Pedottes · 3.4.0</span></footer></div>';
   for (const id of ['solo', 'multi']) {
     elemento(id).onclick = () => {
+      if (
+        id === 'multi' &&
+        document.documentElement.dataset.piloto === 'invitado' &&
+        !invitacionActual()
+      ) {
+        avisoNombre.textContent = 'Pide al organizador un enlace de invitación nuevo.';
+        return;
+      }
       elemento('tipo').value = id;
+      const invitacion = invitacionActual();
+      if (id === 'multi' && invitacion) {
+        elemento('accion').value = 'unir';
+        elemento('codigo').value = invitacion.codigo;
+      }
       etapaMenu = 0;
       opciones();
       abrirMenu(false);
@@ -177,6 +216,16 @@ function abrirMenu(tabla: boolean) {
 }
 
 export function inicioMenu() {
+  elegirDestino('');
+  elemento('espera').hidden = true;
+  elemento<HTMLInputElement>('urlSala').value = '';
+  elemento('qrSala').removeAttribute('src');
+  elemento('copiarSala').onclick = null;
+  elemento('plantel').replaceChildren();
+  elemento('guiaSala').replaceChildren();
+  for (const b of ['restarCupo', 'sumarCupo', 'accionSala', 'dejarSala'])
+    elemento(b).onclick = null;
+  elemento('claveSala').value = '';
   elemento('casa').inert = false;
   elemento('fondoMenu').hidden = true;
   avisoNombre.textContent = '';
@@ -206,11 +255,26 @@ function mostrarPaso() {
     )
     .join('');
   elemento('tituloPaso').textContent = pregunta;
-  elemento('explica').textContent = detalle;
+  const privada = servidorPropio() || (desdeVercel() && elemento('transporte').value === 'privado');
+  elemento('explica').textContent =
+    id === 'accion' && privada
+      ? 'Hasta diez personas. El organizador comparte el enlace desde la sala.'
+      : id === 'personajes' && invitacionActual() && elemento('tipo').value === 'multi'
+        ? 'Invitación a la sala ' + elemento('codigo').value + ' · Usa un apodo.'
+        : detalle;
+  elemento('accesoSala').hidden = id !== 'acceso';
   elemento('personajes').hidden = id !== 'personajes';
   elemento('codigo').hidden = id !== 'codigo';
-  elemento('consentir').hidden = id !== 'curso' || !interfazLocal.servidorListo;
-  elemento('siguientePaso').textContent = id === 'curso' ? '¡A jugar!' : 'Siguiente　›';
+  elemento('consentir').hidden =
+    id !== 'curso' ||
+    !interfazLocal.servidorListo ||
+    (privada && elemento('tipo').value === 'multi');
+  elemento('siguientePaso').textContent =
+    id === 'curso'
+      ? privada && elemento('tipo').value === 'multi'
+        ? 'Ir a la sala'
+        : '¡A jugar!'
+      : 'Siguiente　›';
   const grupo = elemento('tarjetas');
   grupo.hidden = !lista;
   grupo.replaceChildren();
@@ -244,6 +308,18 @@ function mostrarPaso() {
 
 export function continuarMenu() {
   const id = rutaMenu()[etapaMenu];
+  if (id === 'acceso') {
+    if (!hostRender(elemento('destino').value)) {
+      avisoNombre.textContent = 'Usa la URL https:// de tu servicio .onrender.com';
+      elemento('destino').focus();
+      return false;
+    }
+    if (elemento('claveSala').value.trim().length < 24) {
+      avisoNombre.textContent = 'Introduce la clave privada de Render.';
+      elemento('claveSala').focus();
+      return false;
+    }
+  }
   if (id === 'codigo' && !validarModo()) {
     return false;
   }
@@ -256,6 +332,12 @@ export function continuarMenu() {
     return false;
   }
   if (id === 'curso') {
+    const remoto =
+      elemento('tipo').value === 'multi' &&
+      desdeVercel() &&
+      elemento('transporte').value === 'privado';
+    elegirDestino(remoto ? hostRender(elemento('destino').value) : '');
+    if (remoto) elemento('publicar').checked = false;
     return true;
   }
   etapaMenu++;

@@ -8,13 +8,15 @@ Elige **Un jugador** o **Multijugador** y sigue las tarjetas de configuración. 
 
 El policía no lanza pedos. En solitario atrapa vecinos y jefes por contacto. En competitivo atrapa jugadores y los lleva a la cárcel. Para salir, escribe la respuesta a una suma con llevada o una resta con préstamo y pulsa Enter. Puedes volver a intentarlo sin perder vidas. Tanto el cofre como la cárcel tienen un límite de 30 segundos por pregunta. Los errores no reinician el reloj. Al vencer el plazo se sale de la cárcel o se consume el cofre sin premio. Al abrirse la salida se cierran las preguntas pendientes de todos los jugadores.
 
-## Versión 3.3.1
+## Versión 3.4.0
+
+**Multijugador → Sala privada · 10** en [Vercel](https://pedottes.vercel.app/) conecta al servidor de Render que indique el organizador. También se puede crear la sala desde la propia URL del servicio. Los invitados solo necesitan el enlace o QR. Consulta la [guía paso a paso para Render](doc/17-piloto-internet.md).
 
 El [piloto Node.js](doc/18-cadencia.md) apunta a 20 estados por segundo. Reutiliza los bytes comunes de PD1 y negocia compresión WebSocket. Para probar la cadencia local usa `npm run medir:cadencia` con Node 24.
 
 **[Prueba por Internet con diez jugadores](doc/17-piloto-internet.md)**. El servidor usa WebSocket binario PD1. Incluye una plantilla de Render con acceso privado. Para comparar el tráfico con JSON usa `npm run medir:trafico`.
 
-**[Piloto local para diez jugadores](doc/16-piloto.md)**. Con Node 24 y las dependencias instaladas, usa `npm run piloto:feria` para jugar contra nueve bots o `npm run piloto` para crear partidas entre pestañas. La web pública y el archivo autónomo mantienen el límite de cuatro por WebRTC. F3 muestra también el p95 del tiempo entre cuadros y los cuadros de más de 25 ms.
+**[Piloto local para diez jugadores](doc/16-piloto.md)**. Con Node 24 y las dependencias instaladas, usa `npm run piloto:feria` para jugar contra nueve bots o `npm run piloto` para crear partidas entre pestañas. El archivo autónomo y la opción Clásico en Vercel mantienen cuatro plazas por WebRTC. F3 muestra también el p95 del tiempo entre cuadros y los cuadros de más de 25 ms.
 
 La portada tiene música y animaciones. Si el navegador bloquea el sonido, toca la pantalla para empezar. El botón de música o la tecla B permiten pausarla. El podio de sala suma los puntos y el bono de esa ronda. El podio final usa el total individual de toda la partida. Pulsa **Ver detalles** para consultar las estadísticas de la sala. Las animaciones respetan la preferencia de movimiento reducido del dispositivo.
 
@@ -95,7 +97,9 @@ Dispara con clic izquierdo o espacio. Con un poder activo el policía dispara es
 
 ## Multijugador
 
-Selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
+En la sala privada hay de 2 a 10 plazas. Entra con el enlace, elige el personaje y pulsa **¡Listo!**. El organizador ajusta el cupo, comparte el enlace y empieza cuando están todos listos. Al comenzar se cierra la entrada a nuevos jugadores. Quien organiza puede retirar a alguien antes de empezar o en **Esc → Administrar jugadores** y consultar el rendimiento de cada participante con **F3**.
+
+Para el modo clásico selecciona **Multijugador** y **Crear una partida**. Comparte los cinco dígitos con hasta tres personas de confianza. En otro navegador elige **Unirse a una partida** e introduce el código. Solo se admite un policía. Esc sale de la partida. Quien crea la partida elige las reglas.
 
 - **Colaborativo**. Se comparten puntos e impactos. Cada jugador tiene sus propias vidas. Se necesitan 18 y 24 impactos, luego 9 encuentros en el taller y 12 jefes en la feria. El patinódromo pide 36 impactos. El policía ayuda atrapando vecinos y jefes.
 - **Competitivo**. Con dos o más jugadores el reloj corre durante 90 segundos de juego por sala. Cambia `Juego.SegundosCompetitivo` y regenera el HTML para ajustar la duración. Cada acierto a un rival o captura policial vale 30 puntos y una estrella. Los personajes de la casa dan 10 puntos sin estrella. Cada caída cuesta una vida. Al llegar a cero en las primeras diez salas se detienen los ataques, se liberan los presos y todos deben estar juntos en la zona verde. La partida acaba al agotarse el reloj de la sala 11. Gana quien suma más puntos.
@@ -119,9 +123,9 @@ Al cruzar la puerta, el resumen destaca la puntuación más alta de la sala, inc
 
 Cuando llega alguien, los participantes ven su personaje y el nombre elegido. Al anunciarse un jefe suena una pista de persecución. Al aparecer, un destello rojo y un borde pulsante avisan del peligro, salvo con movimiento reducido. La policía de la computadora elige al azar a quién seguir y avisa con sirena y luces. Solo el jugador encerrado ve el acertijo.
 
-El navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. La sesión en curso no se guarda ni se transfiere a otro anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
+En el modo clásico, el navegador del anfitrión simula el mundo y distribuye el estado unas 20 veces por segundo. Mantén su pestaña activa. Cerrar o recargar termina la partida. La sesión en curso no se guarda ni se transfiere a otro anfitrión. Cada participante ve los nombres elegidos por el grupo. Usa un apodo. El código sirve para encontrar la partida, no es una contraseña.
 
-Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente en multijugador. [PeerJS Cloud](https://peerjs.com/client/faq) coordina la conexión WebRTC. Una conexión directa puede exponer la dirección IP a los participantes. Algunas redes restringen WebRTC. El modo individual funciona sin estos servicios.
+Se carga PeerJS 1.5.5 desde jsDelivr con verificación de integridad únicamente en multijugador clásico. [PeerJS Cloud](https://peerjs.com/client/faq) coordina la conexión WebRTC. Una conexión directa puede exponer la dirección IP a los participantes. Algunas redes restringen WebRTC. El modo individual funciona sin estos servicios.
 
 | Control | Acción |
 | --- | --- |

@@ -36,23 +36,27 @@ export function probarVestuario() {
   }
   ultimoTraje = traje;
   document.querySelectorAll<HTMLCanvasElement>('#equipo canvas').forEach((im, i) => {
-    // Reutilizar el dibujo del juego antes de pintar el fondo del menú.
-    g.clearRect(0, 0, 200, 220);
-    g.save();
-    g.translate(100, 147);
-    g.scale(2, 2);
-    avatar({
-      perfil: i,
-      dir: 1,
-      d: 0,
-      traje,
-    });
-    g.restore();
-    const ctx = im.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, 200, 220);
-    ctx.drawImage(canvas, 0, 0, 200, 220, 0, 0, 200, 220);
+    dibujarRetrato(im, i, traje);
   });
+}
+
+export function dibujarRetrato(im: HTMLCanvasElement, perfil: number, traje: number) {
+  // Reutilizar el dibujo del juego antes de pintar el fondo del menú.
+  g.clearRect(0, 0, 200, 220);
+  g.save();
+  g.translate(100, 147);
+  g.scale(2, 2);
+  avatar({
+    perfil,
+    dir: 1,
+    d: 0,
+    traje,
+  });
+  g.restore();
+  const ctx = im.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, 200, 220);
+  ctx.drawImage(canvas, 0, 0, 200, 220, 0, 0, 200, 220);
 }
 
 export function contabilizar() {

@@ -3,6 +3,7 @@ import type { Instantanea } from '../motor/estado.ts';
 export type { Instantanea };
 import type { Jugador } from '../motor/entidades.ts';
 import type { Suceso } from './sucesos.ts';
+import { trajes } from '../juego/vestuario.ts';
 import { nombreValido } from '../juego/participantes.ts';
 
 export type Alta = Pick<Jugador, 'nombre' | 'perfil'> & {
@@ -35,7 +36,11 @@ export function esAlta(o: unknown): o is Alta {
     Number.isInteger(o.perfil) &&
     o.perfil >= 0 &&
     o.perfil <= 4 &&
-    (o.traje === undefined || Number.isInteger(o.traje)) &&
+    (o.traje === undefined ||
+      (typeof o.traje === 'number' &&
+        Number.isInteger(o.traje) &&
+        o.traje >= 0 &&
+        o.traje < trajes.length)) &&
     (o.curso === undefined || typeof o.curso === 'string') &&
     (o.versionSucesos === undefined || Number.isInteger(o.versionSucesos))
   );

@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { request } from 'node:http';
 import { WebSocket } from 'ws';
+import { comprobarEspera } from './espera.ts';
 import { accesoPrivado } from '../scripts/acceso.ts';
 import { crearServidor } from '../scripts/servidor.ts';
 import { empaquetar, desempaquetar } from '../src/red/binario.ts';
@@ -76,6 +77,9 @@ export async function verificarAcceso() {
     assert(binario && Buffer.isBuffer(datos));
     const respuesta = desempaquetar(datos);
     assert(respuesta && typeof respuesta === 'object' && 'codigo' in respuesta);
+    const invitado = await entrar('/invitado');
+    assert(invitado.html.includes('data-piloto="invitado"') && !invitado.html.includes(clave));
+    await comprobarEspera(s, url, host, clave);
     console.log('OK puerta privada, sesión, origen, salud y WebSocket binario con proxy simulado.');
   } finally {
     s.cerrar();

@@ -11,12 +11,18 @@ import { siguiente } from '../src/juego/minijuegos.ts';
 import { Canal } from '../src/red/transporte.ts';
 import { SalaRed } from '../src/red/sala.ts';
 import { esAlta, type Alta } from '../src/red/protocolo.ts';
-import { sondear } from '../src/red/medidas.ts';
+import { medidas, sondear, medir } from '../src/red/medidas.ts';
 
 const plazo = 15000;
 class Plaza extends Canal {
   readonly tamanoMensaje = { entrada: 0, salida: 0 };
   readonly llave = randomUUID();
+  listo = false;
+  cambios = 0;
+  fps = 0;
+  muestras = 0;
+  fluidas = 0;
+  ultima = -Infinity;
   socket?: WebSocket;
   vence = Infinity;
   get abierto() {
@@ -44,6 +50,7 @@ class Plaza extends Canal {
     this.reanudar();
   }
   desconectar() {
+    this.listo = false;
     this.socket = undefined;
     this.vence = performance.now() + plazo;
   }
@@ -65,8 +72,10 @@ class Partida {
     readonly codigo: string,
     alta: Alta,
     duelo: boolean,
-    fiesta: boolean,
+    readonly fiesta: boolean,
+    readonly conEspera = false,
   ) {
+    this.espera = conEspera;
     const s = this.sesion;
     s.enlace.codigo = codigo;
     Object.assign(s.partida, { jugador: alta.nombre, perfil: alta.perfil, competitivo: duelo });
@@ -76,7 +85,106 @@ class Partida {
     // Si se retira el primer jugador, su sucesor conserva sus propias preferencias.
     s.entrada.preferencias = () => s.partida.heroe;
   }
+  espera: boolean;
+  invitacion = randomUUID();
+  private cupo = 10;
+  private informe = 0;
+  private get titular() {
+    return this.plazas.values().next().value;
+  }
+  private get preparados() {
+    return (
+      this.plazas.size >= 2 &&
+      [...this.plazas.values()].every((p) => p.abierto && (p === this.titular || p.listo))
+    );
+  }
+  actualizar() {
+    if (!this.espera) return;
+    const jugadores = Array.from(this.plazas.values(), (p) => {
+      const j = this.red.enlaces.get(p)!;
+      return {
+        numero: j.numero,
+        nombre: j.nombre,
+        perfil: j.perfil,
+        traje: j.traje,
+        listo: p.abierto && (p === this.titular || p.listo),
+        conectado: p.abierto,
+      };
+    });
+    for (const p of this.plazas.values()) {
+      p.enviar({
+        espera: {
+          jugadores,
+          cupo: this.cupo,
+          numero: this.red.enlaces.get(p)!.numero,
+          preparados: this.preparados,
+          duelo: this.sesion.partida.competitivo,
+          fiesta: this.fiesta,
+          invitacion: p === this.titular ? this.invitacion : '',
+        },
+      });
+    }
+  }
+  gestionar(p: Plaza, m: object) {
+    if (!this.plazas.has(p.llave)) return;
+    if ('op' in m) {
+      if (m.op === 'salir') return p.cerrar();
+      if (this.conEspera && p === this.titular && m.op === 'expulsar' && 'numero' in m) {
+        const otro = [...this.plazas.values()].find(
+          (q) => this.red.enlaces.get(q)?.numero === m.numero,
+        );
+        if (!otro || otro === p) return;
+        // Un enlace anterior deja de servir incluso para una nueva conexión.
+        this.invitacion = randomUUID();
+        otro.enviar({ error: 'El organizador te retiró de la sala.' });
+        otro.cerrar();
+        return;
+      }
+      if (!this.espera) {
+        if (
+          this.conEspera &&
+          m.op === 'fps' &&
+          'valor' in m &&
+          typeof m.valor === 'number' &&
+          Number.isInteger(m.valor) &&
+          m.valor >= 0 &&
+          m.valor <= 1000 &&
+          performance.now() - p.ultima >= 850
+        ) {
+          p.ultima = performance.now();
+          p.fps = m.valor;
+          p.muestras++;
+          if (p.fps >= 40) p.fluidas++;
+        }
+        return;
+      }
+      // Evitar que un solo invitado multiplique las notificaciones a toda la sala.
+      if (++p.cambios > 12) return;
+      if (m.op === 'listo' && p !== this.titular && 'valor' in m && typeof m.valor === 'boolean') {
+        if (p.listo === m.valor) return;
+        p.listo = m.valor;
+      } else if (p !== this.titular) return;
+      else if (m.op === 'iniciar' && this.preparados) {
+        this.espera = false;
+        this.anterior = performance.now();
+        return;
+      } else if (
+        m.op === 'cupo' &&
+        'valor' in m &&
+        typeof m.valor === 'number' &&
+        Number.isInteger(m.valor) &&
+        m.valor >= Math.max(2, this.plazas.size) &&
+        m.valor <= 10
+      ) {
+        if (this.cupo === m.valor) return;
+        this.cupo = m.valor;
+      } else return;
+      this.actualizar();
+    } else if (this.espera) medir(p, m);
+    else p.procesar(m);
+  }
   entrar(socket: WebSocket, alta: Alta) {
+    if (this.conEspera && (!this.espera || this.plazas.size >= this.cupo)) return;
     const p = new Plaza();
     const primero = this.plazas.size === 0;
     this.red.aceptar(p, primero);
@@ -86,8 +194,15 @@ class Partida {
       return;
     }
     this.plazas.set(p.llave, p);
-    p.alCerrar(() => this.plazas.delete(p.llave));
+    p.alCerrar(() => {
+      this.plazas.delete(p.llave);
+      this.actualizar();
+    });
     p.asociar(socket, this.codigo);
+    if (this.espera) {
+      this.actualizar();
+      return p;
+    }
     // Durante el alta el nuevo canal aún no estaba abierto.
     p.enviar({ entrada: { nombre: alta.nombre, perfil: alta.perfil } });
     return p;
@@ -95,6 +210,18 @@ class Partida {
   avanzar(ahora: number, marcaRed = ahora) {
     for (const p of this.plazas.values()) if (ahora >= p.vence) p.cerrar();
     if (!this.plazas.size) return;
+    if (this.espera) return;
+    if (this.conEspera && ahora >= this.informe) {
+      this.informe = ahora + 1000;
+      this.titular?.enviar({
+        rendimiento: Array.from(this.plazas.values(), (p) => ({
+          numero: this.red.enlaces.get(p)!.numero,
+          fps: p.abierto && ahora - p.ultima < 3000 ? p.fps : -1,
+          ping: Math.round(medidas.get(p)?.rtt ?? -1),
+          porcentaje: p.muestras ? Math.round((100 * p.fluidas) / p.muestras) : -1,
+        })),
+      });
+    }
     const dt = Math.min(0.1, (ahora - this.anterior) / 1000);
     this.anterior = ahora;
     simularIntervalo(this.sesion, dt);
@@ -131,6 +258,13 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
       privado.entrar(req, res);
       return;
     }
+    if (privado && req.method === 'GET' && req.url === '/invitado') {
+      // La página de invitado no otorga acceso a ninguna partida por sí sola.
+      res
+        .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        .end(juego.replace('data-piloto="privado"', 'data-piloto="invitado"'));
+      return;
+    }
     if (req.method !== 'GET' || req.url !== '/') {
       res.writeHead(404).end();
       return;
@@ -152,10 +286,14 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
   });
   http.on('upgrade', (req, socket, head) => {
     if (
-      req.url !== '/partida' ||
       req.headers.host !== (privado?.host ?? local()) ||
-      req.headers.origin !== (privado?.origen ?? 'http://' + local()) ||
-      (privado && !privado.autorizado(req)) ||
+      !(req.url === '/partida'
+        ? req.headers.origin === (privado?.origen ?? 'http://' + local()) &&
+          (!privado || privado.autorizado(req))
+        : req.url === '/sala' &&
+          privado &&
+          (req.headers.origin === 'https://pedottes.vercel.app' ||
+            req.headers.origin === privado.origen)) ||
       ws.clients.size >= 64
     ) {
       socket.destroy();
@@ -163,7 +301,9 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     }
     ws.handleUpgrade(req, socket, head, (c) => ws.emit('connection', c, req));
   });
-  ws.on('connection', (socket) => {
+  ws.on('connection', (socket, req) => {
+    const externo = req.url === '/sala';
+    let asociada: Partida | undefined;
     let plaza: Plaza | undefined;
     let ventana = performance.now(),
       cantidad = 0;
@@ -175,13 +315,17 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
     socket.on('error', () => socket.terminate());
     socket.on('close', () => {
       clearTimeout(espera);
-      if (plaza?.socket === socket) plaza.desconectar();
+      if (plaza?.socket === socket) {
+        plaza.desconectar();
+        asociada?.actualizar();
+      }
     });
     socket.on('message', (bytes, binario) => {
       if (socket.readyState !== WebSocket.OPEN) return;
       if (performance.now() - ventana >= 1000) {
         ventana = performance.now();
         cantidad = 0;
+        if (plaza) plaza.cambios = 0;
       }
       if (!binario || !Buffer.isBuffer(bytes) || ++cantidad > 150) return socket.close(1008);
       let m: unknown;
@@ -192,11 +336,8 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
       }
       if (!m || typeof m !== 'object' || Array.isArray(m)) return socket.close(1008);
       if (plaza) {
-        if ('op' in m && m.op === 'salir') plaza.cerrar();
-        else {
-          plaza.tamanoMensaje.entrada = bytes.length;
-          plaza.procesar(m);
-        }
+        plaza.tamanoMensaje.entrada = bytes.length;
+        asociada?.gestionar(plaza, m);
         return;
       }
       if (!('op' in m)) return rechazar('Falta el alta.');
@@ -210,9 +351,18 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
           return rechazar('No se pudo reanudar.');
         anterior.asociar(socket, codigo);
         plaza = anterior;
+        asociada = partida;
+        partida?.actualizar();
         return;
       }
       if (!('alta' in m) || !esAlta(m.alta)) return rechazar('Datos de jugador incorrectos.');
+      const invitado = 'invitacion' in m && typeof m.invitacion === 'string' ? m.invitacion : '';
+      if (invitado) {
+        if (m.op !== 'unir' || !partida?.espera || invitado !== partida.invitacion)
+          return rechazar('Invitación cerrada o renovada. Pide un enlace nuevo.');
+      } else if (externo && (!privado || !('clave' in m) || privado.comprobar(m.clave) !== 200)) {
+        return rechazar('Revisa la clave del servidor o usa una invitación vigente.');
+      }
       if (m.op === 'crear') {
         if (salas.size >= 5) return rechazar('Sin salas disponibles.');
         let id: string;
@@ -224,10 +374,13 @@ export function crearServidor(pagina: string, privado?: ReturnType<typeof acceso
           m.alta,
           'duelo' in m && m.duelo === true,
           'fiesta' in m && m.fiesta === true,
+          externo || ('espera' in m && m.espera === true),
         );
         salas.set(id, partida);
       } else if (m.op !== 'unir' || !partida || !partida.plazas.size)
         return rechazar('Código de partida incorrecto.');
+      if (partida.conEspera && !partida.espera) return rechazar('La partida ya comenzó.');
+      asociada = partida;
       plaza = partida.entrar(socket, m.alta);
       if (!plaza) rechazar('Sala llena, en transición o con policía.');
     });

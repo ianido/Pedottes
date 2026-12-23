@@ -71,6 +71,10 @@
   <dialog id="salida" aria-labelledby="preguntaSalida" aria-describedby="detalleSalida">
     <h2 id="preguntaSalida">¿Salir de la partida?</h2>
     <p id="detalleSalida"></p>
+    <details id="moderar" hidden>
+      <summary>Administrar jugadores</summary>
+      <section id="retirarJugadores"></section>
+    </details>
     <div>
       <button id="volver" type="button" autofocus>Seguir jugando</button
       ><button id="confirmarSalida" type="button">Salir al menú</button>
@@ -202,6 +206,28 @@
       <kbd>M</kbd> Sonido · <kbd>B</kbd> Música · <kbd>R</kbd> Reiniciar audio ·
       <kbd>F3</kbd> Diagnóstico · <kbd>Esc</kbd> Salir
     </p>
+    <!--
+      QR Code Generator for JavaScript, Copyright (c) 2009 Kazuhiko Arase
+      MIT License
+
+      Permission is hereby granted, free of charge, to any person obtaining a copy
+      of this software and associated documentation files (the "Software"), to deal
+      in the Software without restriction, including without limitation the rights
+      to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+      copies of the Software, and to permit persons to whom the Software is
+      furnished to do so, subject to the following conditions:
+
+      The above copyright notice and this permission notice shall be included in
+      all copies or substantial portions of the Software.
+
+      THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+      IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+      FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+      AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+      LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+      OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+      THE SOFTWARE.
+    -->
     <small
       >Audio de
       <a target="_blank" rel="noreferrer" href="https://commons.wikimedia.org/wiki/File:Fart.ogg"
@@ -222,6 +248,7 @@
       <div id="fondoMenu" class="overlay" hidden>
         <form class="dialog" autocomplete="off" novalidate aria-label="Configurar partida">
           <button class="close" type="button" aria-label="Cerrar">×</button>
+          <input id="transporte" type="hidden" value="clasico" />
           <input id="tipo" type="hidden" value="solo" /><input
             id="accion"
             type="hidden"
@@ -250,6 +277,33 @@
             placeholder="00000"
             aria-label="Código de partida"
           />
+          <div id="accesoSala" hidden>
+            <label
+              >Dirección de tu servicio de Render
+              <input
+                id="destino"
+                type="url"
+                placeholder="https://tu-servicio.onrender.com"
+                maxlength="94"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+            <label
+              >Clave privada del servidor
+              <input
+                id="claveSala"
+                type="password"
+                autocomplete="off"
+                maxlength="128"
+                placeholder="PILOTO_CLAVE"
+              />
+            </label>
+            <small
+              >Usa solo tu propio servidor. Para invitar a tus amigos, comparte el enlace de la sala
+              y guarda la clave en secreto.</small
+            >
+          </div>
           <div id="personajes" hidden>
             <input
               id="nombre"
@@ -281,6 +335,41 @@
             ><button type="submit" class="cta" id="siguientePaso"></button>
           </div>
         </form>
+        <section id="espera" class="dialog" aria-labelledby="tituloEspera" hidden>
+          <header>
+            <div>
+              <h2 id="tituloEspera">Sala de espera</h2>
+              <small id="tipoSala"></small>
+            </div>
+            <div id="placa"><small>CÓDIGO</small><b id="codigoSala"></b></div>
+          </header>
+          <div class="cuerpoSala">
+            <div>
+              <div id="cuentaSala">
+                <strong id="contadorSala" aria-live="polite"></strong>
+                <div id="limiteSala">
+                  <button id="restarCupo" aria-label="Reducir cupo">−</button
+                  ><span id="cupoSala"></span
+                  ><button id="sumarCupo" aria-label="Aumentar cupo">+</button>
+                </div>
+              </div>
+              <div id="plantel"></div>
+            </div>
+            <aside id="invitaciones">
+              <h3>¡Invita a tu pandilla!</h3>
+              <img id="qrSala" width="185" height="185" alt="Código QR para entrar en esta sala" />
+              <button id="copiarSala">Copiar enlace</button>
+              <input readonly id="urlSala" aria-label="Enlace de invitación" hidden />
+              <small id="notaEnlace" role="status"></small>
+            </aside>
+            <aside id="guiaSala" hidden></aside>
+          </div>
+          <div class="actions">
+            <button class="back" id="dejarSala">‹ Salir</button
+            ><span id="estadoSala" role="status"></span
+            ><button class="cta" id="accionSala">¡Listo!</button>
+          </div>
+        </section>
         <section id="tabla" class="dialog" hidden>
           <button class="close" aria-label="Cerrar">×</button>
           <h2>Récords</h2>

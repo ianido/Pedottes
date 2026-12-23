@@ -2,21 +2,38 @@
 
 [Índice](README.md) · [Prueba local](16-piloto.md) · [Plantilla](../render.yaml)
 
-Todos abren la misma dirección HTTPS de Render. El servicio sirve el juego y simula la partida. Cada navegador mantiene un [WebSocket seguro](https://render.com/docs/websocket) con ese servicio. Basta una instancia y las salas viven en memoria. La versión de Vercel conserva sus propias salas WebRTC de cuatro.
+En **Pedottes 3.4.0** el organizador puede usar [la web de Vercel](https://pedottes.vercel.app/) o abrir la URL de Render. La partida se ejecuta en Node. El enlace y el QR llevan a cada invitado directamente al juego de Render. El modo clásico de cuatro personas en Vercel sigue usando WebRTC por separado.
 
-## Preparar una prueba sin cargos
+## Configurar Render
 
-1. En el [panel de Render](https://dashboard.render.com/) elige un espacio Hobby sin método de pago. Comprueba el consumo disponible en *Billing*. Si la cuenta exige aceptar un cobro, detente.
-2. Usa **New → Blueprint** y conecta únicamente el repositorio `ianido/Pedottes`. Selecciona `main` y el archivo `render.yaml` de la raíz. [Guía de Blueprints](https://render.com/docs/infrastructure-as-code).
-3. Revisa que aparezca un único servicio web **Free** de $0, sin base de datos ni discos. Si el nombre está ocupado elige otro nombre único. Selecciona una región cercana al grupo si está disponible. Pulsa **Deploy Blueprint**. Espera hasta que indique *Live*.
-4. En el servicio abre **Environment** y copia el valor generado de `PILOTO_CLAVE`. Compártelo en privado con los participantes junto a la dirección HTTPS que Render asignó al servicio. Evita incluir la clave en la URL, en Git o en capturas. [Variables generadas](https://render.com/docs/blueprint-spec).
-5. Cada persona abre esa dirección, escribe la clave y elige un apodo. Una elige **Multijugador → Crear partida**. Las otras nueve usan **Unirse** con las cinco cifras. La clave abre el sitio y el código identifica la sala.
-6. Pulsen **F3** y comprueben que muestra **PD1**. Prueben durante 15 minutos. Anoten FPS, tiempo p95 entre cuadros, ping y tráfico en la casa, la feria y el parque. Para el objetivo de 40 FPS, comprueben en cuántos equipos el p95 supera los 25 ms. Pidan a alguien que corte brevemente la red y vuelva sin recargar.
-7. Revisen el consumo tras la partida y suspendan el servicio si terminó la prueba. Para una próxima versión usen **Manual Deploy → Deploy latest commit** fuera de la partida. La plantilla desactiva los despliegues automáticos del servidor para evitar cortes.
+1. En [Render](https://dashboard.render.com/) revisa las cuotas en *Billing*. Si ya existe el servicio, entra en él y usa **Manual Deploy → Deploy latest commit** de `main` cuando nadie esté jugando. No crees un segundo servicio.
+2. Para crearlo por primera vez elige **New → Blueprint** y conecta `ianido/Pedottes`. Selecciona `main`, ponle un nombre al Blueprint y usa `render.yaml` de la raíz. [Guía de Blueprints](https://render.com/docs/infrastructure-as-code).
+3. Revisa que aparezca un solo servicio web **Free** de $0, sin base de datos ni disco. Si se propone un cargo, detente. Elige **Deploy Blueprint** y espera a *Live*. La plantilla prepara Node 24, instala las dependencias y ejecuta `npm run piloto:internet`. Los despliegues del código del servidor son manuales para evitar cortar partidas.
+4. Copia la dirección HTTPS que termina en `.onrender.com`. Añade `/salud` a la dirección en otra pestaña y verifica que responde `OK`. En **Environment** del servicio consulta la [variable generada](https://render.com/docs/blueprint-spec) `PILOTO_CLAVE`. Es privada del organizador. Nunca la publiques en el repositorio, la incluyas en enlaces o la compartas con los jugadores.
+
+## Invitar al grupo
+
+1. En [Pedottes](https://pedottes.vercel.app/) abre **Multijugador → Sala privada · 10**. Escribe únicamente la URL de tu propio servicio y su clave. Alternativamente, abre la raíz de tu servicio de Render e introduce la clave allí. En ambos casos elige **Crear partida**, las reglas, el personaje y las preguntas.
+2. La sala admite de 2 a 10 personas, incluido el organizador. Ajusta el cupo con **−** y **+**. Usa **Copiar enlace** o muestra el QR solo al grupo de confianza. Cada invitado abre el enlace, elige apodo y personaje y pulsa **¡Listo!**. Solo cabe un policía. El número de cinco cifras sirve para personas que ya tienen acceso al servidor.
+3. El organizador pulsa **¡Empezar!** cuando todos estén listos. El reloj permanece detenido hasta ese momento. Al iniciar se cierra la entrada a nuevos jugadores, aunque haya plazas libres. Se permite recuperar una conexión interrumpida sin recargar la página.
+4. Para retirar a un jugador usa **×** en su ficha o **Esc → Administrar jugadores** durante la partida. Al expulsarlo se renueva la invitación. Quienes ya están dentro conservan su plaza. Al salir el organizador toma el relevo el siguiente jugador. Una desconexión imprevista reserva la plaza unos 15 segundos antes de liberar el puesto.
+5. Las invitaciones llevan un pase aleatorio para una sola sala en el fragmento del enlace. El navegador genera el QR localmente. La conexión usa [WebSocket seguro](https://render.com/docs/websocket) y la clave se envía al servidor indicado únicamente en el alta del organizador desde Vercel. Para acceso desde otro dominio se debe adaptar la lista de orígenes permitidos en el cliente y el servidor.
+
+## Validar los diez equipos
+
+Pulsa **F3** en el equipo organizador. Se muestran los FPS, el ping y el porcentaje de muestras de cada jugador con al menos 40 FPS. Las muestras se toman aproximadamente cada segundo con la pestaña visible. Una raya indica que aún faltan datos recientes. Se conservan en memoria durante la sala. Cada equipo también puede consultar su p95 entre cuadros y tráfico PD1 local.
+
+Primero prueba quince minutos en la casa, la feria y el parque. Después juega una hora con los diez equipos activos, apunta los resultados por jugador y verifica que cada uno llegue al 95 % de muestras a 40 FPS o más. Prueba un corte de red breve sin recargar y una salida del organizador. Anota los bloqueos por separado. Los ensayos locales no verifican el rendimiento de Render ni de redes externas.
+
+## Límites del piloto
 
 El [servicio gratuito](https://render.com/docs/free) puede dormir tras 15 minutos sin tráfico entrante y tardar alrededor de un minuto en despertar. Hay 750 horas gratuitas compartidas por espacio al mes. Un reinicio borra las salas y vuelve a pedir la clave. Para cambiarla, sustituye la variable por un secreto aleatorio de 24 a 128 caracteres y reinicia fuera de la prueba. Los récords del piloto privado se quedan en el navegador.
 
-El [tráfico saliente incluido en Hobby](https://render.com/docs/outbound-bandwidth) es de 5 GB al mes para todo el espacio. Sin método de pago, agotar la cuota de tráfico puede suspender los servicios gratuitos. Con método de pago se puede cobrar el exceso. Comprueba los límites antes de cada prueba. El acceso compartido está pensado para un grupo de confianza.
+La [cuota de tráfico](https://render.com/docs/free) se comparte con los demás servicios del espacio. Sin método de pago, agotar la cuota de tráfico puede suspender los servicios gratuitos. Con método de pago se puede cobrar el exceso. Comprueba los límites antes de cada prueba. El acceso compartido está pensado para un grupo de confianza.
+
+## Comprobaciones de la versión 3.4
+
+`npm run prueba:piloto` usa puertos temporales locales para validar las reglas de acceso, cupos, espera sin simulación, permisos, relevo, reconexión, caducidad de la invitación, diez altas, inicio, expulsión y diagnósticos. Una prueba adicional con el paquete web, diez sesiones aisladas de Chrome sin interfaz y un proxy local comprobó el QR y el acceso por invitación. Durante un minuto en la casa competitiva con disparos, las 590 muestras recibidas alcanzaron al menos 40 FPS. Todos los procesos se ejecutaron en la misma computadora. Falta la medición de una hora en diez equipos por Internet.
 
 ## Qué se transmite
 

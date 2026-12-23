@@ -1,6 +1,6 @@
 # Atlas de Pedottes
 
-**Versión 3.3.1** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
+**Versión 3.4.0** · [Jugar](https://pedottes.vercel.app/) · [Código documentado](../src/)
 
 **[Segundo plan · fases 9 a 18](../plans/evolucion-del-motor.md)** · [Arquitectura del motor](14-evolucion.md) · [Editor y laboratorio](15-laboratorio.md)
 

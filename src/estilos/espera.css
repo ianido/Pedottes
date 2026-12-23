@@ -1,0 +1,202 @@
+#inicio #accesoSala {
+  text-align: left;
+  margin: 24px auto;
+  max-width: 680px;
+}
+#inicio #accesoSala input {
+  display: block;
+  margin: 7px 0 16px;
+}
+#inicio .steps span {
+  padding-inline: 13px;
+  white-space: nowrap;
+}
+#inicio #espera {
+  width: 1112px;
+  padding: 30px 38px 36px;
+}
+#espera header,
+#espera .actions,
+#cuentaSala,
+#limiteSala,
+.fichaSala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#espera header {
+  text-align: left;
+  margin-bottom: 20px;
+}
+#inicio #tituloEspera {
+  font-size: 44px;
+  margin: 0;
+}
+#inicio #tipoSala {
+  font-size: 21px;
+  color: #4f5a6a;
+}
+#placa {
+  text-align: center;
+  background: #253553;
+  color: #ffdb58;
+  border-radius: 20px;
+  padding: 10px 26px;
+  transform: rotate(2deg);
+  box-shadow: 0 5px #172541;
+}
+#inicio #placa small {
+  letter-spacing: 4px;
+  color: white;
+  margin: 0;
+  font-size: 14px;
+}
+#placa b {
+  font-size: 38px;
+  letter-spacing: 5px;
+  line-height: 1.05;
+}
+.cuerpoSala {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 24px;
+  text-align: left;
+  margin-bottom: 24px;
+}
+#cuentaSala {
+  height: 40px;
+  margin-bottom: 10px;
+}
+#plantel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fichaSala {
+  height: 67px;
+  border: 2px solid #ddcfae;
+  background: #fff;
+  border-radius: 17px;
+  padding: 5px 10px;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.fichaSala.lista {
+  background: #e4facb;
+  border-color: #67ac76;
+}
+.fichaSala.yo {
+  border: 3px solid #246ca8;
+}
+.fichaSala div {
+  min-width: 0;
+  flex: 1;
+}
+.fichaSala b {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#inicio .fichaSala small {
+  font-size: 15px;
+  color: #765520;
+  margin: 2px 0 0;
+}
+#inicio .lista small {
+  color: #14623e;
+}
+#inicio .fichaSala.vacia {
+  background: #f9ecc9;
+  border-style: dashed;
+  color: #816f53;
+  font-size: 16px;
+  justify-content: center;
+}
+#inicio #limiteSala button,
+#inicio .fichaSala button {
+  background: #263859;
+  color: #fff;
+  width: 33px;
+  height: 33px;
+  font-size: 22px;
+  border-radius: 10px;
+}
+#inicio .fichaSala button {
+  background: #fbe0d9;
+  color: #9e2443;
+}
+#inicio #espera button:disabled {
+  opacity: 0.48;
+  cursor: default;
+  transform: none;
+}
+#inicio #espera aside {
+  background: #273855;
+  border-radius: 24px;
+  color: #fff;
+  text-align: center;
+  padding: 23px 16px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+#inicio #espera aside h3 {
+  margin: 0;
+  color: #ffdf61;
+  font-size: 23px;
+}
+#inicio #qrSala {
+  border-radius: 12px;
+  background: white;
+  image-rendering: pixelated;
+}
+#inicio #copiarSala {
+  font-size: 19px;
+  border-radius: 13px;
+  background: #69def1;
+  color: #172541;
+  padding: 12px 20px;
+  box-shadow: 0 4px #3189a9;
+}
+#inicio #urlSala {
+  font-size: 15px;
+  padding: 6px;
+}
+#estadoSala {
+  max-width: 480px;
+  font-size: 18px;
+}
+#inicio #espera [hidden],
+#inicio #espera[hidden] {
+  display: none;
+}
+
+#moderar {
+  margin: 12px 0;
+}
+#moderar summary {
+  cursor: pointer;
+}
+#salida #retirarJugadores {
+  max-height: 34vh;
+  overflow-y: auto;
+}
+#salida #retirarJugadores button {
+  width: 100%;
+  font-size: 2vmin;
+  background: #ffadb5;
+}
+
+.fichaSala canvas {
+  width: 53px;
+  height: auto;
+}
+#guiaSala canvas {
+  width: 154px;
+  height: auto;
+}

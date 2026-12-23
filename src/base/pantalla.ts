@@ -14,6 +14,9 @@ const figuras = datos.figuras.map((f) => f.map(imagen));
 type Campo =
   | 'disfraz'
   | 'tipo'
+  | 'transporte'
+  | 'destino'
+  | 'claveSala'
   | 'reglas'
   | 'accion'
   | 'nombre'

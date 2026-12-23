@@ -1,3 +1,4 @@
+import { invitacionActual } from '../red/privada.ts';
 import { pedirNombre } from './inicio.ts';
 /** Punto de entrada y salida de una sesión. Registra los formularios una sola vez. */
 import {
@@ -61,6 +62,7 @@ formulario.onsubmit = (e) => {
 };
 campo.oninput = () => (avisoNombre.textContent = '');
 pedirNombre();
+if (elemento('pantalla') && invitacionActual()) elemento('multi').click();
 if (elemento('tipo')) {
   elemento('tipo').onchange = elemento('accion').onchange = opciones;
 }

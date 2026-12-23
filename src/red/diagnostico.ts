@@ -6,11 +6,16 @@ import { canvas } from '../base/pantalla.ts';
 import { estadoAudio } from '../audio/efectos.ts';
 import { intervaloVisual, compensacion } from './latencia.ts';
 import { barra, texto } from '../vista/lienzo.ts';
-import { enPiloto } from './piloto.ts';
+import { CanalPiloto, enPiloto } from './piloto.ts';
 import { medidas, red, sondear } from './medidas.ts';
 
 // Tomar muestras solo con F3 visible y acotar el trabajo en pantallas rápidas.
 let previo = 0;
+let cambioVisibilidad = 0;
+if (typeof document !== 'undefined')
+  document.addEventListener?.('visibilitychange', () => {
+    cambioVisibilidad = performance.now();
+  });
 let p95 = 0;
 let largos = 0;
 const intervalos: number[] = [];
@@ -35,6 +40,8 @@ export function diagnostico() {
       intervalos.length = 0;
     }
     red.fps = Math.round((red.cuadros * 1000) / lapso);
+    if (enlace.canal instanceof CanalPiloto && !document.hidden && red.inicio >= cambioVisibilidad)
+      enlace.canal.enviar({ op: 'fps', valor: Math.floor((red.cuadros * 1000) / lapso) });
     rendimientoFeria(red.fps, lapso);
     red.sube = red.salida / lapso;
     red.baja = red.entrada / lapso;
@@ -49,7 +56,7 @@ export function diagnostico() {
     'F3   •   ' +
       (enlace.invitado
         ? enPiloto()
-          ? 'Piloto'
+          ? 'Servidor'
           : 'Invitado'
         : enlace.codigo
           ? 'Anfitrión'
@@ -86,6 +93,8 @@ export function diagnostico() {
       );
     }),
   ];
+  if (enlace.canal instanceof CanalPiloto && enlace.canal.informe.length)
+    lineas.push('Sala   •   FPS    Ping    % de muestras ≥ 40 FPS', ...enlace.canal.informe);
   const y = partida.heroe.recuperando && partida.heroe.y >= 450 ? 340 : 119;
   barra(49, y, 460, 25 + lineas.length * 30, '#20152eea', 14);
   lineas.forEach((s, i) => texto(s, 279, y + 28 + i * 30, 18, i ? 'white' : '#ffdf74'));
